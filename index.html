@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0b2838">
+  <title>서울 건너 제주</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%233b9fd6' stroke='%23221a14' stroke-width='4'/%3E%3Ccircle cx='22' cy='26' r='4' fill='%23221a14'/%3E%3Ccircle cx='42' cy='26' r='4' fill='%23221a14'/%3E%3Cellipse cx='32' cy='38' rx='14' ry='10' fill='%23fff5df'/%3E%3Cellipse cx='32' cy='34' rx='5' ry='3.5' fill='%23221a14'/%3E%3C/svg%3E">
+  <meta name="description" content="수달, 해달, 비버 세 친구가 서울 한강에서 만나 대전, 대구, 부산 앞바다를 건너 제주까지 가는 모바일 종스크롤 어드벤처 게임">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <main id="stageFrame" class="stage-frame" aria-label="서울 건너 제주 게임 화면">
+      <canvas id="gameCanvas" aria-label="게임 캔버스"></canvas>
+
+      <!-- 상단 통합 모바일 HUD (퍼즐 & 종스크롤 공용) -->
+      <header id="topHud" class="top-hud hidden" aria-label="게임 상태">
+        <div class="hud-left">
+          <span id="hudStageBadge" class="stage-badge">ST.1</span>
+          <div class="hud-loc">
+            <strong id="hudStageName">서울 한강</strong>
+            <small id="hudStageSub">나뭇가지 모으기</small>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div id="hudHearts" class="hud-hearts" aria-label="체력"></div>
+          <div id="hudGoal" class="hud-goal hidden">
+            <span id="hudGoalIcon" class="goal-dot"></span>
+            <span id="hudGoalText">0 / 5</span>
+          </div>
+          <div class="hud-meta">
+            <span id="hudScore" class="hud-score">0</span>
+            <span id="hudMatWrap" class="hud-mat hidden">
+              <span id="hudMatLabel">벽돌</span> <strong id="hudMatVal">0</strong>
+            </span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btnSound" class="icon-btn" type="button" aria-label="소리 켜기/끄기" title="소리">🔊</button>
+          <button id="btnPause" class="icon-btn" type="button" aria-label="일시정지" title="메뉴">❚❚</button>
+        </div>
+      </header>
+
+      <!-- 인트로 컷신 HUD -->
+      <div id="introHud" class="intro-hud hidden">
+        <div class="intro-top">
+          <div id="introDots" class="intro-dots" aria-label="장면 진행"></div>
+          <button id="btnSkipIntro" class="pill-btn ghost-dark" type="button">건너뛰기 ▸</button>
+        </div>
+        <div id="introDialogBox" class="intro-dialog" role="button" tabindex="0" aria-label="다음 대사 보기">
+          <div class="intro-speaker-row">
+            <span id="introSpeaker" class="speaker-tag">나레이션</span>
+            <span class="tap-hint">터치하여 계속 ▾</span>
+          </div>
+          <p id="introText" class="intro-text"></p>
+        </div>
+      </div>
+
+      <!-- 스테이지 1 (v1 퍼즐) 하단 모바일 조작부 -->
+      <section id="puzzleControls" class="bottom-dock puzzle-dock hidden" aria-label="퍼즐 조작">
+        <div id="puzzleToast" class="puzzle-toast" aria-live="polite">방향키나 화면 스와이프로 이동해요!</div>
+        <div class="puzzle-ctl-row">
+          <div class="dpad" aria-label="방향 패드">
+            <button class="dpad-btn up" data-dir="0,-1" type="button" aria-label="위로 이동">▲</button>
+            <button class="dpad-btn left" data-dir="-1,0" type="button" aria-label="왼쪽으로 이동">◀</button>
+            <button class="dpad-btn down" data-dir="0,1" type="button" aria-label="아래로 이동">▼</button>
+            <button class="dpad-btn right" data-dir="1,0" type="button" aria-label="오른쪽으로 이동">▶</button>
+          </div>
+
+          <div class="puzzle-right-stack">
+            <div class="hero-picker" id="puzzleHeroPicker" aria-label="앞장 캐릭터 선택">
+              <button class="hero-chip" data-hero="0" type="button">
+                <img src="img/sudal.png" alt="수달">
+                <span>수달</span>
+              </button>
+              <button class="hero-chip" data-hero="1" type="button">
+                <img src="img/haedal.png" alt="해달">
+                <span>해달</span>
+              </button>
+              <button class="hero-chip" data-hero="2" type="button">
+                <img src="img/beaver.svg" alt="비버">
+                <span>비버</span>
+              </button>
+            </div>
+            <div class="puzzle-util-row">
+              <button id="btnPuzzleSwap" class="pill-btn coral-btn" type="button">앞장 교대</button>
+              <button id="btnPuzzleUndo" class="pill-btn sand-btn" type="button">되돌리기</button>
+              <button id="btnPuzzleReset" class="pill-btn sand-btn" type="button">다시</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 스테이지 2~5 (v2 종스크롤) 하단 모바일 조작부 -->
+      <section id="shooterControls" class="bottom-dock shooter-dock hidden" aria-label="액션 조작">
+        <div class="shooter-left-dock">
+          <button id="btnShootSwap" class="circle-btn swap-circle" type="button" aria-label="앞장 바꾸기">
+            <img id="swapLeadImg" src="img/sudal.png" alt="">
+            <span class="circle-label">교대</span>
+          </button>
+          <div class="mini-party" id="shooterHeroPicker" aria-label="캐릭터 바로 선택">
+            <button class="mini-hero" data-hero="0" type="button" title="수달">
+              <img src="img/sudal.png" alt="수달">
+            </button>
+            <button class="mini-hero" data-hero="1" type="button" title="해달">
+              <img src="img/haedal.png" alt="해달">
+            </button>
+            <button class="mini-hero" data-hero="2" type="button" title="비버">
+              <img src="img/beaver.svg" alt="비버">
+            </button>
+          </div>
+        </div>
+
+        <button id="btnSpecial" class="circle-btn special-circle" type="button" aria-label="필살기 사용">
+          <span class="spc-ring" id="spcRing"></span>
+          <span class="spc-inner">
+            <strong id="spcLabel">필살기</strong>
+            <small id="spcPct">0%</small>
+          </span>
+        </button>
+      </section>
+
+      <!-- 오버레이 모달 (메인 타이틀 / 스테이지 브리핑 / 클리어 / 일시정지 / 스테이지 선택) -->
+      <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div id="modalCard" class="modal-card"></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/core.js"></script>
+  <script src="js/intro.js"></script>
+  <script src="js/puzzle.js"></script>
+  <script src="js/shooter.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
