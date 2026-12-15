@@ -15,6 +15,8 @@ main{max-width:760px;margin:0 auto;padding:0 12px 28px}
 .box{background:var(--sand);color:var(--ink);border-radius:22px;padding:12px;box-shadow:0 10px 0 var(--deep)}
 .hud{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:2px 4px 10px}
 .stage{font:22px/1.1 Jua,sans-serif;color:var(--sea)}
+.timer{font:19px/1.1 Jua,sans-serif;color:var(--ink);background:var(--sand2);padding:5px 11px;border-radius:99px;transition:background .2s,color .2s}
+.timer.pen{background:var(--coral);color:#fff}
 .bag{font-weight:700}
 .party{display:flex;gap:6px;flex-wrap:wrap}
 .chip{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:var(--sand2);font-size:14px}
@@ -50,7 +52,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 <header><h1>서울 건너 제주</h1><p>수달, 해달, 비버가 함께 새 집을 찾아 떠나요</p></header>
 <main>
 <div class="box">
- <div class="hud"><div class="stage" id="stage">1/3 서울 한강</div><div class="bag" id="bag"></div><div class="party" id="party"></div></div>
+ <div class="hud"><div class="stage" id="stage">1/4 서울 한강</div><div class="timer" id="timer">0.0초</div><div class="bag" id="bag"></div><div class="party" id="party"></div></div>
  <div class="stagewrap" id="cvw"><canvas id="cv" aria-label="게임 화면"></canvas></div>
  <div class="msg" id="msg" aria-live="polite"></div>
  <div class="ctl">
@@ -68,29 +70,50 @@ const A=[
  {n:'해달',c:'#6e625a',f:'#e9e0d2',skill:'깊은 바다를 헤엄치고 바닷속 조개를 주워요'},
  {n:'비버',c:'#5b3a1e',f:'#c99a6b',skill:'나무를 갉아서 길을 내요'}
 ];
+const ENEMY_INFO={
+ croc:{name:'악어',msg:'악어에게 물렸어요! (+5초 벌칙)'},
+ shark:{name:'상어',msg:'상어와 부딪쳤어요! (+5초 벌칙)'},
+ centipede:{name:'지네',msg:'지네에게 물렸어요! (+5초 벌칙)'}
+};
 const LV=[
  {name:'서울 한강',item:'나뭇가지',obj:'나뭇가지를',g1:'#94d16f',g2:'#86c562',
-  intro:'한강 공원에서 출발! 집 지을 나뭇가지를 모아 깃발로 가요.',
-  done:'나뭇가지를 한 아름 모았어요. 이제 기차를 타고 남쪽 바다로 가요!',
-  map:['##########','#P.#..i..#','#..T..#..#','#.##..#.i#','#~~~~r~~~#','#..i..#..#','#.#T###T##','#...i.#.G#','##########']},
+  intro:'한강 공원에서 출발! 악어를 피해 나뭇가지를 모아 깃발로 가요.',
+  done:'나뭇가지를 한 아름 모았어요. 이제 금강 숲길로 달려가요!',
+  enemy:{type:'croc',path:[[2,4],[3,4],[4,4],[5,4],[6,4],[7,4],[8,4]]},
+  map:['###########','#P.#..i...#','#..T..#.#.#','#.##T.#.i.#','#~~~~r~~~~#','#..i..#...#','#.#T###T###','#...i.#..G#','###########']},
+ {name:'금강 숲길',item:'조약돌',obj:'조약돌을',g1:'#8bc973',g2:'#7dbd65',
+  intro:'울창한 금강 숲길이에요! 지네를 피해 조약돌을 모아 깃발로 가요.',
+  done:'튼튼한 조약돌을 모았어요. 이제 기차를 타고 남해 바다로 가요!',
+  enemy:{type:'centipede',path:[[4,6],[5,6],[6,6],[6,5],[5,5],[4,5]]},
+  map:['############','#P.T.i.#..i#','#..#...T...#','#.i#.###.###','#~~T~~~.~T~#','#..#...#...#','#T.#.i.#.i.#','#..T...#..G#','############']},
  {name:'남해 바다',item:'조개껍데기',obj:'조개껍데기를',g1:'#f1d9a0',g2:'#ead08f',
-  intro:'섬이 많은 남해에 왔어요. 바닷속 조개껍데기는 해달이 주워요.',
+  intro:'섬이 많은 남해에 왔어요. 상어를 피해 바닷속 조개껍데기를 모아요.',
   done:'반짝이는 조개껍데기로 창문을 꾸밀 거예요. 배를 타고 제주로!',
-  map:['############','#P..wwwww..#','#.T.wwIww.i#','#...wwwww..#','###T########','#i..wwwww.G#','#...wwIww..#','############']},
+  enemy:{type:'shark',path:[[4,5],[5,5],[6,5],[7,5],[8,5],[8,6],[7,6],[6,6],[5,6],[4,6]]},
+  map:['#############','#P..wwwww..i#','#.T.wwIww.#.#','#...wwwww.T.#','###T#########','#i..wwwww..G#','#.#.wwIww.#.#','#...wwwww.i.#','#############']},
  {name:'제주',item:'현무암',obj:'현무암을',g1:'#7fc06a',g2:'#73b45e',
-  intro:'드디어 제주! 돌담을 쌓을 현무암을 모으면 집터가 열려요.',
+  intro:'드디어 제주! 지네를 피해 현무암을 모두 모으면 집터가 열려요.',
   done:'',
-  map:['############','#P..T...#.i#','#.#####.#..#','#.#i..#.#T##','#.#.~~T.#..#','#...~~###.G#','#ww.~~..i..#','#wIw########','############']}
+  enemy:{type:'centipede',path:[[5,8],[6,8],[7,8],[8,8],[9,8],[10,8]]},
+  map:['#############','#P..T...#..i#','#.#####.#.#.#','#.#i..#.#T#.#','#.#.~~T.#...#','#...~~###.###','#ww.~~..i...#','#wIw######T##','#..i.......G#','#############']}
 ];
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let L=0,S=null,undo=[],ts=48,won=false,ending=false,T0=0,shk=0;
-const store={get(){try{return +localStorage.getItem('sgj-stage')||0}catch(e){return 0}},set(v){try{localStorage.setItem('sgj-stage',v)}catch(e){}}};
+let elapsed=0,penalty=0,hits=0,hitCd=0,penFlash=0,lastT=0,floats=[];
+const store={
+ get(){try{return +localStorage.getItem('sgj-v1-stage')||0}catch(e){return 0}},
+ set(v){try{localStorage.setItem('sgj-v1-stage',v)}catch(e){}},
+ getBest(){try{const v=localStorage.getItem('sgj-v1-best');return v?+v:null}catch(e){return null}},
+ setBest(v){try{localStorage.setItem('sgj-v1-best',v.toFixed(1))}catch(e){}}
+};
+function resetRun(){elapsed=0;penalty=0;hits=0;hitCd=0;penFlash=0;floats=[];lastT=0}
 
 function load(i){
- L=i;won=false;ending=false;undo=[];
- S={t:[],items:new Set(),body:[],order:[0,1,2]};
+ L=i;won=false;ending=false;undo=[];hitCd=0;floats=[];
+ const ed=LV[i].enemy;
+ S={t:[],items:new Set(),body:[],order:[0,1,2],enemy:ed?{type:ed.type,path:ed.path,idx:0,dir:1,stepT:0,px:ed.path[0][0],py:ed.path[0][1]}:null};
  LV[i].map.forEach((row,y)=>S.t.push([...row].map((ch,x)=>{
   if(ch==='P'){S.body=[[x,y],[x,y],[x,y]];return '.'}
   if(ch==='i'){S.items.add(x+','+y);return '.'}
@@ -102,10 +125,31 @@ function load(i){
 const snap=()=>JSON.stringify({t:S.t,items:[...S.items],body:S.body,order:S.order});
 function restore(s){const o=JSON.parse(s);S.t=o.t;S.items=new Set(o.items);S.body=o.body;S.order=o.order}
 function say(t){$('msg').textContent=t}
+function fmtTime(sec){return `${sec.toFixed(1)}초`}
+function updateTimerHud(){
+ const el=$('timer'),tot=elapsed+penalty;
+ el.textContent=penalty?`${fmtTime(tot)} (+${penalty}초)`:fmtTime(tot);
+ el.className='timer'+(penFlash>0?' pen':'');
+}
 function hud(){
- const lv=LV[L];$('stage').textContent=`${L+1}/3 ${lv.name}`;
+ const lv=LV[L];$('stage').textContent=`${L+1}/${LV.length} ${lv.name}`;
  $('bag').textContent=`${lv.item} ${S.total-S.items.size}/${S.total}`;
  $('party').innerHTML=S.order.map((k,i)=>`<span class="chip${i?'':' lead'}"><i style="background:${A[k].c}"></i>${i?'':'앞장 '}${A[k].n}</span>`).join('');
+ updateTimerHud();
+}
+function triggerHit(){
+ if(hitCd>0||won||ending||!S||!S.enemy)return;
+ hitCd=1.5;penalty+=5;hits++;penFlash=1.0;shk=10;
+ const [px,py]=S.body[0];
+ floats.push({x:px*ts+ts/2,y:py*ts+ts*.2,life:1.1,txt:'+5초!'});
+ say(ENEMY_INFO[S.enemy.type].msg);
+ updateTimerHud();
+}
+function checkEnemy(){
+ if(!S||!S.enemy||won||ending)return;
+ const [ex,ey]=S.enemy.path[S.enemy.idx];
+ const [px,py]=S.body[0];
+ if(ex===px&&ey===py)triggerHit();
 }
 function move(dx,dy){
  if(won||ending||!S)return;
@@ -118,18 +162,27 @@ function move(dx,dy){
  if(tl==='w'&&ld!==1){say('깊은 바다예요. 해달이 앞장서야 헤엄칠 수 있어요.');shk=8;return}
  if(tl==='G'&&S.items.size){say(`${LV[L].obj} ${S.items.size}개 더 모아야 해요.`);shk=8;return}
  undo.push(snap());S.body.unshift([nx,ny]);S.body.pop();
- if(S.items.delete(nx+','+ny)){say(S.items.size?`${LV[L].item} 찾았다! (${S.total-S.items.size}/${S.total})`:`${LV[L].item} 다 모았어요! ${L<2?'깃발':'집터'}로 가요.`)}
- else if(tl==='G'){win()}
+ if(S.items.delete(nx+','+ny)){say(S.items.size?`${LV[L].item} 찾았다! (${S.total-S.items.size}/${S.total})`:`${LV[L].item} 다 모았어요! ${L<LV.length-1?'깃발':'집터'}로 가요.`)}
+ else if(tl==='G'){win();return}
  else say('');
+ checkEnemy();
  hud();
 }
 function swap(){if(won||ending||!S)return;S.order.push(S.order.shift());hud();say(`이제 ${A[S.order[0]].n}가 앞장서요. ${A[S.order[0]].skill}.`)}
 function back(){if(won||ending||!undo.length)return;restore(undo.pop());hud();say('한 걸음 되돌렸어요.')}
 function win(){
  won=true;
- if(L<2){store.set(L+1);show(`${LV[L].name} 통과!`,`<p>${LV[L].done}</p>`,[['다음 지역으로','main',()=>load(L+1)]])}
- else{store.set(0);ending=true;resize();
-  show('드디어 우리 집!','<p>서울 한강에서 남해를 건너 제주까지. 나뭇가지와 조개껍데기와 현무암으로 셋이 함께 살 집을 지었어요.</p>',[['처음부터 다시','main',()=>load(0)]],true)}
+ const tot=elapsed+penalty;
+ if(L<LV.length-1){
+  store.set(L+1);
+  show(`${LV[L].name} 통과!`,`<p>${LV[L].done}</p><p><b>현재 누적 기록: ${fmtTime(tot)}</b>${hits?` (벌칙 +${penalty}초 포함)`:''}</p>`,[['다음 지역으로','main',()=>load(L+1)]]);
+ }else{
+  store.set(0);ending=true;resize();
+  const prev=store.getBest(),isNew=prev===null||tot<prev;
+  if(isNew)store.setBest(tot);
+  const rec=`<p><b>최종 기록: ${fmtTime(tot)}</b>${isNew?' 🎉 신기록!':` (최고 기록: ${fmtTime(prev)})`}<br><small>플레이 ${fmtTime(elapsed)} + 벌칙 ${penalty}초 (${hits}회 충돌)</small></p>`;
+  show('드디어 우리 집!',`<p>서울 한강에서 금강과 남해를 건너 제주까지. 나뭇가지와 조약돌, 조개껍데기, 현무암으로 셋이 함께 살 집을 지었어요.</p>${rec}`,[['처음부터 다시','main',()=>{resetRun();load(0)}]],true);
+ }
 }
 function show(t,b,btns,end){
  $('ovT').textContent=t;$('ovB').innerHTML=b;const n=$('ovN');n.innerHTML='';
@@ -153,7 +206,7 @@ function tile(c,x,y,t){
  if((c==='.')&&h<2){ctx.strokeStyle='rgba(0,0,0,.12)';ctx.lineWidth=1.5;ctx.beginPath();const a=X+s*(.25+h*.4),b=Y+s*.7;ctx.moveTo(a,b);ctx.lineTo(a-3,b-6);ctx.moveTo(a+3,b);ctx.lineTo(a+3,b-7);ctx.moveTo(a+6,b);ctx.lineTo(a+9,b-6);ctx.stroke()}
  if(c==='#'){
   if(L===0){ctx.fillStyle=['#9aa3ab','#8a95a0','#a8b0b8'][h%3];RR(X+2,Y+2,s-4,s-4,4);ctx.fillStyle='#d7e8f4';for(let i=0;i<2;i++)for(let j=0;j<2;j++)ctx.fillRect(X+s*(.22+i*.34),Y+s*(.2+j*.34),s*.2,s*.2)}
-  else if(L===1){ctx.fillStyle='#8d7f6e';E(X+s/2,Y+s*.55,s*.48,s*.42);ctx.fillStyle='#a8998a';E(X+s*.42,Y+s*.42,s*.25,s*.16)}
+  else if(L===1||L===2){ctx.fillStyle='#8d7f6e';E(X+s/2,Y+s*.55,s*.48,s*.42);ctx.fillStyle='#a8998a';E(X+s*.42,Y+s*.42,s*.25,s*.16)}
   else{ctx.fillStyle='#3d3b40';E(X+s*.28,Y+s*.3,s*.27,s*.22);E(X+s*.72,Y+s*.32,s*.26,s*.21);E(X+s*.5,Y+s*.72,s*.42,s*.24);ctx.fillStyle='#26242a';C(X+s*.25,Y+s*.3,s*.04);C(X+s*.7,Y+s*.26,s*.035);C(X+s*.55,Y+s*.7,s*.045);C(X+s*.38,Y+s*.76,s*.03)}
  }
  if(c==='~'||c==='w'){
@@ -163,14 +216,14 @@ function tile(c,x,y,t){
  }
  if(c==='T'){
   ctx.fillStyle='#7a4b26';ctx.fillRect(X+s*.42,Y+s*.55,s*.16,s*.38);
-  ctx.fillStyle=L===2?'#2f7a3a':'#2f8f4e';C(X+s*.5,Y+s*.42,s*.34);ctx.fillStyle=L===2?'#3c9447':'#47a964';C(X+s*.42,Y+s*.34,s*.18);
-  if(L===2){ctx.fillStyle='#ff9f1c';C(X+s*.32,Y+s*.5,s*.07);C(X+s*.62,Y+s*.3,s*.07);C(X+s*.66,Y+s*.55,s*.07)}
+  ctx.fillStyle=L===3?'#2f7a3a':'#2f8f4e';C(X+s*.5,Y+s*.42,s*.34);ctx.fillStyle=L===3?'#3c9447':'#47a964';C(X+s*.42,Y+s*.34,s*.18);
+  if(L===3){ctx.fillStyle='#ff9f1c';C(X+s*.32,Y+s*.5,s*.07);C(X+s*.62,Y+s*.3,s*.07);C(X+s*.66,Y+s*.55,s*.07)}
  }
  if(c==='G'){
   const open=!S.items.size,p=open?1+Math.sin(t/250)*.08:1;
   if(open){ctx.fillStyle='rgba(255,209,102,.55)';C(X+s/2,Y+s/2,s*.46*p)}
   ctx.globalAlpha=open?1:.45;
-  if(L<2){ctx.fillStyle='#5b4636';ctx.fillRect(X+s*.3,Y+s*.15,s*.07,s*.72);ctx.fillStyle='#ff7a59';ctx.beginPath();ctx.moveTo(X+s*.37,Y+s*.15);ctx.lineTo(X+s*.8,Y+s*.28);ctx.lineTo(X+s*.37,Y+s*.42);ctx.fill()}
+  if(L<3){ctx.fillStyle='#5b4636';ctx.fillRect(X+s*.3,Y+s*.15,s*.07,s*.72);ctx.fillStyle='#ff7a59';ctx.beginPath();ctx.moveTo(X+s*.37,Y+s*.15);ctx.lineTo(X+s*.8,Y+s*.28);ctx.lineTo(X+s*.37,Y+s*.42);ctx.fill()}
   else{ctx.fillStyle='#d8b26a';ctx.beginPath();ctx.moveTo(X+s*.12,Y+s*.5);ctx.quadraticCurveTo(X+s*.5,Y+s*.05,X+s*.88,Y+s*.5);ctx.fill();ctx.fillStyle='#4a474d';ctx.fillRect(X+s*.2,Y+s*.5,s*.6,s*.36);ctx.fillStyle='#8b5a2b';ctx.fillRect(X+s*.43,Y+s*.6,s*.16,s*.26)}
   ctx.globalAlpha=1;
  }
@@ -179,8 +232,40 @@ function item(cx,cy,t){
  const s=ts,b=still?0:Math.sin(t/300+cx)*s*.04;cy+=b;
  ctx.fillStyle='rgba(255,255,255,.35)';C(cx,cy,s*.3);
  if(L===0){ctx.strokeStyle='#7a4b26';ctx.lineCap='round';ctx.lineWidth=s*.09;ctx.beginPath();ctx.moveTo(cx-s*.2,cy+s*.15);ctx.lineTo(cx+s*.2,cy-s*.15);ctx.moveTo(cx,cy);ctx.lineTo(cx+s*.12,cy+s*.1);ctx.stroke();ctx.fillStyle='#47a964';E(cx+s*.14,cy+s*.12,s*.07,s*.04,.6)}
- else if(L===1){ctx.fillStyle='#ffb4a2';ctx.beginPath();ctx.moveTo(cx,cy+s*.17);ctx.arc(cx,cy+s*.05,s*.2,Math.PI*1.05,Math.PI*1.95);ctx.closePath();ctx.fill();ctx.strokeStyle='#e5806a';ctx.lineWidth=1.5;ctx.beginPath();for(let i=-2;i<=2;i++){ctx.moveTo(cx,cy+s*.17);ctx.lineTo(cx+i*s*.07,cy-s*.12)}ctx.stroke()}
+ else if(L===1){ctx.fillStyle='#9fa8b0';E(cx-s*.04,cy+s*.02,s*.19,s*.14,-.2);ctx.fillStyle='#c4ccd4';E(cx-.05*s,cy-.03*s,s*.1,s*.06,-.2);ctx.fillStyle='#78828a';C(cx+s*.1,cy+s*.08,s*.06)}
+ else if(L===2){ctx.fillStyle='#ffb4a2';ctx.beginPath();ctx.moveTo(cx,cy+s*.17);ctx.arc(cx,cy+s*.05,s*.2,Math.PI*1.05,Math.PI*1.95);ctx.closePath();ctx.fill();ctx.strokeStyle='#e5806a';ctx.lineWidth=1.5;ctx.beginPath();for(let i=-2;i<=2;i++){ctx.moveTo(cx,cy+s*.17);ctx.lineTo(cx+i*s*.07,cy-s*.12)}ctx.stroke()}
  else{ctx.fillStyle='#4a474d';E(cx,cy,s*.2,s*.15);ctx.fillStyle='#2c2a30';C(cx-s*.07,cy-s*.03,s*.03);C(cx+s*.06,cy+s*.04,s*.035);C(cx+s*.08,cy-s*.06,s*.02)}
+}
+function drawEnemy(e,t){
+ const s=ts,cx=e.px*s+s/2,cy=e.py*s+s/2,bob=still?0:Math.sin(t/180)*s*.04;
+ ctx.save();ctx.translate(cx,cy+bob);
+ if(e.type==='croc'){
+  ctx.fillStyle='rgba(255,255,255,.35)';E(0,s*.22,s*.38,s*.12);
+  ctx.fillStyle='#2d6a36';E(-s*.22,0,s*.2,s*.11);E(s*.08,0,s*.28,s*.16);
+  ctx.fillStyle='#40914c';C(0,-s*.08,s*.09);C(s*.14,-s*.08,s*.09);
+  ctx.fillStyle='#ffd166';C(s*.02,-s*.1,s*.04);C(s*.16,-s*.1,s*.04);
+  ctx.fillStyle='#1b120c';C(s*.02,-s*.1,s*.02);C(s*.16,-s*.1,s*.02);
+  ctx.fillStyle='#fff';for(let i=0;i<3;i++)ctx.fillRect(s*(.08+i*.07),s*.06,s*.03,s*.05);
+ }else if(e.type==='shark'){
+  ctx.fillStyle='rgba(255,255,255,.4)';E(0,s*.22,s*.38,s*.11);
+  ctx.fillStyle='#4b6478';E(0,s*.05,s*.32,s*.14);
+  ctx.beginPath();ctx.moveTo(-s*.06,0);ctx.lineTo(s*.04,-s*.3);ctx.lineTo(s*.14,0);ctx.fill();
+  ctx.fillStyle='#688399';E(s*.06,s*.05,s*.18,s*.08);
+  ctx.fillStyle='#fff';C(s*.16,s*.02,s*.045);ctx.fillStyle='#1b120c';C(s*.17,s*.02,s*.025);
+  ctx.fillStyle='#fff';for(let i=0;i<3;i++)ctx.fillRect(s*(.08+i*.06),s*.09,s*.025,s*.045);
+ }else{
+  ctx.fillStyle='rgba(0,0,0,.18)';E(0,s*.24,s*.34,s*.1);
+  for(let i=-2;i<=2;i++){
+   const ox=i*s*.12,oy=still?0:Math.sin(t/120+i)*s*.04;
+   ctx.strokeStyle='#4a1c12';ctx.lineWidth=1.8;ctx.beginPath();
+   ctx.moveTo(ox,oy);ctx.lineTo(ox-s*.06,oy+s*.14);ctx.moveTo(ox,oy);ctx.lineTo(ox+s*.06,oy+s*.14);ctx.stroke();
+   ctx.fillStyle=i%2?'#b33922':'#d94e34';C(ox,oy,s*.09);
+  }
+  ctx.fillStyle='#1b120c';C(s*.26,-s*.02,s*.025);
+  ctx.strokeStyle='#7a2414';ctx.lineWidth=1.5;ctx.beginPath();
+  ctx.moveTo(s*.28,-s*.04);ctx.lineTo(s*.36,-s*.14);ctx.moveTo(s*.28,0);ctx.lineTo(s*.36,-s*.04);ctx.stroke();
+ }
+ ctx.restore();
 }
 function animal(k,cx,cy,r,lead,water,t){
  const a=A[k];
@@ -222,17 +307,46 @@ function drawEnd(t){
 function frame(t){
  if(!still||t-T0>500){T0=t}
  const tt=still?0:t;
+ const dt=lastT?Math.min((t-lastT)/1000,.1):0;lastT=t;
+ const active=$('ov').classList.contains('hidden')&&!won&&!ending&&S;
+ if(active){
+  elapsed+=dt;
+  if(hitCd>0)hitCd=Math.max(0,hitCd-dt);
+  if(penFlash>0)penFlash=Math.max(0,penFlash-dt);
+  if(S.enemy&&S.enemy.path.length>1){
+   const e=S.enemy,stepDur=.65;e.stepT+=dt;
+   if(e.stepT>=stepDur){
+    e.stepT-=stepDur;
+    let ni=e.idx+e.dir;
+    if(ni>=e.path.length||ni<0){e.dir*=-1;ni=e.idx+e.dir}
+    e.idx=ni;checkEnemy();
+   }
+   let ni=e.idx+e.dir;if(ni>=e.path.length||ni<0)ni=e.idx-e.dir;
+   const p=Math.min(1,e.stepT/stepDur),[ax,ay]=e.path[e.idx],[bx,by]=e.path[ni];
+   e.px=ax+(bx-ax)*p;e.py=ay+(by-ay)*p;
+  }
+  updateTimerHud();
+ }
  ctx.save();
  if(ending){drawEnd(tt)}
  else if(S){
   if(shk>0){ctx.translate(Math.sin(shk*2)*3,0);shk--}
   S.t.forEach((row,y)=>row.forEach((c,x)=>tile(c,x,y,tt)));
   S.items.forEach(k=>{const [x,y]=k.split(',').map(Number);item(x*ts+ts/2,y*ts+ts/2,tt)});
+  if(S.enemy)drawEnemy(S.enemy,tt);
   for(let i=2;i>=0;i--){
    const [x,y]=S.body[i];let n=0;for(let j=0;j<i;j++)if(S.body[j][0]===x&&S.body[j][1]===y)n++;
    const tl=S.t[y][x],r=ts*(i?.33:.4);
    animal(S.order[i],x*ts+ts/2-n*ts*.16,y*ts+ts/2+n*ts*.1,r,i===0,tl==='~'||tl==='w',tt);
   }
+  if(hitCd>1.15){ctx.fillStyle='rgba(255,80,60,.22)';ctx.fillRect(0,0,cv.width,cv.height)}
+  floats=floats.filter(f=>{f.life-=dt;f.y-=dt*26;return f.life>0});
+  floats.forEach(f=>{
+   ctx.globalAlpha=Math.min(1,f.life*1.5);
+   ctx.font=`700 ${Math.round(ts*.42)}px Jua,sans-serif`;ctx.textAlign='center';
+   ctx.fillStyle='#fff';ctx.strokeStyle='#c92a2a';ctx.lineWidth=4;
+   ctx.strokeText(f.txt,f.x,f.y);ctx.fillText(f.txt,f.x,f.y);ctx.globalAlpha=1;
+  });
  }
  ctx.restore();requestAnimationFrame(frame);
 }
@@ -255,10 +369,11 @@ const ro=new ResizeObserver(()=>{if(S)resize()});ro.observe($('cvw'));
 
 /* ---------- start ---------- */
 const saved=store.get();
-load(saved>0&&saved<3?saved:0);
-const intro=`<p>서울 한강에 살던 <b>수달</b>, 바다에서 온 <b>해달</b>, 홍수로 댐을 잃은 <b>비버</b>. 셋이 함께 제주에서 새 집을 짓기로 했어요.</p><ul class="abil">${A.map(a=>`<li><i style="background:${a.c}"></i><b>${a.n}</b><span>${a.skill}</span></li>`).join('')}</ul><p>앞장서는 친구를 바꿔 가며 길을 열고, 집 지을 재료를 모두 모아 깃발로 가세요.</p>`;
-const go=[[saved>0&&saved<3?`${saved+1}단계부터 이어하기`:'출발!','main',()=>{}]];
-if(saved>0&&saved<3)go.push(['처음부터','',()=>load(0)]);
+load(saved>0&&saved<LV.length?saved:0);
+const best=store.getBest();
+const intro=`<p>서울 한강에 살던 <b>수달</b>, 바다에서 온 <b>해달</b>, 홍수로 댐을 잃은 <b>비버</b>. 셋이 함께 제주에서 새 집을 짓기로 했어요.</p><ul class="abil">${A.map(a=>`<li><i style="background:${a.c}"></i><b>${a.n}</b><span>${a.skill}</span></li>`).join('')}</ul><p>총 <b>4개 지역</b>을 얼마나 빨리 통과하는지 겨루는 타임어택이에요! 강·바다·육지의 적(악어·상어·지네)에 부딪치면 죽지는 않지만 <b>+5초 벌칙</b>이 추가돼요.</p>${best!==null?`<p><b>현재 최고 기록: ${fmtTime(best)}</b></p>`:''}`;
+const go=[[saved>0&&saved<LV.length?`${saved+1}단계부터 이어하기`:'출발!','main',()=>{}]];
+if(saved>0&&saved<LV.length)go.push(['처음부터','',()=>{resetRun();load(0)}]);
 show('서울 건너 제주',intro,go);
 requestAnimationFrame(frame);
 }
