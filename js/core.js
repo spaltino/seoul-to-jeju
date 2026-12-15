@@ -20,9 +20,11 @@
     scl: 1,
     muted: false,
     progress: {
-      unlocked: 0, // 0=Stage1(퍼즐), 1=서울, 2=대전, 3=대구, 4=부산바다, 5=엔딩완료
+      unlocked: 0, // 0..7 = 8 stages (M1, S1, M2, S2, M3, S3, M4, S4), 8 = 엔딩 완료
       score: 0,
-      twigs: 0,
+      miniItems: [0, 0, 0, 0],
+      miniBest: [null, null, null, null],
+      miniBonus: [false, false, false, false], // 각 미니게임(0..3) 목표시간 이내 클리어 시 대응 본게임 에너지 +5
       mats: [0, 0, 0, 0]
     }
   };
@@ -62,7 +64,7 @@
       spd: 340,
       atk: '조약돌',
       rate: 0.15,
-      puzzleSkill: '한강 강물을 헤엄쳐 건너요',
+      puzzleSkill: '강물을 헤엄쳐 건너요',
       info: '조약돌을 빠르게 던져요. 셋 중에 제일 빨라요.',
       sp: '물보라 소용돌이',
       spInfo: '화면의 적을 한꺼번에 쓸어요'
@@ -77,7 +79,7 @@
       spd: 290,
       atk: '물방울',
       rate: 0.24,
-      puzzleSkill: '함께 따라오며 바다를 책임져요',
+      puzzleSkill: '깊은 바다를 헤엄쳐요',
       info: '물방울을 세 갈래로 쏴요. 적 총알을 지우고 바다에서 2배 강해요.',
       sp: '거품 방패',
       spInfo: '5초 동안 아무것도 안 아파요'
@@ -99,17 +101,20 @@
     }
   ];
 
-  // 통합 5단계 캠페인 로드맵
+  // 통합 8단계 캠페인: v1 미니게임(1~4)과 v2 본게임(1~4)이 번갈아 이어짐
   SGJ.CHAPTERS = [
-    { id: 0, type: 'puzzle', badge: 'ST.1', name: '서울 한강', short: '한강', sub: '나뭇가지 모으기 (퍼즐)' },
-    { id: 1, type: 'shoot', shootIdx: 0, badge: 'ST.2', name: '서울 → 대전', short: '서울', sub: '한강 다리를 건너 대전으로' },
-    { id: 2, type: 'shoot', shootIdx: 1, badge: 'ST.3', name: '대전 → 대구', short: '대전', sub: '과학 도시를 지나서' },
-    { id: 3, type: 'shoot', shootIdx: 2, badge: 'ST.4', name: '대구 → 부산', short: '대구', sub: '푹푹 찌는 사과 마을' },
-    { id: 4, type: 'shoot', shootIdx: 3, badge: 'ST.5', name: '부산 앞바다 → 제주', short: '부산', sub: '항구를 떠나 바다를 건너 제주로' }
+    { id: 0, type: 'puzzle', puzzleIdx: 0, badge: 'MINI 1', name: '서울 한강', short: '한강 퍼즐', targetSec: 35, sub: '미니게임 1 · 목표 35초 (성공 시 에너지 +5)' },
+    { id: 1, type: 'shoot', shootIdx: 0, badge: 'MAIN 1', name: '서울 → 대전', short: '서울', sub: '본게임 1 · 한강 다리를 건너 대전으로' },
+    { id: 2, type: 'puzzle', puzzleIdx: 1, badge: 'MINI 2', name: '금강 숲길', short: '금강 퍼즐', targetSec: 45, sub: '미니게임 2 · 목표 45초 (성공 시 에너지 +5)' },
+    { id: 3, type: 'shoot', shootIdx: 1, badge: 'MAIN 2', name: '대전 → 대구', short: '대전', sub: '본게임 2 · 과학 도시를 지나서' },
+    { id: 4, type: 'puzzle', puzzleIdx: 2, badge: 'MINI 3', name: '남해 바다', short: '남해 퍼즐', targetSec: 45, sub: '미니게임 3 · 목표 45초 (성공 시 에너지 +5)' },
+    { id: 5, type: 'shoot', shootIdx: 2, badge: 'MAIN 3', name: '대구 → 부산', short: '대구', sub: '본게임 3 · 푹푹 찌는 사과 마을' },
+    { id: 6, type: 'puzzle', puzzleIdx: 3, badge: 'MINI 4', name: '제주 앞길', short: '제주 퍼즐', targetSec: 55, sub: '미니게임 4 · 목표 55초 (성공 시 에너지 +5)' },
+    { id: 7, type: 'shoot', shootIdx: 3, badge: 'MAIN 4', name: '부산 앞바다 → 제주', short: '부산바다', sub: '본게임 4 · 바다를 건너 제주 집으로' }
   ];
 
   /* ---------- 저장소 ---------- */
-  const STORE_KEY = 'sgj-unified-v1';
+  const STORE_KEY = 'sgj-unified-v2';
   SGJ.store = {
     load() {
       try {
@@ -118,7 +123,9 @@
         const data = JSON.parse(raw);
         if (typeof data.unlocked === 'number') SGJ.progress.unlocked = data.unlocked;
         if (typeof data.score === 'number') SGJ.progress.score = data.score;
-        if (typeof data.twigs === 'number') SGJ.progress.twigs = data.twigs;
+        if (Array.isArray(data.miniItems) && data.miniItems.length === 4) SGJ.progress.miniItems = data.miniItems;
+        if (Array.isArray(data.miniBest) && data.miniBest.length === 4) SGJ.progress.miniBest = data.miniBest;
+        if (Array.isArray(data.miniBonus) && data.miniBonus.length === 4) SGJ.progress.miniBonus = data.miniBonus;
         if (Array.isArray(data.mats) && data.mats.length === 4) SGJ.progress.mats = data.mats;
         if (typeof data.muted === 'boolean') SGJ.muted = data.muted;
       } catch (e) {}
@@ -128,7 +135,9 @@
         localStorage.setItem(STORE_KEY, JSON.stringify({
           unlocked: SGJ.progress.unlocked,
           score: SGJ.progress.score,
-          twigs: SGJ.progress.twigs,
+          miniItems: SGJ.progress.miniItems,
+          miniBest: SGJ.progress.miniBest,
+          miniBonus: SGJ.progress.miniBonus,
           mats: SGJ.progress.mats,
           muted: SGJ.muted
         }));
@@ -137,7 +146,8 @@
     resetRun() {
       SGJ.progress.unlocked = 0;
       SGJ.progress.score = 0;
-      SGJ.progress.twigs = 0;
+      SGJ.progress.miniItems = [0, 0, 0, 0];
+      SGJ.progress.miniBonus = [false, false, false, false];
       SGJ.progress.mats = [0, 0, 0, 0];
       this.save();
     }
@@ -186,12 +196,19 @@
       setTimeout(() => tone(320, 0.08, 'square', 0.045, 0.55), 75);
     },
     splash: () => tone(420, 0.11, 'sine', 0.04, 1.45),
+    penalty: () => {
+      tone(190, 0.13, 'sawtooth', 0.065, 0.6);
+      setTimeout(() => tone(140, 0.16, 'sawtooth', 0.065, 0.55), 110);
+    },
     hit: () => tone(210, 0.055, 'square', 0.028, 0.5),
     pop: () => tone(520, 0.1, 'triangle', 0.048, 0.42),
     hurt: () => tone(150, 0.24, 'sawtooth', 0.07, 0.48),
     pick: () => {
       tone(660, 0.075, 'sine', 0.065);
       setTimeout(() => tone(990, 0.1, 'sine', 0.065), 65);
+    },
+    bonus: () => {
+      [587, 740, 880, 1175].forEach((f, i) => setTimeout(() => tone(f, 0.14, 'sine', 0.07), i * 85));
     },
     sp: () => tone(220, 0.48, 'sawtooth', 0.065, 3.8),
     swap: () => tone(440, 0.09, 'triangle', 0.055, 1.48),
@@ -306,7 +323,6 @@
       return;
     }
 
-    // 헤엄 애니메이션 (v3 바다 수영 모션)
     const bob = still ? 0 : Math.sin(t * 4 + i * 2) * 3;
     const yy = y + bob;
     const wl = yy + h * 0.2;
@@ -360,14 +376,16 @@
   const overlay = $('overlay');
   const modalCard = $('modalCard');
 
-  function routeHTML(curIdx) {
-    const names = ['한강', '서울', '대전', '대구', '부산', '제주'];
+  // 8단계 진행 로드맵 (미니1-본1 / 미니2-본2 / 미니3-본3 / 미니4-본4)
+  function routeHTML(curChapter) {
+    const labels = ['M1 한강', '1 서울', 'M2 금강', '2 대전', 'M3 남해', '3 대구', 'M4 제주길', '4 부산'];
     return (
       '<div class="route-bar">' +
-      names
+      labels
         .map((n, i) => {
-          const cls = i < curIdx ? 'done' : i === curIdx ? 'on' : '';
-          return `<span class="route-step ${cls}">${n}</span>`;
+          const cls = i < curChapter ? 'done' : i === curChapter ? 'on' : '';
+          const miniCls = i % 2 === 0 ? ' mini-step' : '';
+          return `<span class="route-step${miniCls} ${cls}">${n}</span>`;
         })
         .join('<span class="route-sep">›</span>') +
       '</div>'
@@ -385,7 +403,8 @@
     modalCard.innerHTML = html;
     if (buttons && buttons.length) {
       const wrap = document.createElement('div');
-      wrap.className = buttons.length > 2 ? 'btn-stack' : 'btn-row';
+      const needsStack = buttons.length > 2 || buttons.some(b => b.label.length > 10);
+      wrap.className = needsStack ? 'btn-stack' : 'btn-row';
       buttons.forEach(btn => {
         const el = document.createElement('button');
         el.type = 'button';
@@ -415,29 +434,49 @@
   }
 
   function updateTopHud(cfg) {
-    $('hudStageBadge').textContent = cfg.badge;
+    const badgeEl = $('hudStageBadge');
+    badgeEl.textContent = cfg.badge;
+    badgeEl.classList.toggle('mini-badge', cfg.mode === 'puzzle');
     $('hudStageName').textContent = cfg.name;
     $('hudStageSub').textContent = cfg.sub;
-    $('hudScore').textContent = cfg.score.toLocaleString() + '점';
 
     const heartsEl = $('hudHearts');
     const goalEl = $('hudGoal');
     const matWrap = $('hudMatWrap');
+    const scoreEl = $('hudScore');
 
     if (cfg.mode === 'puzzle') {
       heartsEl.classList.add('hidden');
       goalEl.classList.remove('hidden');
-      matWrap.classList.add('hidden');
-      $('hudGoalText').textContent = `나뭇가지 ${cfg.got} / ${cfg.total}`;
+      matWrap.classList.remove('hidden');
+
+      const under = cfg.timeSec <= cfg.targetSec;
+      goalEl.classList.toggle('pen-flash', Boolean(cfg.penFlash));
+      goalEl.classList.toggle('over-time', !under);
+      $('hudGoalText').textContent = `⏱ ${cfg.timeSec.toFixed(1)}s / ${cfg.targetSec}s`;
+
+      scoreEl.textContent = `${cfg.itemName} ${cfg.got}/${cfg.total}`;
+      $('hudMatLabel').textContent = under ? '⚡보너스' : '기본';
+      $('hudMatVal').textContent = under ? '+5' : '0';
     } else {
       heartsEl.classList.remove('hidden');
       goalEl.classList.add('hidden');
       matWrap.classList.remove('hidden');
+
+      const baseMax = cfg.baseHp || 6;
+      const baseFilled = Math.min(cfg.hp, baseMax);
+      const bonusLeft = Math.max(0, cfg.hp - baseMax);
+
       let hHtml = '';
-      for (let i = 0; i < cfg.maxHp; i++) {
-        hHtml += `<span class="heart${i < cfg.hp ? '' : ' off'}">❤️</span>`;
+      for (let i = 0; i < baseMax; i++) {
+        hHtml += `<span class="heart${i < baseFilled ? '' : ' off'}">❤️</span>`;
+      }
+      if (bonusLeft > 0) {
+        hHtml += `<span class="bonus-hp-pill">+${bonusLeft}⚡</span>`;
       }
       heartsEl.innerHTML = hHtml;
+
+      scoreEl.textContent = cfg.score.toLocaleString() + '점';
       $('hudMatLabel').textContent = cfg.matName;
       $('hudMatVal').textContent = String(cfg.matCount);
     }

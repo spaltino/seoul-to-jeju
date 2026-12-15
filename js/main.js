@@ -7,7 +7,7 @@
   // mode: 'title' | 'intro' | 'puzzle' | 'shoot' | 'end'
   let mode = 'title';
   let paused = false;
-  let currentChapter = 0; // 0..4
+  let currentChapter = 0; // 0..7
   let lastTs = 0;
 
   SGJ.ui.syncSoundButton();
@@ -26,7 +26,7 @@
     );
   }
 
-  /* ==================== 화면 전환 ==================== */
+  /* ==================== 메인 화면 ==================== */
   function showTitle() {
     mode = 'title';
     paused = false;
@@ -36,19 +36,19 @@
     SGJ.ui.setDock('none');
 
     const unlocked = SGJ.progress.unlocked;
-    const canContinue = unlocked > 0 && unlocked < 5;
+    const canContinue = unlocked > 0 && unlocked < CHAPTERS.length;
     const continueChapter = canContinue ? CHAPTERS[unlocked] : null;
 
     const html = `
       <div class="title-hero-head">
         <div class="title-kicker">제주 대작전 두 번째 이야기</div>
         <h1 id="modalTitle" class="title-logo">서울 건너 제주</h1>
-        <div class="title-tagline">수달 · 해달 · 비버의 종스크롤 대모험</div>
+        <div class="title-tagline">미니게임 4판 + 종스크롤 본게임 4판</div>
       </div>
       <div class="title-bottom-panel">
-        ${SGJ.ui.routeHTML(Math.min(unlocked, 5))}
+        ${SGJ.ui.routeHTML(Math.min(unlocked, CHAPTERS.length))}
         <div class="modal-actions-slot"></div>
-        <div class="hint-foot">한강에서 만난 세 친구가 퍼즐과 종스크롤 모험을 넘어 제주에 새 집을 지어요!</div>
+        <div class="hint-foot">미니게임(v1)을 목표 시간 안에 깨면 다음 본게임(v2)에서 <b>에너지 +5</b> 보너스로 출발해요!</div>
       </div>
     `;
 
@@ -101,12 +101,15 @@
       ...CHAPTERS.map(ch => {
         const cleared = ch.id < unlocked;
         const tagCls = ch.type === 'puzzle' ? 'puzzle' : '';
+        const pairIdx = ch.type === 'puzzle' ? ch.puzzleIdx : ch.shootIdx;
+        const hasBonus = SGJ.progress.miniBonus[pairIdx];
+        const bonusMark = hasBonus ? ' ⚡+5' : '';
         return `
           <button class="chapter-item${cleared ? ' cleared' : ''}" data-jump="${ch.id}" type="button">
             <div class="chapter-left">
               <span class="chapter-tag ${tagCls}">${ch.badge}</span>
               <div>
-                <span class="chapter-name">${ch.name}${cleared ? ' ✓' : ''}</span>
+                <span class="chapter-name">${ch.name}${cleared ? ' ✓' : ''}${bonusMark}</span>
                 <span class="chapter-desc">${ch.sub}</span>
               </div>
             </div>
@@ -118,7 +121,7 @@
 
     SGJ.ui.showModal(
       `<h2 id="modalTitle">스테이지 선택</h2>
-       <p>원하는 구간부터 바로 플레이할 수 있어요.</p>
+       <p>미니게임(MINI 1~4)과 본게임(MAIN 1~4)을 원하는 구간부터 플레이할 수 있어요.</p>
        <div class="chapter-list">${rows}</div>
        <div class="modal-actions-slot"></div>`,
       [{ label: '메인으로', variant: 'secondary', onClick: showTitle }]
@@ -140,45 +143,56 @@
     SGJ.puzzle.stop();
     SGJ.shooter.stop();
     SGJ.intro.start(() => {
-      showPuzzleBrief();
+      startChapter(0);
     });
   }
 
   function startChapter(chapterIdx) {
     currentChapter = chapterIdx;
-    if (chapterIdx === 0) {
-      showPuzzleBrief();
+    const ch = CHAPTERS[chapterIdx];
+    if (!ch) {
+      showTitle();
+      return;
+    }
+    if (ch.type === 'puzzle') {
+      showPuzzleBrief(ch.puzzleIdx);
     } else {
-      showShooterBrief(chapterIdx - 1);
+      showShooterBrief(ch.shootIdx);
     }
   }
 
-  /* ---------- 스테이지 1 (v1 퍼즐) ---------- */
-  function showPuzzleBrief() {
-    currentChapter = 0;
+  /* ==================== 미니게임 (v1 1~4판) ==================== */
+  function showPuzzleBrief(puzzleIdx) {
+    currentChapter = puzzleIdx * 2;
     mode = 'puzzle';
     paused = false;
     SGJ.shooter.stop();
-    SGJ.puzzle.start(onPuzzleCleared);
-    // 보드가 뒤에서 그려진 상태로 브리핑 카드 표시
+    SGJ.puzzle.prepare(puzzleIdx, onPuzzleCleared);
     SGJ.ui.setDock('none');
 
+    const lv = SGJ.puzzle.LEVELS[puzzleIdx];
+    const nextMain = CHAPTERS[currentChapter + 1];
+    const best = SGJ.progress.miniBest[puzzleIdx];
+    const enemyName = lv.enemy ? ({ croc: '악어', shark: '상어', centipede: '지네' })[lv.enemy.type] : '';
+
     SGJ.ui.showModal(
-      `<h2 id="modalTitle">STAGE 1 · 서울 한강</h2>
-       <div class="modal-sub">출발 준비 미니게임 (퍼즐)</div>
-       ${SGJ.ui.routeHTML(0)}
-       <p>한강 공원에서 집 지을 <b>나뭇가지 5개</b>를 모두 모아 깃발로 가요!</p>
-       ${heroCardsHTML('puzzle')}
+      `<h2 id="modalTitle">${lv.badge} · ${lv.name}</h2>
+       <div class="modal-sub">미니게임 ${puzzleIdx + 1} / 4 (퍼즐 타임어택)</div>
+       ${SGJ.ui.routeHTML(currentChapter)}
+       <div class="bonus-callout">
+         ⚡ <b>목표 시간 ${lv.targetSec}초</b> 이내 클리어 시<br>
+         다음 <b>${nextMain.badge} (${nextMain.name})</b>에서 <b>에너지 +5</b>로 시작!
+       </div>
+       <p>${lv.intro}${enemyName ? `<br>순찰하는 <b>${enemyName}</b>와 부딪치면 <b>+5초 벌칙</b>이 추가돼요.` : ''}</p>
+       ${best != null ? `<div class="time-pill">최고 기록: ${best.toFixed(1)}초</div>` : ''}
+       ${puzzleIdx === 0 ? heroCardsHTML('puzzle') : ''}
        <div class="modal-actions-slot"></div>
-       <div class="hint-foot">화면 스와이프 또는 아래 방향 버튼으로 이동 · 캐릭터 탭으로 즉시 교대</div>`,
+       <div class="hint-foot">화면 스와이프 또는 아래 방향 패드로 이동 · 캐릭터 탭으로 즉시 교대</div>`,
       [
         {
-          label: '퍼즐 시작!',
+          label: '미니게임 시작!',
           variant: 'primary',
-          onClick: () => {
-            SGJ.ui.hideModal();
-            SGJ.ui.setDock('puzzle');
-          }
+          onClick: () => SGJ.puzzle.beginPlay()
         }
       ]
     );
@@ -186,45 +200,80 @@
 
   function onPuzzleCleared(res) {
     SGJ.puzzle.stop();
-    SGJ.progress.twigs = res.twigs;
+    const idx = res.levelIdx;
+    const lv = SGJ.puzzle.LEVELS[idx];
+    const nextChapter = idx * 2 + 1;
+    const nextMain = CHAPTERS[nextChapter];
+
+    SGJ.progress.miniItems[idx] = res.items;
     SGJ.progress.score += res.bonusScore;
-    SGJ.progress.unlocked = Math.max(SGJ.progress.unlocked, 1);
+    SGJ.progress.miniBonus[idx] = res.gotBonus;
+    if (SGJ.progress.miniBest[idx] === null || res.totalSec < SGJ.progress.miniBest[idx]) {
+      SGJ.progress.miniBest[idx] = Number(res.totalSec.toFixed(1));
+    }
+    SGJ.progress.unlocked = Math.max(SGJ.progress.unlocked, nextChapter);
     SGJ.store.save();
     SGJ.ui.setDock('none');
 
+    const penText = res.hits > 0 ? ` (플레이 ${res.elapsed.toFixed(1)}초 + 벌칙 ${res.penalty}초)` : '';
+    const bonusBox = res.gotBonus
+      ? `<div class="bonus-callout">⚡ <b>타임 보너스 달성!</b> (목표 ${res.targetSec}초 이내)<br>다음 <b>${nextMain.badge}</b>에서 <b>에너지 +5 (총 11)</b>로 출발해요!</div>`
+      : `<div class="bonus-callout miss">목표 시간(${res.targetSec}초)을 아쉽게 넘겼어요.<br>기본 에너지(6)로 진행하거나 미니게임에 다시 도전할 수 있어요.</div>`;
+
+    const buttons = [
+      {
+        label: `${nextMain.badge} · ${nextMain.name} 출발!`,
+        variant: 'primary',
+        onClick: () => startChapter(nextChapter)
+      }
+    ];
+    if (!res.gotBonus) {
+      buttons.push({
+        label: '미니게임 재도전 (+5 노리기)',
+        variant: 'secondary',
+        onClick: () => showPuzzleBrief(idx)
+      });
+    }
+
     SGJ.ui.showModal(
-      `<h2 id="modalTitle">한강 공원 통과!</h2>
-       ${SGJ.ui.routeHTML(1)}
-       <p>나뭇가지 ${res.twigs}개를 한 아름 모았어요!<br>이제 본격적으로 한강 다리를 건너 대전으로 달려가요!</p>
+      `<h2 id="modalTitle">${lv.name} 통과!</h2>
+       ${SGJ.ui.routeHTML(nextChapter)}
+       <div class="time-pill">클리어 기록: ${res.totalSec.toFixed(1)}초${penText}</div>
+       ${bonusBox}
+       <p>${lv.done}</p>
        <div class="modal-actions-slot"></div>`,
-      [
-        {
-          label: 'STAGE 2 (서울 → 대전)',
-          variant: 'primary',
-          onClick: () => startChapter(1)
-        }
-      ]
+      buttons
     );
   }
 
-  /* ---------- 스테이지 2~5 (v2 종스크롤) ---------- */
+  /* ==================== 본게임 (v2 1~4판) ==================== */
   function showShooterBrief(shootIdx) {
-    currentChapter = shootIdx + 1;
+    currentChapter = shootIdx * 2 + 1;
     mode = 'shoot';
     paused = false;
     SGJ.puzzle.stop();
 
     const s = SGJ.shooter.ST[shootIdx];
-    SGJ.shooter.initStage(shootIdx, {
-      onClear: onShooterCleared,
-      onOver: onShooterOver
-    });
+    const hpBonus = SGJ.progress.miniBonus[shootIdx] ? 5 : 0;
+    SGJ.shooter.initStage(
+      shootIdx,
+      {
+        onClear: onShooterCleared,
+        onOver: onShooterOver
+      },
+      hpBonus
+    );
     SGJ.ui.setDock('none');
 
+    const bonusBanner = hpBonus > 0
+      ? `<div class="bonus-callout">⚡ <b>미니게임 ${shootIdx + 1} 타임 보너스 적용!</b><br>에너지가 <b>+${hpBonus}</b> 늘어나 <b>총 ${6 + hpBonus}</b>으로 시작해요!</div>`
+      : '';
+
     SGJ.ui.showModal(
-      `<h2 id="modalTitle">STAGE ${shootIdx + 2} · ${s.name}</h2>
+      `<h2 id="modalTitle">MAIN ${shootIdx + 1} · ${s.name}</h2>
        <div class="modal-sub">${s.sub}</div>
-       ${SGJ.ui.routeHTML(shootIdx + 1)}
+       ${SGJ.ui.routeHTML(currentChapter)}
+       ${bonusBanner}
        <p>${s.intro}</p>
        <p>${s.matO} 모으면 제주 집이 더 멋져져요. 귤을 먹으면 하트가 차요!</p>
        ${shootIdx === 0 ? heroCardsHTML('shoot') : ''}
@@ -232,7 +281,7 @@
        <div class="hint-foot">화면을 손가락으로 끌어 이동 · 공격은 자동 · 게이지 100%에서 필살기!</div>`,
       [
         {
-          label: '출발!',
+          label: '본게임 출발!',
           variant: 'primary',
           onClick: () => SGJ.shooter.startPlay()
         }
@@ -245,18 +294,22 @@
     SGJ.ui.setDock('none');
 
     if (shootIdx === 3) {
-      // 최종 엔딩!
       mode = 'end';
-      SGJ.progress.unlocked = 5;
+      SGJ.progress.unlocked = CHAPTERS.length;
       SGJ.store.save();
 
       const m = SGJ.progress.mats;
-      const twigs = SGJ.progress.twigs || 5;
+      const mi = SGJ.progress.miniItems;
+      const bonusCnt = SGJ.progress.miniBonus.filter(Boolean).length;
+
       SGJ.ui.showModal(
         `<h2 id="modalTitle">드디어 제주 도착!</h2>
-         <p>한강에서 시작해 서울·대전·대구·부산 앞바다를 건너 셋이 함께 살 튼튼한 제주 집을 지었어요!</p>
+         <p>미니게임 4판과 본게임 4판을 모두 완주하고 셋이 함께 살 튼튼한 제주 집을 지었어요! (타임 보너스 ${bonusCnt}/4 달성)</p>
          <div class="mat-summary">
-           <span class="mat-pill">나뭇가지 ${twigs}</span>
+           <span class="mat-pill">나뭇가지 ${mi[0] || 5}</span>
+           <span class="mat-pill">조약돌 ${mi[1] || 6}</span>
+           <span class="mat-pill">조개껍데기 ${mi[2] || 5}</span>
+           <span class="mat-pill">현무암 ${mi[3] || 5}</span>
            <span class="mat-pill">벽돌 ${m[0]}</span>
            <span class="mat-pill">나무판자 ${m[1]}</span>
            <span class="mat-pill">기와 ${m[2]}</span>
@@ -284,16 +337,19 @@
       return;
     }
 
+    const nextChapter = (shootIdx + 1) * 2; // 다음 미니게임(v1 2/3/4판)
+    const nextMini = CHAPTERS[nextChapter];
+
     SGJ.ui.showModal(
       `<h2 id="modalTitle">${s.name} 통과!</h2>
-       ${SGJ.ui.routeHTML(shootIdx + 2)}
-       <p>보스 「${SGJ.shooter.BOSS[s.boss].n}」 격파!<br>${s.mat} ${g.mats[shootIdx]}개를 챙겨 다음 도시로 떠나요.</p>
+       ${SGJ.ui.routeHTML(nextChapter)}
+       <p>보스 「${SGJ.shooter.BOSS[s.boss].n}」 격파!<br>${s.mat} ${g.mats[shootIdx]}개를 챙겼어요.<br>다음 도시로 가기 전에 <b>${nextMini.name}</b> 미니게임에 도전해요!</p>
        <div class="modal-actions-slot"></div>`,
       [
         {
-          label: `STAGE ${shootIdx + 3} (${SGJ.shooter.ST[shootIdx + 1].name})`,
+          label: `${nextMini.badge} · ${nextMini.name} (미니게임)`,
           variant: 'primary',
-          onClick: () => startChapter(shootIdx + 2)
+          onClick: () => startChapter(nextChapter)
         }
       ]
     );
@@ -301,19 +357,28 @@
 
   function onShooterOver(shootIdx) {
     SGJ.ui.setDock('none');
+    const hasBonus = SGJ.progress.miniBonus[shootIdx];
+    const buttons = [
+      { label: '본게임 다시 도전', variant: 'primary', onClick: () => showShooterBrief(shootIdx) }
+    ];
+    if (!hasBonus) {
+      buttons.push({
+        label: `미니게임 ${shootIdx + 1} 깨고 +5 에너지 얻기`,
+        variant: 'secondary',
+        onClick: () => showPuzzleBrief(shootIdx)
+      });
+    }
+    buttons.push({ label: '스테이지 선택', variant: 'secondary', onClick: showStageSelect });
+
     SGJ.ui.showModal(
       `<h2 id="modalTitle">앗, 지쳐 버렸어요!</h2>
-       <p>STAGE ${shootIdx + 2} (${SGJ.shooter.ST[shootIdx].name})에서 다시 도전해 볼까요?</p>
+       <p>MAIN ${shootIdx + 1} (${SGJ.shooter.ST[shootIdx].name})에서 다시 도전해 볼까요?</p>
        <div class="modal-actions-slot"></div>`,
-      [
-        { label: '다시 도전', variant: 'primary', onClick: () => showShooterBrief(shootIdx) },
-        { label: '스테이지 선택', variant: 'secondary', onClick: showStageSelect },
-        { label: '메인으로', variant: 'secondary', onClick: showTitle }
-      ]
+      buttons
     );
   }
 
-  /* ---------- 일시정지 & 사운드 ---------- */
+  /* ==================== 일시정지 & 사운드 ==================== */
   function openPause() {
     if (mode !== 'puzzle' && mode !== 'shoot') return;
     paused = true;
@@ -341,7 +406,7 @@
               SGJ.ui.hideModal();
               SGJ.puzzle.resetBoard();
             } else {
-              showShooterBrief(currentChapter - 1);
+              showShooterBrief(ch.shootIdx);
             }
           }
         },
@@ -377,7 +442,7 @@
     if (!SGJ.muted) SGJ.sfx.pick();
   });
 
-  /* ---------- 키보드 지원 (PC 테스트 & 플레이) ---------- */
+  /* ==================== 키보드 지원 ==================== */
   const kmap = {
     arrowleft: 'ArrowLeft',
     arrowright: 'ArrowRight',
@@ -436,7 +501,7 @@
     }
   });
 
-  /* ---------- 메인 게임 루프 ---------- */
+  /* ==================== 메인 게임 루프 ==================== */
   function loop(ts) {
     const t = ts / 1000;
     const dt = Math.min(0.05, t - (lastTs || t));

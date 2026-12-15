@@ -781,12 +781,13 @@
     const s = ST[G.st];
     SGJ.ui.updateTopHud({
       mode: 'shoot',
-      badge: `ST.${G.st + 2}`,
+      badge: `MAIN ${G.st + 1}`,
       name: s.name,
       sub: `${s.to}까지`,
       score: G.score,
       hp: G.hp,
-      maxHp: MAX_HP,
+      baseHp: G.baseHp,
+      maxHp: G.maxHp,
       matName: s.mat,
       matCount: G.mats[G.st]
     });
@@ -814,17 +815,21 @@
     G.msgT = t;
   }
 
-  function initStage(shootIdx, cbs) {
+  function initStage(shootIdx, cbs, hpBonus = 0) {
     callbacks = cbs || callbacks;
     lastGauge = -1;
     shake = 0;
     drag = null;
+    const maxHp = MAX_HP + hpBonus;
     G = {
       st: shootIdx,
       t: 0,
       dist: 0,
       vs: SCROLL,
-      hp: MAX_HP,
+      baseHp: MAX_HP,
+      hpBonus,
+      maxHp,
+      hp: maxHp,
       inv: 0,
       gauge: 0,
       score: SGJ.progress.score,
@@ -859,7 +864,11 @@
     SGJ.ui.hideModal();
     SGJ.ui.setDock('shoot');
     syncShooterUi();
-    say(`${ST[G.st].to}까지 출발!`, 2.0);
+    if (G.hpBonus > 0) {
+      say(`⚡ 보너스 에너지 +${G.hpBonus}! (HP ${G.hp})`, 2.5);
+    } else {
+      say(`${ST[G.st].to}까지 출발!`, 2.0);
+    }
   }
 
   function stop() {
@@ -995,7 +1004,7 @@
     SGJ.sfx.clear();
     SGJ.progress.score = G.score;
     SGJ.progress.mats = [...G.mats];
-    SGJ.progress.unlocked = Math.max(SGJ.progress.unlocked, G.st + 2);
+    SGJ.progress.unlocked = Math.max(SGJ.progress.unlocked, G.st * 2 + 2);
     SGJ.store.save();
     syncShooterUi();
     const clearedIdx = G.st;
@@ -1247,7 +1256,7 @@
         p.dead = 1;
         SGJ.sfx.pick();
         if (p.k === 'tang') {
-          if (G.hp < MAX_HP) {
+          if (G.hp < G.maxHp) {
             G.hp++;
             say('귤 냠냠! 하트 +1', 1.2);
           } else {
