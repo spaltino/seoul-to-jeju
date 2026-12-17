@@ -3,7 +3,7 @@
 
   const SGJ = window.SGJ;
   const { W, H, ctx, still, $ } = SGJ;
-  const { R, C, E, RR, ol, txt, hero } = SGJ.draw;
+  const { R, C, E, RR, ol, txt, hero, heroRun } = SGJ.draw;
 
   const ENEMY_INFO = {
     croc: { name: '악어', msg: '악어에게 물렸어요! (+5초 벌칙)' },
@@ -211,6 +211,7 @@
       items: new Set(),
       body: [],
       order: [0, 1, 2],
+      facing: [0, 1],
       total: 0,
       enemy: ed
         ? {
@@ -392,6 +393,7 @@
     }
 
     undoStack.push(snap());
+    S.facing = [dx, dy];
     S.body.unshift([nx, ny]);
     S.body.pop();
 
@@ -830,7 +832,19 @@
         ctx.lineWidth = 2.6;
         ctx.stroke();
       }
-      hero(S.order[i], cx, cy - 1, size, t, i === 0 ? 1 : 0.92, tl === '~' || tl === 'w');
+      const inWater = tl === '~' || tl === 'w';
+      const facingUp = S.facing && S.facing[1] < 0;
+      const facingLeft = S.facing && S.facing[0] < 0;
+      if (facingUp) {
+        heroRun(S.order[i], cx, cy - 1, size, t, {
+          alpha: i === 0 ? 1 : 0.92,
+          swim: inWater,
+          running: false,
+          phaseOff: i
+        });
+      } else {
+        hero(S.order[i], cx, cy - 1, size, t, i === 0 ? 1 : 0.92, inWater, facingLeft);
+      }
     }
 
     if (hitCd > 1.15) {

@@ -3,7 +3,7 @@
 
   const SGJ = window.SGJ;
   const { W, H, ctx, still, $, HERO } = SGJ;
-  const { R, cl, hyp, rn, C, E, RR, ol, txt, eyes, hero } = SGJ.draw;
+  const { R, cl, hyp, rn, C, E, RR, ol, txt, eyes, hero, heroRun } = SGJ.draw;
 
   const MAX_HP = 6;
   const SCROLL = 95;
@@ -836,7 +836,9 @@
       mats: [...SGJ.progress.mats],
       order: [0, 1, 2],
       p: { x: W / 2, y: H - 205 },
-      fol: [{ x: W / 2 - 42, y: H - 155 }, { x: W / 2 + 42, y: H - 155 }],
+      lean: 0,
+      dustT: 0,
+      fol: [{ x: W / 2 - 42, y: H - 155, lean: 0 }, { x: W / 2 + 42, y: H - 155, lean: 0 }],
       shots: [],
       eb: [],
       ens: [],
@@ -1107,6 +1109,7 @@
     // 이동 (키보드 + 모바일 터치 드래그)
     let mx = 0;
     let my = 0;
+    const prevPx = G.p.x;
     if (keys.ArrowLeft || keys.a) mx--;
     if (keys.ArrowRight || keys.d) mx++;
     if (keys.ArrowUp || keys.w) my--;
@@ -1132,12 +1135,36 @@
     G.p.x = cl(G.p.x, 26, W - 26);
     G.p.y = cl(G.p.y, 130, H - 145);
 
+    const pvx = (G.p.x - prevPx) / Math.max(dt, 0.001);
+    G.lean += (cl(pvx / 900, -0.24, 0.24) - G.lean) * Math.min(1, dt * 12);
+
     G.fol.forEach((f, i) => {
+      const prevFx = f.x;
       const tx = G.p.x + (i ? 42 : -42);
       const ty = G.p.y + 48;
       f.x += (tx - f.x) * Math.min(1, 7 * dt);
       f.y += (ty - f.y) * Math.min(1, 7 * dt);
+      const fvx = (f.x - prevFx) / Math.max(dt, 0.001);
+      f.lean = (f.lean || 0) + (cl(fvx / 900, -0.22, 0.22) - (f.lean || 0)) * Math.min(1, dt * 10);
     });
+
+    // 발밑 먼지 / 바다 물거품 파티클
+    if (!still && (G.dustT -= dt) < 0) {
+      G.dustT = 0.16;
+      const inSea = s.bg === 'sea' && G.dist > 1250;
+      const footSide = Math.floor(G.t * 5.2) % 2 ? 1 : -1;
+      G.fx.push({
+        dust: 1,
+        x: G.p.x + footSide * 10 + R(-3, 3),
+        y: G.p.y + 28,
+        vx: -footSide * R(8, 22),
+        vy: R(45, 75),
+        l: 0.36,
+        max: 0.36,
+        r: inSea ? R(4, 6.5) : R(3.5, 5.5),
+        c: inSea ? 'rgba(225,248,255,0.85)' : 'rgba(255,248,232,0.72)'
+      });
+    }
 
     // 자동 사격
     if ((G.fireT -= dt) < 0) {
@@ -1353,15 +1380,36 @@
       }
     }
 
-    // 영웅들 (부산 앞바다에서는 헤엄!)
+    // 발밑 먼지·물거품 (캐릭터 뒤쪽에 부드럽게)
+    for (const f of G.fx) {
+      if (!f.dust) continue;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, f.l / f.max);
+      C(f.x, f.y, f.r * (1.35 - (f.l / f.max) * 0.4), f.c);
+      ctx.restore();
+    }
+
+    // 영웅들 (뒷모습 달리기 / 부산 앞바다에서는 뒷모습 헤엄!)
     const sw = s.bg === 'sea' && G.dist > 1250;
     if (sw && !G.swam) {
       G.swam = true;
       say('바다다! 다 같이 헤엄쳐!', 2.0);
     }
-    G.fol.forEach((f, i) => hero(G.order[i + 1], f.x, f.y, 50, G.t, 0.95, sw));
+    G.fol.forEach((f, i) =>
+      heroRun(G.order[i + 1], f.x, f.y, 54, G.t, {
+        alpha: 0.96,
+        swim: sw,
+        lean: f.lean || 0,
+        phaseOff: (i + 1) * 1.4
+      })
+    );
     if (!(G.inv > 0 && Math.floor(G.inv * 12) % 2)) {
-      hero(lead(), G.p.x, G.p.y, 70, G.t, 1, sw);
+      heroRun(lead(), G.p.x, G.p.y, 74, G.t, {
+        alpha: 1,
+        swim: sw,
+        lean: G.lean,
+        phaseOff: 0
+      });
     }
 
     if (G.shield > 0) {
@@ -1374,6 +1422,7 @@
 
     // 이펙트
     for (const f of G.fx) {
+      if (f.dust) continue;
       if (f.ring) {
         ctx.beginPath();
         ctx.arc(f.x, f.y, (1 - f.l / f.max) * 520, 0, Math.PI * 2);

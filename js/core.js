@@ -59,6 +59,8 @@
       n: '수달',
       src: 'img/sudal.png',
       im: loadImg('img/sudal.png'),
+      backSrc: 'img/sudal_back.png',
+      backIm: loadImg('img/sudal_back.png'),
       c: '#3b9fd6',
       paw: '#2f86bd',
       spd: 340,
@@ -74,6 +76,8 @@
       n: '해달',
       src: 'img/haedal.png',
       im: loadImg('img/haedal.png'),
+      backSrc: 'img/haedal_back.png',
+      backIm: loadImg('img/haedal_back.png'),
       c: '#f08fb0',
       paw: '#d9789a',
       spd: 290,
@@ -89,6 +93,8 @@
       n: '비버',
       src: 'img/beaver.svg',
       im: loadImg('img/beaver.svg'),
+      backSrc: 'img/beaver_back.png',
+      backIm: loadImg('img/beaver_back.png'),
       c: '#d79a52',
       paw: '#a8692f',
       spd: 260,
@@ -370,7 +376,97 @@
     ctx.restore();
   }
 
-  SGJ.draw = { R, cl, hyp, rn, C, E, RR, ol, txt, eyes, hero: drawHero };
+  // 종스크롤용 뒷모습 달리기 & 뒷모습 헤엄 렌더러
+  function drawHeroRun(i, x, y, h, t, opts = {}) {
+    const hero = SGJ.HERO[i];
+    const im = hero.backIm && hero.backIm.complete && hero.backIm.naturalWidth ? hero.backIm : hero.im;
+    if (!im || !im.complete || !im.naturalWidth) {
+      C(x, y, h * 0.36, hero.c);
+      return;
+    }
+
+    const alpha = opts.alpha ?? 1;
+    const swim = Boolean(opts.swim);
+    const lean = opts.lean || 0;
+    const running = opts.running !== false;
+    const phaseOff = opts.phaseOff ?? i * 1.15;
+    const w = (h * im.naturalWidth) / im.naturalHeight;
+
+    if (!swim) {
+      const cyc = running && !still ? t * 5.2 + phaseOff : 0;
+      const stepFlip = running && !still && Math.floor(cyc) % 2 === 1;
+      const stride = running && !still ? Math.sin(cyc * Math.PI) : 0;
+      const hop = running && !still ? Math.abs(stride) * (h * 0.065) : 0;
+      const waddle = running && !still ? stride * 0.055 * (stepFlip ? -1 : 1) : 0;
+      const sx = (stepFlip ? -1 : 1) * (1 + Math.abs(stride) * 0.045);
+      const sy = 1 - Math.abs(stride) * 0.035;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      // 발밑 그림자 (점프 높이에 따라 살짝 작아짐)
+      const shScale = 1 - (hop / Math.max(1, h)) * 1.5;
+      E(x, y + h * 0.45, w * 0.38 * shScale, h * 0.09 * shScale, 'rgba(0,0,0,.25)');
+
+      ctx.translate(x, y + h * 0.46 - hop);
+      ctx.rotate(waddle + lean);
+      ctx.scale(sx, sy);
+      ctx.drawImage(im, -w / 2, -h * 0.96, w, h);
+      ctx.restore();
+      return;
+    }
+
+    // 바다/강물 뒷모습 헤엄 애니메이션
+    const bob = still ? 0 : Math.sin(t * 4.2 + phaseOff) * 3;
+    const yy = y + bob;
+    const wl = yy + h * 0.16;
+    const strokeA = t * 6.5 + phaseOff;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // 물결 파동 링 + 뒤쪽 물보라 흔적
+    for (const k of [0, 1]) {
+      const r = still ? 0.4 + k * 0.3 : (t * 1.15 + k * 0.5 + i * 0.25) % 1;
+      ctx.beginPath();
+      ctx.ellipse(x, wl + r * h * 0.12, w * (0.4 + r * 0.48), h * (0.07 + r * 0.08), 0, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(255,255,255,${(1 - r) * 0.68})`;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+    }
+
+    // 양팔 번갈아 젓기
+    for (const side of [-1, 1]) {
+      const a = strokeA + (side > 0 ? Math.PI : 0);
+      const px = x + side * (w * 0.42 + Math.cos(a) * h * 0.08);
+      const py = wl - h * 0.04 + Math.sin(a) * h * 0.12;
+      E(px, py, h * 0.11, h * 0.075, hero.paw, side * 0.5 + Math.sin(a) * 0.4);
+      if (!still && Math.sin(a) > 0.65) {
+        C(px + side * 4, py + 7, 2.4, 'rgba(255,255,255,.9)');
+      }
+    }
+
+    // 상반신만 물 위로 클립
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x - w * 1.2, yy - h * 1.2, w * 2.4, wl - (yy - h * 1.2));
+    ctx.clip();
+    ctx.translate(x, yy + h * 0.42);
+    ctx.rotate(lean * 0.8 + (still ? 0 : Math.sin(strokeA) * 0.05));
+    ctx.drawImage(im, -w / 2, -h * 0.96, w, h);
+    ctx.restore();
+
+    // 수면 거품선
+    E(x, wl, w * 0.4, h * 0.065, 'rgba(130,205,245,.88)');
+    ctx.beginPath();
+    ctx.ellipse(x, wl, w * 0.4, h * 0.065, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,.92)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  SGJ.draw = { R, cl, hyp, rn, C, E, RR, ol, txt, eyes, hero: drawHero, heroRun: drawHeroRun };
 
   /* ---------- UI 헬퍼 ---------- */
   const overlay = $('overlay');
