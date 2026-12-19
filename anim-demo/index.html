@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>서울 건너 제주 · 애니메이션 방식 1 vs 2 예시</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --sea: #0b2636;
+      --sand: #fff5df;
+      --sand2: #efe0bd;
+      --ink: #261a10;
+      --ink-soft: #5c4632;
+      --coral: #ff6b4a;
+      --gold: #ffd43b;
+      --sky: #3b9fd6;
+      --pink: #f08fb0;
+      --border: #221a14;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: radial-gradient(circle at 50% 0%, #174966 0%, #091e2b 70%);
+      color: var(--sand);
+      font-family: 'Jua', 'Apple SD Gothic Neo', sans-serif;
+      padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(28px + env(safe-area-inset-bottom, 0px));
+    }
+    .wrap { max-width: 480px; margin: 0 auto; }
+    h1 {
+      margin: 0 0 4px;
+      font-family: 'Black Han Sans', 'Jua', sans-serif;
+      font-size: 24px;
+      font-weight: 400;
+      text-align: center;
+      color: var(--gold);
+      text-shadow: 0 2px 0 #111;
+    }
+    .sub {
+      margin: 0 0 12px;
+      text-align: center;
+      font-family: 'Gowun Dodum', sans-serif;
+      font-size: 13px;
+      opacity: 0.88;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      padding: 10px 8px;
+      border-radius: 14px;
+      border: 2.5px solid var(--border);
+      background: rgba(255, 245, 223, 0.16);
+      color: var(--sand);
+      font-family: 'Jua', sans-serif;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.4);
+      line-height: 1.25;
+    }
+    .tab-btn small {
+      display: block;
+      font-family: 'Gowun Dodum', sans-serif;
+      font-size: 11px;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+    .tab-btn.active {
+      background: var(--gold);
+      color: var(--ink);
+      box-shadow: 0 4px 0 var(--border);
+    }
+    .stage-card {
+      background: var(--sand);
+      color: var(--ink);
+      border: 3.5px solid var(--border);
+      border-radius: 22px;
+      padding: 10px;
+      box-shadow: 0 8px 0 rgba(0, 0, 0, 0.5);
+    }
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 450 / 500;
+      border-radius: 15px;
+      overflow: hidden;
+      border: 2.5px solid var(--border);
+      background: #0d2a3a;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .dialog-box {
+      margin-top: 9px;
+      background: #fff;
+      border: 2.5px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      min-height: 74px;
+    }
+    .dialog-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+    .speaker {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 99px;
+      background: var(--sky);
+      color: #fff;
+      border: 1.5px solid var(--border);
+      font-size: 12px;
+    }
+    .scene-ind {
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+    .dialog-text {
+      margin: 0;
+      font-family: 'Gowun Dodum', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.45;
+      color: var(--ink);
+    }
+    .ctl-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 9px;
+    }
+    .ctl-btn {
+      flex: 1;
+      min-width: 72px;
+      padding: 9px 6px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: var(--sand2);
+      color: var(--ink);
+      font-family: 'Jua', sans-serif;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--border);
+    }
+    .ctl-btn.on {
+      background: var(--coral);
+      color: #fff;
+    }
+    .ctl-btn:active { transform: translateY(2px); }
+    .info-card {
+      margin-top: 12px;
+      background: rgba(255, 245, 223, 0.11);
+      border: 1.5px solid rgba(255, 245, 223, 0.25);
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-family: 'Gowun Dodum', sans-serif;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .info-card b { font-family: 'Jua', sans-serif; color: var(--gold); font-weight: 400; }
+    .back-link {
+      display: block;
+      margin-top: 12px;
+      text-align: center;
+      padding: 11px;
+      border-radius: 14px;
+      background: rgba(255, 245, 223, 0.15);
+      border: 2px solid rgba(255, 245, 223, 0.3);
+      color: var(--sand);
+      text-decoration: none;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>애니메이션 방식 ① vs ② 비교</h1>
+    <p class="sub">1편 '제주 대작전' 실제 리소스로 구현한 라이브 예시</p>
+
+    <div class="tabs">
+      <button id="tab1" class="tab-btn active" type="button">
+        방식 ① · 파츠 2D
+        <small>관절·발·꼬리·무기 실시간</small>
+      </button>
+      <button id="tab2" class="tab-btn" type="button">
+        방식 ② · 일러스트 컷신
+        <small>1편 tale 줌/팬 + 이펙트</small>
+      </button>
+    </div>
+
+    <div class="stage-card">
+      <div class="canvas-box">
+        <canvas id="cv"></canvas>
+      </div>
+      <div class="dialog-box">
+        <div class="dialog-head">
+          <span id="speaker" class="speaker">나레이션</span>
+          <span id="sceneInd" class="scene-ind">1 / 3</span>
+        </div>
+        <p id="dialogText" class="dialog-text">리소스를 불러오는 중...</p>
+      </div>
+      <div id="ctlBar" class="ctl-bar"></div>
+    </div>
+
+    <div id="infoCard" class="info-card"></div>
+    <a class="back-link" href="../">← 게임으로 돌아가기</a>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    const W = 450, H = 500;
+    const cv = document.getElementById('cv');
+    const ctx = cv.getContext('2d');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = W * dpr;
+    cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const $ = id => document.getElementById(id);
+
+    // 1편 jeju_otter 원본 파츠 리깅 좌표 (높이 400 기준)
+    const SPR = {
+      sudal: {
+        cx: 300,
+        parts: [
+          { n: 'tail', img: 'tail', pivot: [155, 345] },
+          { n: 'body', img: 'body' },
+          { n: 'footB', img: 'foot', foot: true, base: [150, -1] },
+          { n: 'shield', img: 'shield', pivot: [240, 225] },
+          { n: 'footA', img: 'foot', foot: true, base: [0, 0] },
+          { n: 'sword', img: 'sword', pivot: [455, 140] }
+        ]
+      },
+      haedal: {
+        cx: 495,
+        tip: [655, 55],
+        parts: [
+          { n: 'tail', img: 'tail', pivot: [335, 350] },
+          { n: 'body', img: 'body' },
+          { n: 'footB', img: 'footl', foot: true, base: [0, 0] },
+          { n: 'footA', img: 'footr', foot: true, base: [0, 0] }
+        ]
+      }
+    };
+
+    const IMG = {};
+    function loadImg(key, src) {
+      const im = new Image();
+      im.src = src;
+      IMG[key] = im;
+      return im;
+    }
+
+    ['sudal_body', 'sudal_foot', 'sudal_tail', 'sudal_sword', 'sudal_shield',
+     'haedal_body', 'haedal_footl', 'haedal_footr', 'haedal_tail'].forEach(k => {
+      loadImg(k, 'parts/' + k + '.png');
+    });
+    loadImg('beaver', '../img/beaver.svg');
+    ['t1_1', 't1_2', 't5_4'].forEach(k => loadImg(k, 'tale/' + k + '.jpg'));
+
+    const mix = (a, b, t) => a + (b - a) * t;
+    const easeOut = x => { const c = Math.max(0, Math.min(1, x)); return 1 - (1 - c) * (1 - c); };
+
+    function C(x, y, r, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+    function E(x, y, a, b, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, a, b, 0, 0, Math.PI * 2); ctx.fill(); }
+    function RR(x, y, w, h, r, col) {
+      ctx.fillStyle = col; ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h);
+      ctx.fill();
+    }
+
+    // 1편 jeju_otter 파츠 조립 렌더러
+    function drawPuppet(key, x, y, h, t, o = {}) {
+      const S = SPR[key];
+      const pose = o.pose || 'idle';
+      const wp = t * 9 + (o.phase || 0);
+      let sx = 1, sy = 1, gx = 0, gy = 0, lean = 0, glow = null;
+      const T = { tail: [0, 0, 0], shield: [0, 0, 0], sword: [0, 0, 0], footA: [0, 0, 0], footB: [0, 0, 0] };
+
+      if (pose === 'idle') {
+        gy = Math.sin(t * 3.2) * 3;
+        T.tail[2] = Math.sin(t * 2.8) * 0.09;
+        T.sword[2] = Math.sin(t * 3) * 0.04;
+        T.shield[1] = Math.sin(t * 3 + 1) * 2;
+      } else if (pose === 'walk') {
+        const step = 42, lift = 28;
+        T.footA[0] = Math.sin(wp) * step;
+        T.footA[1] = -Math.max(0, Math.cos(wp)) * lift;
+        T.footA[2] = -Math.max(0, Math.cos(wp)) * 0.25;
+        T.footB[0] = Math.sin(wp + Math.PI) * step;
+        T.footB[1] = -Math.max(0, Math.cos(wp + Math.PI)) * lift;
+        T.footB[2] = -Math.max(0, Math.cos(wp + Math.PI)) * 0.25;
+        gy = -Math.abs(Math.cos(wp)) * 7;
+        lean = 0.03;
+        T.tail[2] = Math.sin(wp) * 0.14;
+        T.sword[2] = Math.sin(wp) * 0.06;
+        T.shield[1] = Math.cos(wp * 2 + 1) * 3;
+      } else if (pose === 'atk') {
+        const q = (t * 1.15) % 1;
+        if (key === 'sudal') {
+          const w = easeOut(q / 0.22), p = easeOut((q - 0.22) / 0.45);
+          T.sword[2] = q < 0.22 ? mix(0, -1.35, w) : mix(-1.35, 0.48, p);
+          gx = q < 0.22 ? -10 * w : mix(-10, 32, p);
+          lean = q < 0.22 ? -0.06 * w : mix(-0.06, 0.11, p);
+          T.shield[0] = -14 * p; T.shield[2] = -0.14 * p;
+          T.footA[0] = 24 * p; T.footA[1] = -Math.sin(p * Math.PI) * 12;
+          T.tail[2] = -0.2 * p;
+        } else {
+          const w = easeOut(q / 0.28), p = easeOut((q - 0.28) / 0.45);
+          lean = q < 0.28 ? -0.15 * w : mix(-0.15, 0.22, p);
+          gx = q < 0.28 ? -8 * w : mix(-8, 26, p);
+          T.footA[0] = 18 * p; T.footA[1] = -Math.sin(p * Math.PI) * 10;
+          T.tail[2] = -0.18 * p;
+          if (q > 0.25 && q < 0.85) glow = 'pink';
+        }
+      } else if (pose === 'win') {
+        const hop = Math.abs(Math.sin(t * 6.2 + (o.phase || 0))) * 34;
+        const land = Math.max(0, Math.cos(t * 12.4 + (o.phase || 0)));
+        gy = -hop; sy *= 1 - land * 0.03; sx *= 1 + land * 0.02;
+        T.footA[1] = T.footB[1] = -hop * 0.85;
+        T.sword[2] = -1.45 + Math.sin(t * 12) * 0.1;
+        T.tail[2] = Math.sin(t * 12) * 0.18;
+        if (key === 'haedal') { lean = Math.sin(t * 6) * 0.05; glow = 'pink'; }
+      }
+
+      // 그림자
+      E(x, y + 2, h * 0.34, h * 0.08, 'rgba(0,0,0,0.22)');
+
+      const k = h / 400;
+      ctx.save();
+      ctx.translate(x, y);
+      if (o.dir === -1) ctx.scale(-1, 1);
+      ctx.scale(k * sx, k * sy);
+      ctx.translate(-S.cx, -400);
+
+      const upper = () => {
+        ctx.translate(S.cx, 400);
+        ctx.rotate(lean);
+        ctx.translate(-S.cx + gx, -400 + gy);
+      };
+
+      for (const p of S.parts) {
+        const im = IMG[key + '_' + p.img];
+        if (!im || !im.complete || !im.naturalWidth) continue;
+        const tr = T[p.n] || [0, 0, 0];
+        ctx.save();
+        if (p.foot) {
+          ctx.translate(p.base[0] + tr[0], p.base[1] + tr[1]);
+          if (tr[2]) {
+            ctx.translate(S.cx, 390);
+            ctx.rotate(tr[2] * 0.4);
+            ctx.translate(-S.cx, -390);
+          }
+        } else {
+          upper();
+          ctx.translate(tr[0], tr[1]);
+          if (tr[2] && p.pivot) {
+            ctx.translate(p.pivot[0], p.pivot[1]);
+            ctx.rotate(tr[2]);
+            ctx.translate(-p.pivot[0], -p.pivot[1]);
+          }
+        }
+        ctx.drawImage(im, 0, 0);
+        ctx.restore();
+      }
+
+      if (glow && S.tip) {
+        ctx.save();
+        upper();
+        const [tx, ty] = S.tip;
+        const r = 34 + Math.sin(t * 24) * 9;
+        const g = ctx.createRadialGradient(tx, ty, 3, tx, ty, r * 1.8);
+        g.addColorStop(0, 'rgba(255,255,255,0.95)');
+        g.addColorStop(0.4, 'rgba(255,165,210,0.75)');
+        g.addColorStop(1, 'rgba(255,165,210,0)');
+        C(tx, ty, r * 1.8, g);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function drawBeaver(x, y, h, t, cry = false, jump = false) {
+      const im = IMG.beaver;
+      if (!im || !im.complete || !im.naturalWidth) return;
+      const w = h * im.naturalWidth / im.naturalHeight;
+      const hop = jump ? Math.abs(Math.sin(t * 6.5 + 1)) * 22 : 0;
+      E(x, y + 2, w * 0.34, h * 0.08, 'rgba(0,0,0,0.22)');
+      ctx.save();
+      ctx.translate(x, y - hop);
+      const bob = Math.sin(t * 5) * 0.03;
+      ctx.scale(1 - bob, 1 + bob);
+      ctx.drawImage(im, -w / 2, -h, w, h);
+      ctx.restore();
+      if (cry) {
+        for (const s of [-1, 1]) {
+          const drop = (t * 44) % 24;
+          C(x + s * 13, y - h * 0.62 + drop, 3.5, '#6ad0ff');
+        }
+      }
+    }
+
+    function drawHanRiverStage(t, sunset = false) {
+      const g = ctx.createLinearGradient(0, 0, 0, 310);
+      if (sunset) {
+        g.addColorStop(0, '#ff9866'); g.addColorStop(0.55, '#ffd49b'); g.addColorStop(1, '#fff0c8');
+      } else {
+        g.addColorStop(0, '#4eaee6'); g.addColorStop(0.6, '#9cdbf7'); g.addColorStop(1, '#e3f7ff');
+      }
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      C(372, 74, 28, sunset ? '#ffefab' : '#fff9cc');
+      for (let i = 0; i < 3; i++) {
+        const cx = ((i * 175 + t * (10 + i * 3)) % (W + 120)) - 60;
+        E(cx, 66 + i * 26, 36, 14, 'rgba(255,255,255,0.85)');
+      }
+
+      // 남산 & 남산타워
+      ctx.fillStyle = sunset ? '#7c8b7e' : '#6da384';
+      ctx.beginPath(); ctx.moveTo(-10, 230); ctx.quadraticCurveTo(110, 145, 240, 230); ctx.fill();
+      ctx.fillStyle = '#edf2f7'; ctx.fillRect(114, 130, 6, 56);
+      RR(105, 122, 24, 12, 4, '#fff'); ctx.fillStyle = '#e05a47'; ctx.fillRect(116, 102, 2.5, 20);
+
+      // 한강
+      ctx.fillStyle = sunset ? '#4e8cb8' : '#4aa3d8';
+      ctx.fillRect(0, 224, W, 94);
+      ctx.strokeStyle = 'rgba(225,248,255,0.65)'; ctx.lineWidth = 2;
+      for (let r = 0; r < 3; r++) {
+        for (let x = -10; x < W + 30; x += 66) {
+          const dx = Math.sin(t * 2.2 + r + x * 0.03) * 7;
+          ctx.beginPath(); ctx.arc(x + dx + (r % 2) * 24, 244 + r * 24, 10, 3.5, 5.9); ctx.stroke();
+        }
+      }
+
+      // 한강 공원 잔디 + 산책로
+      ctx.fillStyle = '#84cb68'; ctx.fillRect(0, 314, W, H - 314);
+      ctx.fillStyle = '#ebdab6'; ctx.fillRect(0, 376, W, 88);
+      ctx.fillStyle = '#d7c296'; ctx.fillRect(0, 376, W, 4); ctx.fillRect(0, 460, W, 4);
+
+      for (const [tx, ty, r] of [[42, 320, 26], [412, 326, 30]]) {
+        ctx.fillStyle = '#7a4b26'; ctx.fillRect(tx - 5, ty + 8, 10, 28);
+        C(tx, ty, r, '#3f9a55'); C(tx - 7, ty - 6, r * 0.5, '#64c074');
+      }
+    }
+
+    function drawBubble(x, y, text) {
+      ctx.save();
+      ctx.font = '14px "Jua","Apple SD Gothic Neo",sans-serif';
+      const w = Math.max(82, ctx.measureText(text).width + 24);
+      RR(x - w / 2, y - 16, w, 32, 13, '#fff');
+      ctx.lineWidth = 2.2; ctx.strokeStyle = '#221a14'; ctx.stroke();
+      ctx.fillStyle = '#261a10'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, x, y + 1);
+      ctx.restore();
+    }
+
+    /* ==================== 모드 상태 ==================== */
+    let mode = 1; // 1 = 파츠 2D, 2 = 일러스트 tale
+    let puppetSub = 'story'; // 'story' | 'walk' | 'atk' | 'win'
+    let storyT = 0;
+
+    // 방식 2 (1편 tale 일러스트 + 2.5D 카메라)
+    const TALE_CUTS = [
+      {
+        art: 't1_1', dur: 5.5, speaker: '나레이션 · 컷 1', color: '#3b9fd6',
+        text: '1편 동화 컷신(tale) 방식! 한 장의 일러스트에 천천히 줌인·패닝 카메라와 파티클을 입혀 영화처럼 연출해요.',
+        z0: 1.04, z1: 1.18, x0: -0.05, x1: 0.05, y0: 0, y1: -0.02, fx: 'petals'
+      },
+      {
+        art: 't1_2', dur: 5.5, speaker: '수달 & 해달 · 컷 2', color: '#f08fb0',
+        text: '컷이 바뀔 때는 0.8초 부드러운 크로스페이드로 전환되고, 장면에 맞춰 비·바람·반짝임 이펙트가 실시간으로 깔려요.',
+        z0: 1.16, z1: 1.03, x0: 0.05, x1: -0.04, y0: -0.02, y1: 0.02, fx: 'wind'
+      },
+      {
+        art: 't5_4', dur: 6.0, speaker: '엔딩 컷 · 컷 3', color: '#ff6b4a',
+        text: '2편 시나리오를 확정하면 이 퀄리티로 서울 한강 만남·대전·대구·부산·제주 컷신 일러스트를 새로 제작해 넣을 수 있어요!',
+        z0: 1.02, z1: 1.16, x0: 0, x1: 0, y0: 0.03, y1: -0.03, fx: 'sparkle'
+      }
+    ];
+    let taleIdx = 0, talePrev = -1, taleT = 0, taleTrans = 1;
+
+    function drawTaleShot(idx, prog, t, alpha) {
+      const cut = TALE_CUTS[idx];
+      const im = IMG[cut.art];
+      if (!im || !im.complete || !im.naturalWidth) return;
+
+      const sm = 0.5 - 0.5 * Math.cos(Math.min(1, prog) * Math.PI);
+      const z = mix(cut.z0, cut.z1, sm);
+      const ox = mix(cut.x0, cut.x1, sm) * W;
+      const oy = mix(cut.y0, cut.y1, sm) * H;
+
+      // cover fit
+      const baseScale = Math.max(W / im.naturalWidth, H / im.naturalHeight);
+      const dw = im.naturalWidth * baseScale * z;
+      const dh = im.naturalHeight * baseScale * z;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(im, (W - dw) / 2 + ox, (H - dh) / 2 + oy, dw, dh);
+
+      // 실시간 2.5D 파티클
+      if (cut.fx === 'petals') {
+        for (let i = 0; i < 14; i++) {
+          const px = ((i * 83 + t * (28 + (i % 4) * 8)) % (W + 40)) - 20;
+          const py = ((i * 61 + t * (34 + (i % 3) * 10)) % (H + 30)) - 15;
+          E(px, py, 5, 3, 'rgba(255, 200, 220, 0.8)');
+        }
+      } else if (cut.fx === 'wind') {
+        ctx.strokeStyle = 'rgba(220,245,255,0.45)'; ctx.lineWidth = 2;
+        for (let i = 0; i < 12; i++) {
+          const wx = W + 60 - ((t * 240 + i * 95) % (W + 160));
+          const wy = 40 + (i * 39) % (H - 80);
+          ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx - 70, wy + 8); ctx.stroke();
+        }
+      } else if (cut.fx === 'sparkle') {
+        for (let i = 0; i < 16; i++) {
+          const sx = (i * 73 + 25) % W;
+          const sy = H - ((t * (25 + (i % 4) * 8) + i * 47) % (H + 20));
+          const r = 2.5 + Math.sin(t * 6 + i) * 1.6;
+          C(sx, sy, Math.max(1, r), 'rgba(255, 240, 160, 0.85)');
+        }
+      }
+
+      // 영화풍 비네팅
+      const vig = ctx.createRadialGradient(W / 2, H * 0.48, W * 0.28, W / 2, H * 0.48, W * 0.72);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(6,12,20,0.52)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    function updateUiForMode() {
+      $('tab1').classList.toggle('active', mode === 1);
+      $('tab2').classList.toggle('active', mode === 2);
+      const bar = $('ctlBar');
+      bar.innerHTML = '';
+
+      if (mode === 1) {
+        const opts = [
+          ['story', '▶ 스토리 자동'],
+          ['walk', '🚶 걷기'],
+          ['atk', '⚔️ 액션'],
+          ['win', '🎉 만세']
+        ];
+        opts.forEach(([k, label]) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'ctl-btn' + (puppetSub === k ? ' on' : '');
+          b.textContent = label;
+          b.onclick = () => {
+            puppetSub = k;
+            if (k === 'story') storyT = 0;
+            updateUiForMode();
+          };
+          bar.appendChild(b);
+        });
+        $('infoCard').innerHTML =
+          '<b>방식 ① · 파츠 2D 애니메이션 특징</b><br>' +
+          '• 1편 수달·해달의 <b>몸통·양발·꼬리·검·방패</b>가 살아 움직이며 걷기·공격·점프를 실시간 조합<br>' +
+          '• 장점: 용량 초경량, 대사/개그/스테이지 전환 장면을 무한대로 빠르게 제작 가능';
+      } else {
+        const btns = [
+          ['◀ 이전 컷', () => jumpTale((taleIdx + TALE_CUTS.length - 1) % TALE_CUTS.length)],
+          ['다음 컷 ▸', () => jumpTale((taleIdx + 1) % TALE_CUTS.length)],
+          ['↻ 처음부터', () => jumpTale(0)]
+        ];
+        btns.forEach(([label, fn], idx) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'ctl-btn' + (idx === 1 ? ' on' : '');
+          b.textContent = label;
+          b.onclick = fn;
+          bar.appendChild(b);
+        });
+        $('infoCard').innerHTML =
+          '<b>방식 ② · 일러스트 동화 컷신 (1편 tale 방식)</b><br>' +
+          '• 장면별 풀 일러스트에 <b>카메라 줌/패닝 + 크로스페이드 + 날씨/반짝임 파티클</b> 적용<br>' +
+          '• 장점: 감동적인 프롤로그·엔딩·보스 등장 등 핵심 서사의 몰입감 최고<br>' +
+          '<small style="opacity:.8">(※ 이 예시는 1편 실제 tale 일러스트로 카메라/이펙트 엔진을 시연한 것입니다)</small>';
+      }
+    }
+
+    function jumpTale(next) {
+      talePrev = taleIdx;
+      taleIdx = next;
+      taleT = 0;
+      taleTrans = 0;
+    }
+
+    $('tab1').onclick = () => { mode = 1; storyT = 0; updateUiForMode(); };
+    $('tab2').onclick = () => { mode = 2; taleIdx = 0; talePrev = -1; taleT = 0; taleTrans = 1; updateUiForMode(); };
+    cv.addEventListener('click', () => {
+      if (mode === 2) jumpTale((taleIdx + 1) % TALE_CUTS.length);
+      else if (puppetSub === 'story') storyT = (Math.floor(storyT / 4.2) + 1) * 4.2 % 12.6;
+    });
+
+    updateUiForMode();
+
+    let last = 0;
+    function loop(ts) {
+      const t = ts / 1000;
+      const dt = Math.min(0.05, t - (last || t));
+      last = t;
+
+      if (mode === 1) {
+        if (puppetSub === 'story') {
+          storyT = (storyT + dt) % 12.6;
+          const beat = Math.floor(storyT / 4.2); // 0, 1, 2
+          const bt = storyT - beat * 4.2;
+          drawHanRiverStage(t, beat === 2);
+
+          if (beat === 0) {
+            const p = Math.min(1, bt / 1.8);
+            const sx = mix(-60, 130, easeOut(p));
+            const hx = mix(-140, 260, easeOut(p));
+            drawPuppet('sudal', sx, 434, 148, t, { pose: p < 0.95 ? 'walk' : 'idle', phase: 0 });
+            drawPuppet('haedal', hx, 440, 144, t, { pose: p < 0.95 ? 'walk' : 'idle', phase: 1.5 });
+            if (p > 0.7) drawBubble(145, 272, '서울 한강 최고다!');
+            $('speaker').textContent = '장면 1 · 한강 산책';
+            $('speaker').style.background = '#3b9fd6';
+            $('sceneInd').textContent = '1 / 3';
+            $('dialogText').textContent = '1편 수달(검·방패)과 해달(마법 붓)이 발과 꼬리를 흔들며 한강 공원으로 걸어 들어와요!';
+          } else if (beat === 1) {
+            drawPuppet('sudal', 110, 434, 146, t, { pose: 'atk', phase: 0 });
+            drawPuppet('haedal', 218, 440, 142, t, { pose: 'atk', phase: 0.7 });
+            drawBeaver(356, 438, 108, t, true, false);
+            drawBubble(346, 305, '내 댐 집이 떠내려갔어…');
+            $('speaker').textContent = '장면 2 · 비버와의 만남';
+            $('speaker').style.background = '#d79a52';
+            $('sceneInd').textContent = '2 / 3';
+            $('dialogText').textContent = '강가에서 울고 있는 비버를 발견! 수달과 해달이 씩씩하게 위로하며 손을 내밀어요.';
+          } else {
+            drawPuppet('sudal', 108, 434, 148, t, { pose: 'win', phase: 0 });
+            drawPuppet('haedal', 226, 440, 144, t, { pose: 'win', phase: 0.8 });
+            drawBeaver(350, 436, 110, t, false, true);
+            for (let i = 0; i < 6; i++) {
+              C(70 + i * 62, 235 + Math.sin(t * 6 + i) * 14, 5, i % 2 ? '#ffd43b' : '#fff');
+            }
+            drawBubble(225, 254, '제주에 셋이 살 집을 짓자!');
+            $('speaker').textContent = '장면 3 · 제주 출발!';
+            $('speaker').style.background = '#ff6b4a';
+            $('sceneInd').textContent = '3 / 3';
+            $('dialogText').textContent = '만세 점프 포즈로 의기투합! 이렇게 표정·동작·말풍선으로 경쾌한 애니메이션을 만들 수 있어요.';
+          }
+        } else {
+          drawHanRiverStage(t, puppetSub === 'win');
+          drawPuppet('sudal', 140, 434, 162, t, { pose: puppetSub, phase: 0 });
+          drawPuppet('haedal', 305, 440, 158, t, { pose: puppetSub, phase: 1.2 });
+          const labels = {
+            walk: ['포즈 테스트 · 걷기', '발 두 개, 몸통, 꼬리, 검, 방패가 각각 따로 움직이는 실시간 걷기 모션이에요.'],
+            atk: ['포즈 테스트 · 검 & 마법 액션', '수달의 검 휘두르기와 해달의 붓 마법 빛 연출을 컷신 대화 속에서도 바로 쓸 수 있어요.'],
+            win: ['포즈 테스트 · 만세 점프', '신나게 점프하며 검과 꼬리를 흔드는 환호 포즈예요!']
+          };
+          $('speaker').textContent = labels[puppetSub][0];
+          $('speaker').style.background = '#ff6b4a';
+          $('sceneInd').textContent = 'LIVE';
+          $('dialogText').textContent = labels[puppetSub][1];
+        }
+      } else {
+        taleT += dt;
+        if (taleTrans < 1) taleTrans = Math.min(1, taleTrans + dt / 0.8);
+        const cut = TALE_CUTS[taleIdx];
+        if (taleT >= cut.dur) {
+          jumpTale((taleIdx + 1) % TALE_CUTS.length);
+        }
+        ctx.fillStyle = '#060c14';
+        ctx.fillRect(0, 0, W, H);
+        if (talePrev >= 0 && taleTrans < 1) {
+          drawTaleShot(talePrev, 1, t, 1 - taleTrans);
+        }
+        drawTaleShot(taleIdx, taleT / cut.dur, t, taleTrans);
+
+        // 상단 진행 바
+        RR(16, 14, W - 32, 5, 3, 'rgba(255,255,255,0.28)');
+        RR(16, 14, (W - 32) * Math.min(1, taleT / cut.dur), 5, 3, '#ffd43b');
+
+        const shown = Math.floor(Math.min(cut.text.length, taleT * 34));
+        $('speaker').textContent = cut.speaker;
+        $('speaker').style.background = cut.color;
+        $('sceneInd').textContent = `${taleIdx + 1} / ${TALE_CUTS.length}`;
+        $('dialogText').textContent = cut.text.slice(0, shown);
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
