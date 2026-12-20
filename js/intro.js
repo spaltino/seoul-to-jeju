@@ -440,6 +440,8 @@
   $('introDialogBox').addEventListener('keydown', e => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
+      // window 키 핸들러에서도 advance()를 부르므로, 여기서 전파를 막아 한 번만 넘어가게 해요
+      e.stopPropagation();
       advance();
     }
   });

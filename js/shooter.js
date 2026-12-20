@@ -67,6 +67,7 @@
   let keys = {};
   let callbacks = { onClear: null, onOver: null };
   let lastGauge = -1;
+  let uiLead = -1;
 
   function aim(e, spd, n, spread, col) {
     const a = Math.atan2(G.p.y - e.y, G.p.x - e.x);
@@ -793,10 +794,13 @@
     });
 
     const ld = lead();
-    $('swapLeadImg').src = HERO[ld].src;
-    document.querySelectorAll('#shooterHeroPicker .mini-hero').forEach(btn => {
-      btn.classList.toggle('active', Number(btn.dataset.hero) === ld);
-    });
+    if (ld !== uiLead) {
+      uiLead = ld;
+      $('swapLeadImg').src = HERO[ld].src;
+      document.querySelectorAll('#shooterHeroPicker .mini-hero').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.dataset.hero) === ld);
+      });
+    }
 
     const g = Math.floor(G.gauge);
     if (g !== lastGauge) {
@@ -818,6 +822,7 @@
   function initStage(shootIdx, cbs, hpBonus = 0) {
     callbacks = cbs || callbacks;
     lastGauge = -1;
+    uiLead = -1;
     shake = 0;
     drag = null;
     const maxHp = MAX_HP + hpBonus;
@@ -853,6 +858,8 @@
       wall: 0,
       bossT: 0,
       swam: false,
+      later: [], // 게임 시간 기준 예약 동작 (일시정지 중에는 흐르지 않음)
+      firstClear: SGJ.progress.unlocked <= shootIdx * 2 + 1,
       msg: '',
       msgT: 0
     };
@@ -945,7 +952,10 @@
           if (e.hp <= 0) kill(e);
         }
       }
-      if (G.boss) G.boss.hp -= 190;
+      if (G.boss) {
+        G.boss.hp -= 190;
+        if (G.boss.hp <= 0) bossDown();
+      }
       say('물보라 소용돌이!');
     } else if (i === 1) {
       G.shield = 5;
@@ -1002,10 +1012,14 @@
     G.mats[G.st] += 3;
     G.boss = null;
     G.eb = [];
+    G.later = [];
     G.phase = 'clear';
     SGJ.sfx.clear();
-    SGJ.progress.score = G.score;
-    SGJ.progress.mats = [...G.mats];
+    // 처음 깬 판에서만 점수·재료를 저장해요 (이미 깬 판 반복으로 쌓기 방지)
+    if (G.firstClear) {
+      SGJ.progress.score = G.score;
+      SGJ.progress.mats = [...G.mats];
+    }
     SGJ.progress.unlocked = Math.max(SGJ.progress.unlocked, G.st * 2 + 2);
     SGJ.store.save();
     syncShooterUi();
@@ -1052,11 +1066,11 @@
     B.pt = p === 'spiral' ? 2.6 : 2.2;
     if (p === 'spread') {
       aim(B, 230, 7, 0.16, '#fff1a8');
-      setTimeout(() => active && G && G.boss && aim(G.boss, 230, 6, 0.18, '#fff1a8'), 350);
+      G.later.push({ t: 0.35, fn: () => G.boss && aim(G.boss, 230, 6, 0.18, '#fff1a8') });
     }
     if (p === 'ring') {
       ring(B, 16, 170, '#ffb0d0', G.t);
-      setTimeout(() => active && G && G.boss && ring(G.boss, 16, 170, '#ffb0d0', G.t + 0.2), 400);
+      G.later.push({ t: 0.4, fn: () => G.boss && ring(G.boss, 16, 170, '#ffb0d0', G.t + 0.2) });
     }
     if (p === 'dive') {
       B.dv = 1.8;
@@ -1272,6 +1286,15 @@
       }
     }
 
+    // 예약된 보스 후속 공격 (setTimeout 대신 게임 시간으로 처리)
+    if (G.later.length) {
+      for (const job of G.later) {
+        job.t -= dt;
+        if (job.t <= 0) job.fn();
+      }
+      G.later = G.later.filter(job => job.t > 0);
+    }
+
     const B = G.boss;
     if (B && G.phase === 'boss') bossUp(B, dt);
     if (B && B.fl) B.fl -= dt;
@@ -1443,7 +1466,11 @@
     ctx.beginPath();
     ctx.arc(rx, y0 - (y0 - y1) * pr, 7, 0, Math.PI * 2);
     ol(2);
-    txt(s.to, rx - 6, y1 - 12, 13, '#fff', 'right', '#222', 4);
+    // 배경(남산타워 등)과 겹쳐도 읽히도록 이름표에 바탕을 깔아요
+    ctx.font = '13px "Black Han Sans","Jua",sans-serif';
+    const tw = ctx.measureText(s.to).width;
+    RR(rx - 12 - tw, y1 - 22, tw + 12, 20, 10, 'rgba(13,42,58,.78)');
+    txt(s.to, rx - 6, y1 - 12, 13, '#fff', 'right', null);
 
     // 보스 체력 바 (상단 DOM HUD 아래에 깔끔하게 배치)
     if (B) {

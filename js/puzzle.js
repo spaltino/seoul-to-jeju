@@ -11,14 +11,14 @@
     centipede: { name: '지네', msg: '지네에게 물렸어요! (+5초 벌칙)' }
   };
 
-  // v1의 4개 스테이지 전체 + 스테이지별 목표 시간(이내 클리어 시 다음 본게임 에너지 +5)
+  // 미니게임 4개 스테이지 전체 + 스테이지별 목표 시간(이내 클리어 시 다음 본게임 에너지 +5)
   const LEVELS = [
     {
       name: '서울 한강',
       badge: 'MINI 1',
       item: '나뭇가지',
       obj: '나뭇가지를',
-      targetSec: 35,
+      targetSec: 50,
       g1: '#94d16f',
       g2: '#86c562',
       sky1: '#144461',
@@ -145,7 +145,7 @@
   let onClear = null;
   let visBody = [];
 
-  // 현재 맵에 맞춘 동적 타일 크기/위치 (450 x 800 세로 캔버스 중앙에 정확히 배치)
+  // 현재 맵에 맞춘 동적 타일 크기/위치 (세로 캔버스 높이가 늘어나면 그만큼 아래로 내려 중앙 유지)
   let COLS = 11;
   let ROWS = 9;
   let TS = 37;
@@ -157,15 +157,18 @@
     ROWS = lv.map.length;
     TS = Math.min(41, Math.floor(416 / COLS), Math.floor(364 / ROWS));
     BX = Math.floor((W - COLS * TS) / 2);
-    BY = Math.floor(156 + (366 - ROWS * TS) / 2);
+    BY = Math.floor(156 + (366 - ROWS * TS) / 2 + (H - 800) / 2);
   }
 
   function setToast(text) {
     $('puzzleToast').textContent = text;
   }
 
+  let pickerLead = -1;
   function syncHeroPicker() {
     const lead = S ? S.order[0] : 0;
+    if (lead === pickerLead) return;
+    pickerLead = lead;
     document.querySelectorAll('#puzzleHeroPicker .hero-chip').forEach(btn => {
       const idx = Number(btn.dataset.hero);
       btn.classList.toggle('active', idx === lead);
@@ -273,6 +276,7 @@
   function stop() {
     active = false;
     running = false;
+    stopHold();
   }
 
   function snap() {
@@ -566,14 +570,15 @@
 
     // 보드 상단 타임어택 목표 리본
     const under = elapsed + penalty <= lv.targetSec;
-    RR(52, 106, 346, 28, 14, under ? '#0e3449' : '#4a3d35');
+    const ry = 106 + Math.floor((H - 800) / 2);
+    RR(52, ry, 346, 28, 14, under ? '#0e3449' : '#4a3d35');
     ctx.beginPath();
-    ctx.roundRect(52, 106, 346, 28, 14);
+    ctx.roundRect(52, ry, 346, 28, 14);
     ol(2, under ? '#ffd43b' : '#cfc2ae');
     const ribbonText = under
       ? `⚡ ${lv.targetSec}초 이내 클리어 시 다음 판 에너지 +5!`
       : `${lv.name} · 깃발까지 완주해 보세요!`;
-    txt(ribbonText, 225, 121, 13, under ? '#ffd43b' : '#fff4dc', 'center', null);
+    txt(ribbonText, 225, ry + 15, 13, under ? '#ffd43b' : '#fff4dc', 'center', null);
   }
 
   function drawTile(c, x, y, t) {
@@ -823,7 +828,8 @@
       const tl = S.t[gy] && S.t[gy][gx];
       const cx = BX + visBody[i].x * TS + TS / 2 - overlap * 5.5;
       const cy = BY + visBody[i].y * TS + TS / 2 + overlap * 3.5;
-      const size = i === 0 ? Math.round(TS * 0.92) : Math.round(TS * 0.68);
+      // 폰에서도 잘 보이도록 앞장은 칸보다 살짝 크게, 뒤따르는 친구도 조금 키움
+      const size = i === 0 ? Math.round(TS * 1.12) : Math.round(TS * 0.78);
 
       if (i === 0) {
         ctx.beginPath();
@@ -871,12 +877,28 @@
   }
 
   /* ---------- 퍼즐 입력 연결 ---------- */
+  // 방향 패드: 탭하면 한 칸, 꾹 누르고 있으면 연속 이동
+  let holdTimer = null;
+  const stopHold = () => {
+    clearTimeout(holdTimer);
+    holdTimer = null;
+  };
   document.querySelectorAll('.dpad-btn').forEach(btn => {
     btn.addEventListener('pointerdown', e => {
       e.preventDefault();
       const [dx, dy] = btn.dataset.dir.split(',').map(Number);
       move(dx, dy);
+      stopHold();
+      const repeat = () => {
+        // 일시정지 등 모달이 떠 있으면 연속 이동을 멈춰요
+        const modalOpen = !$('overlay').classList.contains('hidden');
+        if (!active || !running || won || modalOpen) return stopHold();
+        move(dx, dy);
+        holdTimer = setTimeout(repeat, 150);
+      };
+      holdTimer = setTimeout(repeat, 300);
     });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, stopHold));
     btn.addEventListener('click', e => {
       if (e.detail === 0) {
         const [dx, dy] = btn.dataset.dir.split(',').map(Number);
@@ -884,6 +906,9 @@
       }
     });
   });
+  window.addEventListener('pointerup', stopHold);
+  window.addEventListener('blur', stopHold);
+  document.addEventListener('visibilitychange', stopHold);
 
   document.querySelectorAll('#puzzleHeroPicker .hero-chip').forEach(btn => {
     btn.addEventListener('click', () => pickHero(Number(btn.dataset.hero)));

@@ -2,10 +2,31 @@
   'use strict';
 
   const W = 450;
-  const H = 800;
+  // 세로 길이는 기기 화면 비율에 맞춰 800~980 사이에서 정해요 (최신 폰의 위아래 검은 띠 줄이기)
+  const H = (() => {
+    const vv = window.visualViewport;
+    const vw = vv ? vv.width : window.innerWidth;
+    const vh = vv ? vv.height : window.innerHeight;
+    if (!vw || !vh) return 800;
+    return Math.round(Math.min(980, Math.max(800, (W * vh) / vw)));
+  })();
   const $ = id => document.getElementById(id);
   const cv = $('gameCanvas');
   const ctx = cv.getContext('2d');
+
+  // 구형 사파리(iOS 15 이하)에는 roundRect가 없어서 직접 채워 넣어요
+  if (!CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+      const rr = Math.max(0, Math.min(typeof r === 'number' ? r : 0, Math.abs(w) / 2, Math.abs(h) / 2));
+      this.moveTo(x + rr, y);
+      this.arcTo(x + w, y, x + w, y + h, rr);
+      this.arcTo(x + w, y + h, x, y + h, rr);
+      this.arcTo(x, y + h, x, y, rr);
+      this.arcTo(x, y, x + w, y, rr);
+      this.closePath();
+      return this;
+    };
+  }
   const frame = $('stageFrame');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -25,6 +46,7 @@
       miniItems: [0, 0, 0, 0],
       miniBest: [null, null, null, null],
       miniBonus: [false, false, false, false], // 각 미니게임(0..3) 목표시간 이내 클리어 시 대응 본게임 에너지 +5
+      miniScore: [0, 0, 0, 0], // 각 미니게임에서 지금까지 받은 최고 점수 (재도전 시 차액만 더해요)
       mats: [0, 0, 0, 0]
     }
   };
@@ -107,9 +129,9 @@
     }
   ];
 
-  // 통합 8단계 캠페인: v1 미니게임(1~4)과 v2 본게임(1~4)이 번갈아 이어짐
+  // 통합 8단계 캠페인: 미니게임(1~4)과 본게임(1~4)이 번갈아 이어짐
   SGJ.CHAPTERS = [
-    { id: 0, type: 'puzzle', puzzleIdx: 0, badge: 'MINI 1', name: '서울 한강', short: '한강 퍼즐', targetSec: 35, sub: '미니게임 1 · 목표 35초 (성공 시 에너지 +5)' },
+    { id: 0, type: 'puzzle', puzzleIdx: 0, badge: 'MINI 1', name: '서울 한강', short: '한강 퍼즐', targetSec: 50, sub: '미니게임 1 · 목표 50초 (성공 시 에너지 +5)' },
     { id: 1, type: 'shoot', shootIdx: 0, badge: 'MAIN 1', name: '서울 → 대전', short: '서울', sub: '본게임 1 · 한강 다리를 건너 대전으로' },
     { id: 2, type: 'puzzle', puzzleIdx: 1, badge: 'MINI 2', name: '금강 숲길', short: '금강 퍼즐', targetSec: 45, sub: '미니게임 2 · 목표 45초 (성공 시 에너지 +5)' },
     { id: 3, type: 'shoot', shootIdx: 1, badge: 'MAIN 2', name: '대전 → 대구', short: '대전', sub: '본게임 2 · 과학 도시를 지나서' },
@@ -133,6 +155,7 @@
         if (Array.isArray(data.miniBest) && data.miniBest.length === 4) SGJ.progress.miniBest = data.miniBest;
         if (Array.isArray(data.miniBonus) && data.miniBonus.length === 4) SGJ.progress.miniBonus = data.miniBonus;
         if (Array.isArray(data.mats) && data.mats.length === 4) SGJ.progress.mats = data.mats;
+        if (Array.isArray(data.miniScore) && data.miniScore.length === 4) SGJ.progress.miniScore = data.miniScore;
         if (typeof data.muted === 'boolean') SGJ.muted = data.muted;
       } catch (e) {}
     },
@@ -145,6 +168,7 @@
           miniBest: SGJ.progress.miniBest,
           miniBonus: SGJ.progress.miniBonus,
           mats: SGJ.progress.mats,
+          miniScore: SGJ.progress.miniScore,
           muted: SGJ.muted
         }));
       } catch (e) {}
@@ -155,6 +179,7 @@
       SGJ.progress.miniItems = [0, 0, 0, 0];
       SGJ.progress.miniBonus = [false, false, false, false];
       SGJ.progress.mats = [0, 0, 0, 0];
+      SGJ.progress.miniScore = [0, 0, 0, 0];
       this.save();
     }
   };
@@ -529,52 +554,63 @@
     btn.classList.toggle('muted', SGJ.muted);
   }
 
-  function updateTopHud(cfg) {
-    const badgeEl = $('hudStageBadge');
-    badgeEl.textContent = cfg.badge;
-    badgeEl.classList.toggle('mini-badge', cfg.mode === 'puzzle');
-    $('hudStageName').textContent = cfg.name;
-    $('hudStageSub').textContent = cfg.sub;
+  // 매 프레임 호출되므로 값이 바뀐 경우에만 DOM을 건드려요 (리플로우/리페인트 최소화)
+  const hudCache = new Map();
+  function setText(id, v) {
+    if (hudCache.get(id) === v) return;
+    hudCache.set(id, v);
+    $(id).textContent = v;
+  }
+  function setFlag(id, cls, on) {
+    const key = id + '.' + cls;
+    if (hudCache.get(key) === on) return;
+    hudCache.set(key, on);
+    $(id).classList.toggle(cls, on);
+  }
 
-    const heartsEl = $('hudHearts');
-    const goalEl = $('hudGoal');
-    const matWrap = $('hudMatWrap');
-    const scoreEl = $('hudScore');
+  function updateTopHud(cfg) {
+    setText('hudStageBadge', cfg.badge);
+    setFlag('hudStageBadge', 'mini-badge', cfg.mode === 'puzzle');
+    setText('hudStageName', cfg.name);
+    setText('hudStageSub', cfg.sub);
 
     if (cfg.mode === 'puzzle') {
-      heartsEl.classList.add('hidden');
-      goalEl.classList.remove('hidden');
-      matWrap.classList.remove('hidden');
+      setFlag('hudHearts', 'hidden', true);
+      setFlag('hudGoal', 'hidden', false);
+      setFlag('hudMatWrap', 'hidden', false);
 
       const under = cfg.timeSec <= cfg.targetSec;
-      goalEl.classList.toggle('pen-flash', Boolean(cfg.penFlash));
-      goalEl.classList.toggle('over-time', !under);
-      $('hudGoalText').textContent = `⏱ ${cfg.timeSec.toFixed(1)}s / ${cfg.targetSec}s`;
+      setFlag('hudGoal', 'pen-flash', Boolean(cfg.penFlash));
+      setFlag('hudGoal', 'over-time', !under);
+      setText('hudGoalText', `⏱ ${cfg.timeSec.toFixed(1)}s / ${cfg.targetSec}s`);
 
-      scoreEl.textContent = `${cfg.itemName} ${cfg.got}/${cfg.total}`;
-      $('hudMatLabel').textContent = under ? '⚡보너스' : '기본';
-      $('hudMatVal').textContent = under ? '+5' : '0';
+      setText('hudScore', `${cfg.itemName} ${cfg.got}/${cfg.total}`);
+      setText('hudMatLabel', under ? '⚡보너스' : '기본');
+      setText('hudMatVal', under ? '+5' : '0');
     } else {
-      heartsEl.classList.remove('hidden');
-      goalEl.classList.add('hidden');
-      matWrap.classList.remove('hidden');
+      setFlag('hudHearts', 'hidden', false);
+      setFlag('hudGoal', 'hidden', true);
+      setFlag('hudMatWrap', 'hidden', false);
 
       const baseMax = cfg.baseHp || 6;
-      const baseFilled = Math.min(cfg.hp, baseMax);
-      const bonusLeft = Math.max(0, cfg.hp - baseMax);
-
-      let hHtml = '';
-      for (let i = 0; i < baseMax; i++) {
-        hHtml += `<span class="heart${i < baseFilled ? '' : ' off'}">❤️</span>`;
+      const heartKey = cfg.hp + '/' + baseMax;
+      if (hudCache.get('hearts') !== heartKey) {
+        hudCache.set('hearts', heartKey);
+        const baseFilled = Math.min(cfg.hp, baseMax);
+        const bonusLeft = Math.max(0, cfg.hp - baseMax);
+        let hHtml = '';
+        for (let i = 0; i < baseMax; i++) {
+          hHtml += `<span class="heart${i < baseFilled ? '' : ' off'}">❤️</span>`;
+        }
+        if (bonusLeft > 0) {
+          hHtml += `<span class="bonus-hp-pill">+${bonusLeft}⚡</span>`;
+        }
+        $('hudHearts').innerHTML = hHtml;
       }
-      if (bonusLeft > 0) {
-        hHtml += `<span class="bonus-hp-pill">+${bonusLeft}⚡</span>`;
-      }
-      heartsEl.innerHTML = hHtml;
 
-      scoreEl.textContent = cfg.score.toLocaleString() + '점';
-      $('hudMatLabel').textContent = cfg.matName;
-      $('hudMatVal').textContent = String(cfg.matCount);
+      setText('hudScore', cfg.score.toLocaleString() + '점');
+      setText('hudMatLabel', cfg.matName);
+      setText('hudMatVal', String(cfg.matCount));
     }
   }
 

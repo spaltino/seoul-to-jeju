@@ -947,6 +947,14 @@ button:active {
   background: #eef9e6;
 }
 
+.chapter-item.locked {
+  background: #ece6da;
+  opacity: 0.6;
+  box-shadow: none;
+  transform: translateY(3px);
+  cursor: not-allowed;
+}
+
 .chapter-left {
   display: flex;
   align-items: center;

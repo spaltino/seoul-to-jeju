@@ -48,7 +48,7 @@
       <div class="title-bottom-panel">
         ${SGJ.ui.routeHTML(Math.min(unlocked, CHAPTERS.length))}
         <div class="modal-actions-slot"></div>
-        <div class="hint-foot">미니게임(v1)을 목표 시간 안에 깨면 다음 본게임(v2)에서 <b>에너지 +5</b> 보너스로 출발해요!</div>
+        <div class="hint-foot">미니게임을 목표 시간 안에 깨면 다음 본게임에서 <b>에너지 +5</b> 보너스로 출발해요!</div>
       </div>
     `;
 
@@ -62,10 +62,7 @@
       buttons.push({
         label: '처음부터 (인트로)',
         variant: 'secondary',
-        onClick: () => {
-          SGJ.store.resetRun();
-          startIntro();
-        }
+        onClick: confirmRestart
       });
     } else {
       buttons.push({
@@ -81,6 +78,26 @@
     });
 
     SGJ.ui.showModal(html, buttons, 'title-mode');
+  }
+
+  // 진행 기록을 지우기 전에 한 번 더 물어봐요
+  function confirmRestart() {
+    SGJ.ui.showModal(
+      `<h2 id="modalTitle">처음부터 시작할까요?</h2>
+       <p>지금까지의 진행 기록(점수, 모은 재료, 타임 보너스)이 모두 지워져요.<br>미니게임 최고 기록은 남아요.</p>
+       <div class="modal-actions-slot"></div>`,
+      [
+        {
+          label: '네, 처음부터',
+          variant: 'primary',
+          onClick: () => {
+            SGJ.store.resetRun();
+            startIntro();
+          }
+        },
+        { label: '취소', variant: 'secondary', onClick: showTitle }
+      ]
+    );
   }
 
   function showStageSelect() {
@@ -100,12 +117,13 @@
       `,
       ...CHAPTERS.map(ch => {
         const cleared = ch.id < unlocked;
+        const locked = ch.id > unlocked;
         const tagCls = ch.type === 'puzzle' ? 'puzzle' : '';
         const pairIdx = ch.type === 'puzzle' ? ch.puzzleIdx : ch.shootIdx;
         const hasBonus = SGJ.progress.miniBonus[pairIdx];
         const bonusMark = hasBonus ? ' ⚡+5' : '';
         return `
-          <button class="chapter-item${cleared ? ' cleared' : ''}" data-jump="${ch.id}" type="button">
+          <button class="chapter-item${cleared ? ' cleared' : ''}${locked ? ' locked' : ''}" data-jump="${ch.id}" type="button"${locked ? ' disabled aria-disabled="true"' : ''}>
             <div class="chapter-left">
               <span class="chapter-tag ${tagCls}">${ch.badge}</span>
               <div>
@@ -113,7 +131,7 @@
                 <span class="chapter-desc">${ch.sub}</span>
               </div>
             </div>
-            <span class="chapter-go">출발 ›</span>
+            <span class="chapter-go">${locked ? '🔒' : '출발 ›'}</span>
           </button>
         `;
       })
@@ -121,7 +139,7 @@
 
     SGJ.ui.showModal(
       `<h2 id="modalTitle">스테이지 선택</h2>
-       <p>미니게임(MINI 1~4)과 본게임(MAIN 1~4)을 원하는 구간부터 플레이할 수 있어요.</p>
+       <p>깬 구간과 바로 다음 구간을 골라 플레이할 수 있어요. 🔒 구간은 앞 판을 깨면 열려요.</p>
        <div class="chapter-list">${rows}</div>
        <div class="modal-actions-slot"></div>`,
       [{ label: '메인으로', variant: 'secondary', onClick: showTitle }]
@@ -129,6 +147,7 @@
 
     document.querySelectorAll('.chapter-item').forEach(btn => {
       btn.addEventListener('click', () => {
+        if (btn.disabled) return;
         SGJ.unlockAudio();
         const target = btn.dataset.jump;
         if (target === 'intro') startIntro();
@@ -161,7 +180,7 @@
     }
   }
 
-  /* ==================== 미니게임 (v1 1~4판) ==================== */
+  /* ==================== 미니게임 (1~4판) ==================== */
   function showPuzzleBrief(puzzleIdx) {
     currentChapter = puzzleIdx * 2;
     mode = 'puzzle';
@@ -205,9 +224,15 @@
     const nextChapter = idx * 2 + 1;
     const nextMain = CHAPTERS[nextChapter];
 
+    // 판마다 받은 최고 점수만 인정해요: 반복으로 점수 쌓기는 막고, 재도전으로 보너스를 따면 차액은 더해 줘요
+    const prevScore = SGJ.progress.miniScore[idx] || 0;
+    if (res.bonusScore > prevScore) {
+      SGJ.progress.score += res.bonusScore - prevScore;
+      SGJ.progress.miniScore[idx] = res.bonusScore;
+    }
     SGJ.progress.miniItems[idx] = res.items;
-    SGJ.progress.score += res.bonusScore;
-    SGJ.progress.miniBonus[idx] = res.gotBonus;
+    // 한 번 딴 타임 보너스는 재도전에서 느리게 깨도 사라지지 않아요
+    SGJ.progress.miniBonus[idx] = SGJ.progress.miniBonus[idx] || res.gotBonus;
     if (SGJ.progress.miniBest[idx] === null || res.totalSec < SGJ.progress.miniBest[idx]) {
       SGJ.progress.miniBest[idx] = Number(res.totalSec.toFixed(1));
     }
@@ -216,8 +241,11 @@
     SGJ.ui.setDock('none');
 
     const penText = res.hits > 0 ? ` (플레이 ${res.elapsed.toFixed(1)}초 + 벌칙 ${res.penalty}초)` : '';
+    const keptBonus = !res.gotBonus && SGJ.progress.miniBonus[idx];
     const bonusBox = res.gotBonus
       ? `<div class="bonus-callout">⚡ <b>타임 보너스 달성!</b> (목표 ${res.targetSec}초 이내)<br>다음 <b>${nextMain.badge}</b>에서 <b>에너지 +5 (총 11)</b>로 출발해요!</div>`
+      : keptBonus
+      ? `<div class="bonus-callout">이번엔 목표 시간(${res.targetSec}초)을 넘겼지만,<br>이전에 딴 <b>⚡ 에너지 +5</b> 보너스는 그대로 남아 있어요!</div>`
       : `<div class="bonus-callout miss">목표 시간(${res.targetSec}초)을 아쉽게 넘겼어요.<br>기본 에너지(6)로 진행하거나 미니게임에 다시 도전할 수 있어요.</div>`;
 
     const buttons = [
@@ -227,7 +255,7 @@
         onClick: () => startChapter(nextChapter)
       }
     ];
-    if (!res.gotBonus) {
+    if (!SGJ.progress.miniBonus[idx]) {
       buttons.push({
         label: '미니게임 재도전 (+5 노리기)',
         variant: 'secondary',
@@ -246,7 +274,7 @@
     );
   }
 
-  /* ==================== 본게임 (v2 1~4판) ==================== */
+  /* ==================== 본게임 (1~4판) ==================== */
   function showShooterBrief(shootIdx) {
     currentChapter = shootIdx * 2 + 1;
     mode = 'shoot';
@@ -306,14 +334,14 @@
         `<h2 id="modalTitle">드디어 제주 도착!</h2>
          <p>미니게임 4판과 본게임 4판을 모두 완주하고 셋이 함께 살 튼튼한 제주 집을 지었어요! (타임 보너스 ${bonusCnt}/4 달성)</p>
          <div class="mat-summary">
-           <span class="mat-pill">나뭇가지 ${mi[0] || 5}</span>
-           <span class="mat-pill">조약돌 ${mi[1] || 6}</span>
-           <span class="mat-pill">조개껍데기 ${mi[2] || 5}</span>
-           <span class="mat-pill">현무암 ${mi[3] || 5}</span>
-           <span class="mat-pill">벽돌 ${m[0]}</span>
-           <span class="mat-pill">나무판자 ${m[1]}</span>
-           <span class="mat-pill">기와 ${m[2]}</span>
-           <span class="mat-pill">조개 ${m[3]}</span>
+           <span class="mat-pill">나뭇가지 ${mi[0] ?? 0}</span>
+           <span class="mat-pill">조약돌 ${mi[1] ?? 0}</span>
+           <span class="mat-pill">조개껍데기 ${mi[2] ?? 0}</span>
+           <span class="mat-pill">현무암 ${mi[3] ?? 0}</span>
+           <span class="mat-pill">벽돌 ${m[0] ?? 0}</span>
+           <span class="mat-pill">나무판자 ${m[1] ?? 0}</span>
+           <span class="mat-pill">기와 ${m[2] ?? 0}</span>
+           <span class="mat-pill">조개 ${m[3] ?? 0}</span>
          </div>
          <p>최종 점수 <b>${SGJ.progress.score.toLocaleString()}점</b></p>
          <div class="modal-actions-slot"></div>`,
@@ -337,13 +365,13 @@
       return;
     }
 
-    const nextChapter = (shootIdx + 1) * 2; // 다음 미니게임(v1 2/3/4판)
+    const nextChapter = (shootIdx + 1) * 2; // 다음 미니게임(2/3/4판)
     const nextMini = CHAPTERS[nextChapter];
 
     SGJ.ui.showModal(
       `<h2 id="modalTitle">${s.name} 통과!</h2>
        ${SGJ.ui.routeHTML(nextChapter)}
-       <p>보스 「${SGJ.shooter.BOSS[s.boss].n}」 격파!<br>${s.mat} ${g.mats[shootIdx]}개를 챙겼어요.<br>다음 도시로 가기 전에 <b>${nextMini.name}</b> 미니게임에 도전해요!</p>
+       <p>보스 「${SGJ.shooter.BOSS[s.boss].n}」 격파!<br>${g.firstClear ? `${s.mat} ${g.mats[shootIdx]}개를 챙겼어요.` : '이미 깬 판이라 점수와 재료 기록은 그대로예요.'}<br>다음 도시로 가기 전에 <b>${nextMini.name}</b> 미니게임에 도전해요!</p>
        <div class="modal-actions-slot"></div>`,
       [
         {
