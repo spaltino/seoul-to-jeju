@@ -6,9 +6,9 @@ import { RenderPass } from './vendor/postprocessing/RenderPass.js';
 import { ShaderPass } from './vendor/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from './vendor/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/postprocessing/OutputPass.js';
-import { buildGuns } from './guns.js?v=7';
-import { makePort } from './port.js?v=7';
-import { makeWild } from './wild.js?v=7';
+import { buildGuns } from './guns.js?v=8';
+import { makePort } from './port.js?v=8';
+import { makeWild } from './wild.js?v=8';
 
 /* ───────── 밸런스: 숫자만 바꾸면 난이도가 달라집니다 ───────── */
 const CFG = {
@@ -77,7 +77,14 @@ const lens = new ShaderPass({
 });
 composer.addPass(lens);
 
-let pixelRatio = Math.min(devicePixelRatio, 1.25);
+// 화질: max는 해상도 상한, min은 느릴 때 자동으로 내려가는 한계, aa는 계단 현상 줄이기. PC는 항상 pc, 휴대폰은 멈춤 화면에서 고른다
+const QUALITY = { pc: { max: 1.5, min: .65, aa: 2 }, soft: { max: 1, min: .6, aa: 0 }, sharp: { max: 2, min: 1, aa: 2 } };
+let quality, pixelRatio = 1;
+function setQuality(k) {
+  quality = QUALITY[k] || QUALITY.soft; pixelRatio = Math.min(devicePixelRatio, quality.max);
+  for (const t of [composer.renderTarget1, composer.renderTarget2]) if (t.samples !== quality.aa) { t.samples = quality.aa; t.dispose(); }
+}
+setQuality(isTouch ? store.get('quality', 'soft') : 'pc');
 function resize() {
   const { w, h } = VIEW;
   camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -157,7 +164,7 @@ const ENV = {
   halla: { pal: .2, bg: .95, env: 1.15, fog: 0x5a3026, dens: .0072, hemi: [0xffc0a0, 0x4a2c22, 1.5], sun: [0xffb27a, 3.8, -20, 34, -30], sea: null, rain: false, exp: 1.2, wind: .26, fx: .6, bloom: .45 },
 };
 function setWorld(n) {
-  if (act) act.thermal(false); world = n; act = acts[n] || null; const e = envNow = ENV[n], u = ocean.material.uniforms; rig.visible = n === 'rig'; for (const k in acts) acts[k].group.visible = k === n; boxes = act ? act.boxes : rigBoxes; arena = act ? act.arena : rigArena;
+  if (act) act.thermal(false); if (n !== world) tuneReset(); world = n; act = acts[n] || null; const e = envNow = ENV[n], u = ocean.material.uniforms; rig.visible = n === 'rig'; for (const k in acts) acts[k].group.visible = k === n; boxes = act ? act.boxes : rigBoxes; arena = act ? act.arena : rigArena;
   scene.background = e.sky; scene.environment = e.map; scene.backgroundIntensity = e.bg; scene.environmentIntensity = e.env; scene.fog.color.set(e.fog); scene.fog.density = e.dens; renderer.toneMappingExposure = e.exp; bloom.strength = e.bloom;
   for (const m of palMats) m.emissiveIntensity = e.pal || 0;
   hemi.color.set(e.hemi[0]); hemi.groundColor.set(e.hemi[1]); hemi.intensity = e.hemi[2]; sunLight.color.set(e.sun[0]); sunLight.intensity = e.sun[1]; sunLight.position.set(e.sun[2], e.sun[3], e.sun[4]);
@@ -169,7 +176,7 @@ function buildWorld(floorTex) {
   const pm = new THREE.PMREMGenerator(renderer); ENV.rig.sky = skyTex; ENV.rig.map = pm.fromEquirectangular(skyTex).texture; ENV.port.sky = skyPort; ENV.port.map = pm.fromEquirectangular(skyPort).texture;
   hemi = new THREE.HemisphereLight(0xffc4b0, 0x54302a, 1.9); scene.add(hemi);
   sunLight = new THREE.DirectionalLight(0xffc6a4, 3.6); sunLight.position.set(-30, 48, 22);
-  sunLight.castShadow = !isTouch; sunLight.shadow.mapSize.set(2048, 2048); sunLight.shadow.bias = -.0006; sunLight.shadow.normalBias = .05;
+  sunLight.castShadow = !isTouch; sunLight.shadow.mapSize.set(4096, 4096); sunLight.shadow.bias = -.0006; sunLight.shadow.normalBias = .05;
   Object.assign(sunLight.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 130 }); scene.add(sunLight);
 
   floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.anisotropy = 8;
@@ -796,7 +803,7 @@ function updateHUD(dt) {
 const setT2 = (e, v) => { if (e.textContent !== v) e.textContent = v; };
 
 /* ───────── 메인 루프 ───────── */
-let last = 0, slowFrames = 0, frames = 0, skyFlash = 0, wt = 0;
+let last = 0, skyFlash = 0, wt = 0;
 function runTimers(dt) { for (let i = timers.length; i--;) { const t = timers[i]; if (!t) continue; t.s -= dt; if (t.s <= 0) { timers.splice(i, 1); t.fn(); } } }
 function step(raw) {
   if (running && G.cine) { G.t += raw; stepUlt(raw); if (G.cine && G.cine.step === 3) runTimers(raw * FX.slow); camera.updateMatrixWorld(true); updateFX(raw * (G.cine && G.cine.step === 3 ? .6 : 1)); return; }
@@ -812,10 +819,19 @@ function ambience(dt) {
   ocean.material.uniforms.fl.value = f; hemi.intensity = envNow.hemi[2] + f * 3; scene.backgroundIntensity = envNow.bg + f * .9; if (act) act.ambience(dt); beacons.forEach((b, i) => b.material.opacity = Math.sin(wt * 3 + i) > .2 ? 1 : .08);
   lens.uniforms.t.value = wt % 10; lens.uniforms.ab.value = FX.shake * opt.shake * .5; lens.uniforms.flash.value = FX.flash;
 }
+// 느린 기기에서는 해상도를 자동으로 낮춘다. 단, 저전력 모드처럼 기기가 30프레임으로 묶어 둔 때는 낮춰도 빨라지지 않으므로,
+// 먼저 최저 해상도로 잠깐 재 보고 효과가 있을 때만 낮춘다
+const auto = { n: 0, sum: 0, slow: 0, probe: null, sure: false, off: false };
+const tuneReset = () => Object.assign(auto, { n: 0, sum: 0, slow: 0, probe: null, sure: false, off: false });
+const setRatio = r => { pixelRatio = r; resize(); auto.n = auto.sum = auto.slow = 0; };
+function tune(raw) {
+  if (auto.off || G.cine) return; auto.n++; if (auto.n < 4) return; auto.sum += raw; if (raw > .021) auto.slow++; const ms = auto.sum / (auto.n - 3);
+  if (auto.probe) { if (auto.n < 40) return; const p = auto.probe; auto.probe = null; if (ms > p.ms * .88) { auto.off = true; setRatio(p.ratio); } else { auto.sure = true; setRatio(Math.max(quality.min, p.ratio * .82)); } return; }
+  if (auto.n < 90) return;
+  if (auto.slow > 40 && pixelRatio > quality.min) { if (auto.sure) setRatio(Math.max(quality.min, pixelRatio * .82)); else { auto.probe = { ms, ratio: pixelRatio }; setRatio(quality.min); } } else auto.n = auto.sum = auto.slow = 0;
+}
 function frame(now) {
-  requestAnimationFrame(frame); if (!running) { if (armory.open) armory.render(now); return; } const raw = Math.min(.05, (now - last) / 1000); last = now; if (raw <= 0) return; step(raw); ambience(raw); composer.render();
-  // 느린 기기에서는 해상도를 자동으로 낮춤
-  frames++; if (raw > .021) slowFrames++; if (frames >= 90) { if (slowFrames > 40 && pixelRatio > .65) { pixelRatio = Math.max(.65, pixelRatio * .82); resize(); } frames = slowFrames = 0; }
+  requestAnimationFrame(frame); if (!running) { if (armory.open) armory.render(now); return; } const raw = Math.min(.05, (now - last) / 1000); last = now; if (raw <= 0) return; tune(raw); step(raw); ambience(raw); composer.render();   // 해상도를 바꾸면 화면이 지워지므로 tune은 그리기 전에
 }
 
 /* ───────── 무기고 ───────── */
@@ -870,6 +886,8 @@ if (isTouch) {
   $('tSwap').addEventListener('pointerdown', () => running && swap()); $('tUlt').addEventListener('pointerdown', () => running && ult()); $('gun').addEventListener('pointerdown', () => running && cycle(1)); $('tPause').addEventListener('click', () => show('paused'));
   const setAuto = v => { touch.auto = v; store.set('auto', v ? '1' : '0'); fireHeld = false; };
   $('autoFire').checked = touch.auto; $('autoFire').onchange = e => setAuto(e.target.checked); setAuto(touch.auto);
+  const showQ = () => document.querySelectorAll('[data-q]').forEach(b => b.setAttribute('aria-pressed', (QUALITY[b.dataset.q] === quality)));
+  document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { store.set('quality', b.dataset.q); setQuality(b.dataset.q); tuneReset(); resize(); composer.render(); showQ(); }); showQ();
   addEventListener('resize', () => { touch.release(); keys.Space = fireHeld = false; });
 }
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => start(b.dataset.mode, stagePick));
@@ -911,6 +929,6 @@ const readyWild = () => wildBuild ||= (async () => {
 })().catch(e => { wildBuild = null; throw e; });
 // 모델마다 다른 앞 방향과 약점 위치. 위치는 [옆, 위, 앞]을 모델 크기에 대한 비율로 적는다
 const WILD_ART = { yaw: {}, tree: { height: 27, sink: 2.9 }, dragon: { core: [0, .08, .36], mouth: [0, .34, .47], parts: [[0, 0, .15, .14], [0, -.22, .1, .14], [0, .34, .35, .08], [.27, .15, 0, .13], [-.27, .15, 0, .13], [.4, 0, 0, .1], [-.4, 0, 0, .1], [0, -.35, -.25, .1]] } };
-function step0() { for (const m of Object.values(models)) m.scene.traverse(o => { if (o.isMesh) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) if (o.material[k]) renderer.initTexture(o.material[k]); }); for (const t of [glowTex, puffTex, flashTex, ringTex]) renderer.initTexture(t); ambience(.016); renderer.compile(scene, camera); composer.render(); }   // 첫 프레임 끊김 방지
+function step0() { for (const m of Object.values(models)) m.scene.traverse(o => { if (o.isMesh) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) if (o.material[k]) { if (!isTouch) o.material[k].anisotropy = 8; renderer.initTexture(o.material[k]); } }); for (const t of [glowTex, puffTex, flashTex, ringTex]) renderer.initTexture(t); ambience(.016); renderer.compile(scene, camera); composer.render(); }   // 첫 프레임 끊김 방지
 load().catch(e => { console.error(e); $('loadText').textContent = '게임을 불러오지 못했어요. 새로고침해 주세요. 계속 안 되면 크롬이나 사파리 최신 버전으로 열어 주세요.'; });
-if (debug) window.D = { THREE, CFG, player, FX, keys, scene, camera, start, step, swap, fire, ult, radio, hurt, get G() { return G; }, get boss() { return boss; }, get mate() { return mate; }, get drones() { return drones; }, get port() { return port; }, setWorld, pick, armory, acts, readyWild, travel, stepUlt, endUlt, art: WILD_ART, get world() { return world; }, nearest, reset, toBoss, gunPivot, show, store, nextStage, touch, render: () => { ambience(.016); composer.render(); }, hold: v => fireHeld = v, aim: v => aimHeld = v, run: v => running = v, trace, damageDrone, renderer };
+if (debug) window.D = { THREE, CFG, player, FX, keys, scene, camera, start, step, swap, fire, ult, radio, hurt, get G() { return G; }, get boss() { return boss; }, get mate() { return mate; }, get drones() { return drones; }, get port() { return port; }, setWorld, pick, armory, acts, readyWild, travel, auto, QUALITY, setQuality, resize, composer, bloom, stepUlt, endUlt, art: WILD_ART, get world() { return world; }, get sun() { return sunLight; }, nearest, reset, toBoss, gunPivot, show, store, nextStage, touch, render: () => { ambience(.016); composer.render(); }, hold: v => fireHeld = v, aim: v => aimHeld = v, run: v => running = v, trace, damageDrone, renderer };

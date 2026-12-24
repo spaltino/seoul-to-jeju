@@ -19,7 +19,7 @@ VIEW.fit = () => {
 VIEW.fit(); addEventListener('resize', VIEW.fit);
 </script>
 <!-- 고쳐서 올릴 때마다 v 숫자를 올린다(game.js 맨 위 import 3개도). 안 올리면 예전 파일이 섞여 보인다 -->
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -77,6 +77,7 @@ VIEW.fit(); addEventListener('resize', VIEW.fit);
     <h1>잠시 멈춤</h1>
     <label>조준 감도 <input id="sens" type="range" min="0.3" max="2.5" step="0.1"></label>
     <label class="touchOnly">자동 발사 <input id="autoFire" type="checkbox"></label>
+    <div class="touchOnly" id="qualityRow" role="group" aria-label="화질">화질 <span><button type="button" data-q="soft">부드럽게</button><button type="button" data-q="sharp">선명하게</button></span></div>
     <label>소리 크기 <input id="vol" type="range" min="0" max="1" step="0.05"></label>
     <label>화면 흔들림 <input id="shakeAmt" type="range" min="0" max="1" step="0.1"></label>
     <div class="buttons"><button class="go" id="resume">계속하기</button><button id="quit">처음으로</button></div>
@@ -95,6 +96,6 @@ VIEW.fit(); addEventListener('resize', VIEW.fit);
   </div>
 </main>
 <div id="wait" hidden><span id="waitText">다음 무대를 불러오는 중</span></div>
-<script type="module" src="game.js?v=7"></script>
+<script type="module" src="game.js?v=8"></script>
 </body>
 </html>
