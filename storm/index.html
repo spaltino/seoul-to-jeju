@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>수달 & 해달: 붉은 폭풍</title>
-<meta name="description" content="수달과 해달이 붉은 폭풍 속 바다 위 공장에서 거대 로봇과 싸우는 1인칭 3D 슈팅 게임">
+<meta name="description" content="수달과 해달이 제주항에서 외계 바다 생물과 로봇군단을 막고 왕로봇과 싸우는 1인칭 3D 슈팅 게임">
 <meta property="og:title" content="수달 & 해달: 붉은 폭풍">
 <meta property="og:image" content="https://spaltino.github.io/seoul-to-jeju/storm/assets/key.jpg">
 <link rel="stylesheet" href="style.css">
@@ -14,13 +14,14 @@
 <canvas id="view"></canvas>
 
 <div id="hud" hidden>
+  <div id="scope"><i></i><i></i><span>열상 T</span></div>
   <div id="hurt"></div>
   <div id="cross"><i></i><i></i><i></i><i></i></div>
   <div id="hit"></div>
   <div id="threat"></div>
 
   <div id="boss" hidden>
-    <div class="row"><b>적조 거신</b><span id="bossTip">가슴의 주황색 핵을 노리세요</span></div>
+    <div class="row"><b id="bossName">적조 거신</b><span id="bossTip">가슴의 주황색 핵을 노리세요</span></div>
     <div class="bar"><i id="bossLag"></i><i id="bossHp"></i></div>
   </div>
   <div id="goal"></div>
@@ -31,27 +32,29 @@
     <div class="hero" id="h0"><img src="../img/sudal.png" alt=""><div><b>수달</b><div class="bar"><i></i></div></div></div>
     <div class="hero" id="h1"><img src="../img/haedal.png" alt=""><div><b>해달</b><div class="bar"><i></i></div></div></div>
   </div>
-  <div id="gun"><span id="ammo">30</span><small id="mag">/ 30</small><em id="gunName">돌격 소총</em><div id="ult"><i></i><span>합동 포격</span></div></div>
+  <div id="gun"><span id="ammo">30</span><small id="mag">/ 30</small><div id="slots"></div><em id="gunName">돌격 소총</em><div id="ult"><i></i><span>합동 포격</span></div></div>
 </div>
 
 <div id="touch" hidden>
   <div id="stick"><i></i></div>
   <button id="tFire">발사</button><button id="tJump">점프</button><button id="tSwap">교대</button>
-  <button id="tReload">장전</button><button id="tUlt">포격</button><button id="tPause">멈춤</button>
+  <button id="tReload">장전</button><button id="tGun">무기</button><button id="tAim">조준</button><button id="tUlt">포격</button><button id="tPause">멈춤</button>
 </div>
+
+<div id="fade"></div>
 
 <main id="menu">
   <div class="panel" id="title">
     <p class="kicker">제주 대작전 외전</p>
     <h1>붉은 폭풍</h1>
-    <p class="lead">바다 위 공장에서 거대 로봇이 깨어났습니다. 수달과 해달이 교대로 싸워 제주 바다를 지켜 주세요.</p>
+    <p class="lead">외계 바다 생물과 로봇군단이 제주항으로 쳐들어왔습니다. 수달과 해달이 항구를 지키고, 바다 위 공장의 왕로봇까지 쓰러뜨려야 합니다.</p>
     <div id="loading"><div class="bar"><i id="loadBar"></i></div><span id="loadText">불러오는 중</span></div>
     <div id="start" hidden>
-      <div class="buttons"><button class="go" data-mode="normal">출격</button><button data-mode="easy">쉬움으로 출격</button></div>
+      <div class="buttons"><button class="go" data-mode="normal">출격</button><button data-mode="easy">쉬움으로 출격</button><button id="openArm">무기고</button><button id="resumeRun" hidden></button></div>
       <dl class="keys">
         <div><dt>W A S D</dt><dd>이동</dd></div><div><dt>마우스</dt><dd>조준과 발사</dd></div>
-        <div><dt>오른쪽 버튼</dt><dd>정밀 조준</dd></div><div><dt>Q</dt><dd>수달·해달 교대</dd></div>
-        <div><dt>Space</dt><dd>점프</dd></div><div><dt>Shift</dt><dd>달리기</dd></div>
+        <div><dt>오른쪽 버튼</dt><dd>정밀 조준</dd></div><div><dt>1 2 3</dt><dd>무기 바꾸기</dd></div><div><dt>Q</dt><dd>수달·해달 교대</dd></div>
+        <div><dt>Space, Shift</dt><dd>점프, 달리기</dd></div>
         <div><dt>R</dt><dd>장전</dd></div><div><dt>F</dt><dd>합동 포격</dd></div>
       </dl>
     </div>
@@ -67,7 +70,13 @@
     <h1 id="overTitle"></h1>
     <p class="lead" id="overText"></p>
     <dl class="keys" id="stats"></dl>
-    <div class="buttons"><button class="go" id="again">다시 출격</button><button id="home">처음으로</button></div>
+    <div class="buttons"><button class="go" id="cont"></button><button id="again">다시 출격</button><button id="home">처음으로</button></div>
+  </div>
+  <div id="armory" hidden>
+    <header><h2>무기고</h2><button id="armBack">처음으로</button></header>
+    <div id="armList"></div>
+    <section id="armInfo"><h1 id="armName"></h1><p id="armDesc"></p><dl id="armStats"></dl><button id="armGo">출격</button></section>
+    <section id="armMods" aria-label="개조"></section>
   </div>
 </main>
 <script type="module" src="game.js"></script>
