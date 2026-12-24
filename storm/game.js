@@ -6,8 +6,9 @@ import { RenderPass } from './vendor/postprocessing/RenderPass.js';
 import { ShaderPass } from './vendor/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from './vendor/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/postprocessing/OutputPass.js';
-import { buildGuns } from './guns.js?v=5';
-import { makePort } from './port.js?v=5';
+import { buildGuns } from './guns.js?v=6';
+import { makePort } from './port.js?v=6';
+import { makeWild } from './wild.js?v=6';
 
 /* ───────── 밸런스: 숫자만 바꾸면 난이도가 달라집니다 ───────── */
 const CFG = {
@@ -30,6 +31,7 @@ const CFG = {
     ult: { name: '포격 충전', text: '합동 포격 게이지 +60%', on: w => { w.charge = 1.6; } },
   },
   bossHp: 21000, bossHpEasy: 13000, droneHp: 60, ultNeed: 4500,
+  ult: { boss: .25, foe: 950, r: 45 },   // 합동 포격: 왕은 최대 체력의 25%, 나머지는 r(m) 안에서 foe만큼 피해
   dmg: { bolt: 9, missile: 22, laser: 42, slam: 28 },
   // 휴대폰에서만 적용. pace는 적 공격 속도, hurt는 받는 피해, magnet은 조준점이 따라붙는 범위(라디안), fov는 가로 화면 시야각
   touch: { pace: .78, hurt: .8, magnet: .24, pull: 1.3, fov: 60 },
@@ -141,8 +143,8 @@ const ringTex = canvasTex(256, 256, (g) => { g.strokeStyle = '#fff'; g.lineWidth
 let boxes = [];                // 지금 무대의 충돌 상자 {min,max}
 const rigBoxes = boxes, rig = new THREE.Group(); scene.add(rig);
 let arena = { x0: -CFG.half + .7, x1: CFG.half - .7, z0: -CFG.half + .7, z1: CFG.half - .7 }; const rigArena = arena;
-let port = null, world = 'rig', envNow = null;
-const onFloor = (x, z) => world === 'port' ? z > -30 : Math.abs(x) < CFG.half && Math.abs(z) < CFG.half;
+let port = null, wild = null, world = 'rig', envNow = null, act = null; const acts = {};   // act: 지금 무대(제주항, 곶자왈, 한라산). 바다 위 공장이면 null
+const onFloor = (x, z) => world === 'port' ? z > -30 : act ? true : Math.abs(x) < CFG.half && Math.abs(z) < CFG.half;
 const SEA = -7;
 let sunLight, hemi, ocean, rain, skyTex, skyPort, beacons = [];
 const addSolid = (x, y, z, w, h, d) => boxes.push(new THREE.Box3(V3(x - w / 2, y, z - d / 2), V3(x + w / 2, y + h, z + d / 2)));
@@ -151,12 +153,14 @@ const addSolid = (x, y, z, w, h, d) => boxes.push(new THREE.Box3(V3(x - w / 2, y
 const ENV = {
   rig: { bg: .8, env: 1.6, fog: 0x3a0f0d, dens: .0062, hemi: [0xffc4b0, 0x54302a, 1.9], sun: [0xffc6a4, 3.6, -30, 48, 22], sea: SEA, amp: 1, fo: 1, deep: [.028, .012, .016], foam: [.62, .42, .38], rain: true, exp: 1.5, wind: .3, fx: 1, bloom: .55 },
   port: { bg: 1, env: 1.05, fog: 0x7d8785, dens: .0034, hemi: [0xb9d8e6, 0x5e5648, 1.35], sun: [0xffbe82, 4.6, -16, 27, -36], sea: -2.2, amp: .2, fo: 3.1, deep: [.008, .036, .044], foam: [.5, .56, .54], rain: false, exp: 1.12, wind: .1, fx: .42, bloom: .34 },
+  jungle: { bg: .9, env: 1.5, fog: 0x24433e, dens: .019, hemi: [0xa8dcd2, 0x3c4c30, 2.6], sun: [0xcdf0e0, 4.2, 14, 40, 18], sea: null, rain: false, exp: 1.6, wind: .1, fx: .55, bloom: .5 },
+  halla: { bg: .95, env: 1.15, fog: 0x5a3026, dens: .0072, hemi: [0xffc0a0, 0x4a2c22, 1.5], sun: [0xffb27a, 3.8, -20, 34, -30], sea: null, rain: false, exp: 1.2, wind: .26, fx: .6, bloom: .45 },
 };
 function setWorld(n) {
-  world = n; const e = envNow = ENV[n], u = ocean.material.uniforms; rig.visible = n === 'rig'; port.group.visible = n === 'port'; boxes = n === 'port' ? port.boxes : rigBoxes; arena = n === 'port' ? port.arena : rigArena;
+  if (act) act.thermal(false); world = n; act = acts[n] || null; const e = envNow = ENV[n], u = ocean.material.uniforms; rig.visible = n === 'rig'; for (const k in acts) acts[k].group.visible = k === n; boxes = act ? act.boxes : rigBoxes; arena = act ? act.arena : rigArena;
   scene.background = e.sky; scene.environment = e.map; scene.backgroundIntensity = e.bg; scene.environmentIntensity = e.env; scene.fog.color.set(e.fog); scene.fog.density = e.dens; renderer.toneMappingExposure = e.exp; bloom.strength = e.bloom;
   hemi.color.set(e.hemi[0]); hemi.groundColor.set(e.hemi[1]); hemi.intensity = e.hemi[2]; sunLight.color.set(e.sun[0]); sunLight.intensity = e.sun[1]; sunLight.position.set(e.sun[2], e.sun[3], e.sun[4]);
-  ocean.position.y = e.sea; u.sky.value = e.sky; u.amp.value = e.amp; u.fo.value = e.fo; u.deep.value.setRGB(...e.deep); u.foam.value.setRGB(...e.foam); rain.visible = e.rain; if (audio.wind) audio.wind.gain.value = e.wind;
+  ocean.visible = e.sea !== null; if (ocean.visible) { ocean.position.y = e.sea; u.sky.value = e.sky; u.amp.value = e.amp; u.fo.value = e.fo; u.deep.value.setRGB(...e.deep); u.foam.value.setRGB(...e.foam); } rain.visible = e.rain; if (audio.wind) audio.wind.gain.value = e.wind;
 }
 
 function buildWorld(floorTex) {
@@ -366,7 +370,26 @@ const LINES = {
   missile: [1, '미사일이다! 바닥에 붉은 원이 보이면 벗어나!'],
   rage: [1, '화가 단단히 났네. 조금만 더 버티자!'],
   ult: [0, '합동 포격, 준비됐어!'],
-  win: [1, '해냈다! 이제 집에 가서 전복 먹자.'],
+  toJungle: [1, '바다는 되찾았어! 그런데 곶자왈이 로봇 벌레로 뒤덮였대. 얼른 가서 몰아내자!'],
+  jungle: [0, '으스스하다… 발밑 조심해! 땅에서 왕개미가 튀어나와!'],
+  bee: [1, '윙윙 소리 들려? 꿀벌 로봇이 떼로 온다!'],
+  king: [0, '저 커다란 개미부터 잡자. 물리면 한참 날아가!'],
+  centi: [1, '땅이 울려… 숲 전체가 흔들리고 있어!'],
+  centi2: [0, '왕지네다! 빛나는 머리를 노려!'],
+  spit: [1, '독침이야! 바닥의 붉은 원에서 벗어나!'],
+  burrow: [0, '땅속으로 숨었어! 붉은 원이 멈추면 바로 뛰어!'],
+  nova2: [1, '몸을 세웠어! 독 번개 온다, 나무 뒤로!'],
+  novaHit: [0, '나오지 마! 끝날 때까지 숨어 있어!'],
+  toHalla: [0, '로봇을 조종하는 신호가 한라산에서 나오고 있어. 저 위에 진짜 대장이 있어!'],
+  halla: [1, '정상까지 얼마 안 남았어. 잠깐, 바위 뒤에서 뭐가 으르렁거려!'],
+  wyvern: [0, '하늘을 봐! 드래곤이 떼로 내려온다!'],
+  sangun: [1, '산군이야! 웅크리면 덮치니까 옆으로 피해!'],
+  dragon: [0, '백록담이 끓고 있어… 용암이 터진다!'],
+  dragon2: [1, '레드 드래곤! 가슴의 용암 빛이 약점이야!'],
+  lava: [0, '용암탄이다! 붉은 원에서 나와!'],
+  swoop: [1, '내려온다! 붉은 길 옆으로 비켜!'],
+  nova3: [0, '불을 모은다! 바위 뒤로 숨어!'],
+  win: [1, '해냈다! 제주도를 전부 되찾았어. 이제 집에 가서 전복 먹자.'],
 };
 let radioTimer = 0;
 function radio(k) { if (G.said.has(k)) return; G.said.add(k); const [h, t] = LINES[k]; $('radioFace').src = h ? '../img/haedal.png' : '../img/sudal.png'; $('radioName').textContent = h ? '해달' : '수달'; $('radio').style.setProperty('--c', h ? 'var(--pink)' : 'var(--blue)'); $('radioText').textContent = t; $('radio').classList.add('on'); radioTimer = 4.6; }
@@ -379,19 +402,22 @@ const armed = () => CFG.weapons.map(w => { const c = { ...w }; CFG.mods[modOf(w.
 const cw = () => G.arms[G.wi];
 const TYPES = { fast: '속사형', slow: '강타형' };
 const ready = () => clamp(1 - (G.cds[G.wi] - G.t) / cw().rate, 0, 1);   // 다음 발사까지 준비된 정도
-const PLACES = { port: '제주항', sky: '로봇군단 강하', both: '항만 협공', kraken: '대왕문어', rig: '왕로봇' };
+const PLACES = { port: '제주항', sky: '로봇군단 강하', both: '항만 협공', kraken: '대왕문어', rig: '왕로봇', jungle: '곶자왈', jungle2: '거대 왕개미', centi: '왕지네', halla: '한라산', halla2: '산군 습격', dragon: '레드 드래곤' };
+const WHERE = { rig: 'rig', jungle: 'jungle', jungle2: 'jungle', centi: 'jungle', halla: 'halla', halla2: 'halla', dragon: 'halla' };   // 이어하기 지점이 속한 무대
+let stagePick = 'port';
 const checkpoint = k => { G.check = k; store.set('check', k); };
 function pick(slot) { if (G.slot[G.cur] === slot || G.over) return; G.slot[G.cur] = slot; G.wi = G.cur * 3 + slot; G.cool = .28; player.kick = .15; setView(); sfx('reload', .45, 1.7); }
 const cycle = k => pick((G.slot[G.cur] + k + 3) % 3);
 function reset(mode, from = 'port') {
+  if (G && G.cine) endUlt();
   for (const a of [drones, bolts, shells, missiles, pickups, waves]) { for (const e of a) { if (e.o) scene.remove(e.o); if (e.mark) scene.remove(e.mark); } a.length = 0; }
-  timers = [];
-  G = { mode, hurtK: (mode === 'easy' ? .5 : 1) * (isTouch ? CFG.touch.hurt : 1), stage: 0, t: 0, cur: 0, world: 'port', slot: [0, 0], wi: 0, arms: armed(), heroes: [0, 1].map(() => ({ hp: 100, down: 0, safe: 9 })), cool: 0, cds: [0, 0, 0, 0, 0, 0], ult: 0, ultReady: false, shots: 0, hits: 0, kills: 0, said: new Set(), over: false, lightning: 6, thermal: true };
-  G.world = from === 'rig' ? 'rig' : 'port'; port.reset(); setWorld(G.world);
-  Object.assign(player, { yaw: 0, pitch: 0, ground: true, recoil: 0, kick: 0, ads: 0 }); player.pos.set(0, 0, G.world === 'port' ? 15 : 9.5); player.vel.set(0, 0, 0);
+  timers.length = 0;
+  G = { mode, from, hurtK: (mode === 'easy' ? .5 : 1) * (isTouch ? CFG.touch.hurt : 1), stage: 0, t: 0, cur: 0, world: 'port', slot: [0, 0], wi: 0, arms: armed(), heroes: [0, 1].map(() => ({ hp: 100, down: 0, safe: 9 })), cool: 0, cds: [0, 0, 0, 0, 0, 0], ult: 0, ultReady: false, shots: 0, hits: 0, kills: 0, said: new Set(), over: false, lightning: 6, thermal: true };
+  G.world = WHERE[from] || 'port'; for (const k in acts) acts[k].reset(); setWorld(G.world);
+  Object.assign(player, { yaw: 0, pitch: 0, ground: true, recoil: 0, kick: 0, ads: 0 }); player.pos.set(0, 0, act ? 15 : 9.5); player.vel.set(0, 0, 0);
   boss.reset(); FX.shake = FX.flash = 0; FX.slow = 1; fireHeld = aimHeld = false; setView(); mate.setHero(1); mate.o.position.set(3.6, 0, player.pos.z - 4.5);
   $('boss').hidden = true; goal(''); G.bar = null;
-  if (G.world === 'port') port.start(from); else { checkpoint('rig'); after(1, () => radio('start')); after(2.2, () => spawnDrones(5)); }
+  if (act) act.start(from); else { checkpoint('rig'); after(1, () => radio('start')); after(2.2, () => spawnDrones(5)); }
 }
 const goal = t => $('goal').textContent = t;
 function setView() { const w = cw(); views.forEach((v, i) => v.visible = i === G.wi); $('gunName').textContent = w.name; $('gunType').textContent = TYPES[w.type]; $('gun').classList.toggle('slow', w.type === 'slow'); $('slots').innerHTML = [0, 1, 2].map(i => `<i class="${i === G.slot[G.cur] ? 'on' : ''}"><b>${i + 1}</b>${CFG.weapons[G.cur * 3 + i].name}</i>`).join(''); }
@@ -403,8 +429,22 @@ function toBoss() {
   after(5.6, () => { $('fade').classList.remove('on'); notice('바다 위 공장', 2.2); }); after(8, () => boss.rise());
 }
 
+// 다음 판으로 이동. 화면이 어두운 동안 무대를 준비한다
+function travel(n) {
+  G.invul = 99; radio(n === 'jungle' ? 'toJungle' : 'toHalla'); goal(''); store.set('check', n); after(4.4, () => $('fade').classList.add('on'));
+  after(5.6, async () => {
+    const g = G; if (!wild) $('wait').hidden = false; try { await readyWild(); } catch (e) { console.error(e); $('wait').hidden = true; $('fade').classList.remove('on'); if (g === G) { G.over = true; finish('다음 판을 불러오지 못했어요', '인터넷 연결을 확인한 뒤 이어서 출격해 주세요.'); } return; }
+    $('wait').hidden = true; if (g !== G) return; if (G.cine) endUlt();
+    timers.length = 0; for (const a of [drones, bolts, shells, missiles, pickups, waves]) { for (const e of a) { scene.remove(e.o); if (e.mark) scene.remove(e.mark); } a.length = 0; }
+    for (const k in acts) acts[k].reset(); boss.reset(); FX.slow = 1; G.world = n; G.stage = 0; G.said = new Set(G.ultReady ? ['ult'] : []); setWorld(n); $('boss').hidden = true; G.bar = null; G.heroes.forEach(h => { h.hp = 100; h.down = 0; });
+    player.pos.set(0, 0, 15); player.vel.set(0, 0, 0); player.yaw = player.pitch = 0; mate.o.position.set(3.6, 0, 10.5); act.start(n); G.invul = 3; last = performance.now();
+    after(.6, () => { $('fade').classList.remove('on'); notice(n === 'jungle' ? '2판 곶자왈' : '3판 한라산', 2); });
+  });
+}
+function ending() { G.over = G.win = true; goal(''); radio('win'); after(4, win); }
+
 function swap(force) {
-  const n = 1 - G.cur; if (G.heroes[n].down > 0) { if (!force) notice('동료가 아직 회복 중이에요', 1.2); return false; }
+  if (G.cine && !force) return false; const n = 1 - G.cur; if (G.heroes[n].down > 0) { if (!force) notice('동료가 아직 회복 중이에요', 1.2); return false; }
   G.cur = n; G.wi = n * 3 + G.slot[n]; G.cool = .28; player.kick = .16; setView();
   const p = mate.o.position.clone(); mate.setHero(1 - n); if (force) mate.o.position.copy(player.pos).add(V3(1.5, 0, 1)); sfx('reload', .5, 1.5); return !!p;
 }
@@ -424,7 +464,7 @@ function trace(o, d, max = 300, onlyWorld, skip) {
   if (d.y < 0) { const t = -o.y / d.y; if (t > 0 && t < best.t) { const x = o.x + d.x * t, z = o.z + d.z * t; if (onFloor(x, z)) best = { t, type: 'floor' }; } }
   if (!onlyWorld) {
     for (const e of drones) { if (skip && skip.has(e)) continue; const t = sphereHit(o, d, e.o.position, 1.15); if (t < best.t) best = { t, type: 'drone', e }; }
-    if (world === 'port') for (const e of port.foes) { if (skip && skip.has(e)) continue; const h = e.hit ? e.hit(o, d) : { t: sphereHit(o, d, e.c, e.r) }; if (h.t < best.t) best = { t: h.t, core: h.crit, type: 'foe', e }; }
+    if (act) for (const e of act.foes) { if (skip && skip.has(e)) continue; const h = e.hit ? e.hit(o, d) : { t: sphereHit(o, d, e.c, e.r) }; if (h.t < best.t) best = { t: h.t, core: h.crit, type: 'foe', e }; }
     if (boss.alive) { const h = boss.hit(o, d); if (h.t < best.t) best = { ...h, type: 'boss' }; }
   }
   best.p = o.clone().addScaledVector(d, best.t); return best;
@@ -435,7 +475,7 @@ function hitMark(crit, kill) { const h = $('hit'); h.style.setProperty('--c', ki
 const isFoe = h => h.type === 'drone' || h.type === 'boss' || h.type === 'foe';
 const COLORS = { bullet: 0xffb060, pellets: 0xffc27a, pierce: 0xffe0a0, shell: 0x6ff0e0, zap: 0x66e8ff, citrus: 0xffa030 };
 function fire() {
-  const w = cw(), big = w.type === 'slow'; if (G.cool > 0 || G.cds[G.wi] > G.t || G.over) return;
+  const w = cw(), big = w.type === 'slow'; if (G.cool > 0 || G.cds[G.wi] > G.t || G.over || G.cine) return;
   G.cds[G.wi] = G.t + w.rate; G.shots++;
   const spread = w.kind === 'pellets' ? .003 : w.spread * lerp(1, w.scope ? 0 : .25, player.ads) * (1 + Math.hypot(player.vel.x, player.vel.z) * .08);
   const d = V3(rand(-1, 1) * spread, rand(-1, 1) * spread, -1).normalize().applyQuaternion(camera.quaternion), o = camera.position.clone();
@@ -454,7 +494,7 @@ function fire() {
     sfx('boom', .5, 2.4); sfx('rifle', 1, .5); const skip = new Set(); let any = false, end = null; for (let i = 0; i < 4; i++) { const h = trace(o, d, 400, false, skip); end = h.p; if (isFoe(h)) any = true; impact(h, w.dmg, d); if (h.type !== 'drone' && h.type !== 'foe') break; skip.add(h.e); } tracer(mw, end, 0xffe6b0, .07, .22); if (any) G.hits++;
   } else if (w.kind === 'zap') {
     sfx('zap', .45, rand(.95, 1.1)); const h = trace(o, d, 120); arc(mw, h.p, 0x66e8ff, .06, .16); tracer(mw, h.p, 0x9ff4ff, .03, .12); light(h.p, 160, .2, 0x55dfff); if (isFoe(h)) G.hits++; impact(h, w.dmg, d); spark(h.p, 18, 0x66e8ff, 8, .09, .4);
-    if (h.e) h.e.stun = Math.max(h.e.stun || 0, w.stun); if (isFoe(h) || h.type) { const done = new Set([h.e]); let from = h.p.clone(); for (let i = 0; i < w.chain; i++) { let best = 8.5, to = null; for (const e of [...drones, ...(world === 'port' ? port.foes : [])]) { if (done.has(e) || e.dead || e.safe || e.type === 'barrel') continue; const q = (e.c || e.o.position).distanceTo(from); if (q < best) { best = q; to = e; } } if (!to) break; done.add(to); const p = (to.c || to.o.position).clone(); arc(from, p, 0x66e8ff, .05, .2); spark(p, 10, 0x66e8ff, 7, .08, .4); to.stun = Math.max(to.stun || 0, w.stun); if (to.type) port.damage(to, w.dmg * .6, true); else damageDrone(to, w.dmg * .6, true); from = p; } }
+    if (h.e) h.e.stun = Math.max(h.e.stun || 0, w.stun); if (isFoe(h) || h.type) { const done = new Set([h.e]); let from = h.p.clone(); for (let i = 0; i < w.chain; i++) { let best = 8.5, to = null; for (const e of [...drones, ...(act ? act.foes : [])]) { if (done.has(e) || e.dead || e.safe || e.type === 'barrel') continue; const q = (e.c || e.o.position).distanceTo(from); if (q < best) { best = q; to = e; } } if (!to) break; done.add(to); const p = (to.c || to.o.position).clone(); arc(from, p, 0x66e8ff, .05, .2); spark(p, 10, 0x66e8ff, 7, .08, .4); to.stun = Math.max(to.stun || 0, w.stun); if (to.type) act.damage(to, w.dmg * .6, true); else damageDrone(to, w.dmg * .6, true); from = p; } }
   } else {
     sfx('launcher', 1, w.kind === 'citrus' ? .8 : 1); const c = w.kind === 'citrus', s = c ? citrus(.17) : glow(0x3ff0dc, 1.1, 3); s.position.copy(mw); scene.add(s); const aim = trace(o, d).p, v = aim.sub(mw).normalize().multiplyScalar(w.speed); if (c) v.y += 3.4;
     shells.push({ o: s, v, life: 4, dmg: w.dmg, r: w.splash, own: true, g: c ? 17 : 0, split: c ? 6 : 0, color: c ? 0xff9a2a : 0 });
@@ -463,14 +503,14 @@ function fire() {
 const fruitGeo = new THREE.SphereGeometry(1, 16, 12), fruitMat = new THREE.MeshStandardMaterial({ color: 0xff8a14, emissive: 0xff5a00, emissiveIntensity: .6, roughness: .5 });
 const citrus = r => { const m = new THREE.Mesh(fruitGeo, fruitMat); m.scale.setScalar(r); return m; };
 // 가장 가까운 적의 위치
-function nearest(p) { let best = Infinity, to = null; for (const e of drones) { const d = e.o.position.distanceTo(p); if (d < best) { best = d; to = e.o.position; } } if (world === 'port') { for (const e of port.foes) if (e.counted && !(e.climb < .5)) { const d = e.c.distanceTo(p); if (d < best) { best = d; to = e.c; } } if (!to && port.kraken.alive && !port.kraken.dying) to = port.kraken.core; } return to || (boss.alive && !boss.dying ? boss.core : null); }
+function nearest(p) { let best = Infinity, to = null; for (const e of drones) { const d = e.o.position.distanceTo(p); if (d < best) { best = d; to = e.o.position; } } if (act) { for (const e of act.foes) if (e.counted && !(e.climb < .5)) { const d = e.c.distanceTo(p); if (d < best) { best = d; to = e.c; } } if (!to && act.chief.alive && !act.chief.dying) to = act.chief.core; } return to || (boss.alive && !boss.dying ? boss.core : null); }
 // 휴대폰 조준 도우미: 조준점이 가까운 적에게 살짝 따라붙고, 닿으면 자동으로 쏜다
 const touch = { auto: store.get('auto', '1') === '1', target: null, hot: false, flick: 0, release: () => {} };
 function aimSpots() {
   const out = drones.map(e => ({ e, p: e.o.position, r: 1.15 }));
-  if (world === 'port') {
-    for (const e of port.foes) if (!e.dead && !e.safe && !(e.climb < .5) && (e.counted || e.type === 'ship' || e.type === 'tent')) out.push({ e, p: e.c, r: e.r });
-    if (port.kraken.alive && !port.kraken.dying) out.push({ e: port.kraken, p: port.kraken.core, r: 2.2, big: true });
+  if (act) {
+    for (const e of act.foes) if (!e.dead && !e.safe && !(e.climb < .5) && (e.counted || e.type === 'ship' || e.type === 'tent')) out.push({ e, p: e.c, r: e.r });
+    if (act.chief.alive && !act.chief.dying) out.push({ e: act.chief, p: act.chief.core, r: 2.2, big: true });
   }
   if (boss.alive && !boss.dying) out.push({ e: boss, p: boss.core, r: 3.4, big: true });
   return out;
@@ -485,14 +525,14 @@ function touchAim(dt) {
     const size = Math.atan(t.r / t.d); touch.hot = t.a < size + .03;
     if (t.a > size * .4) { const m = CFG.touch.pull * (1 - t.a / CFG.touch.magnet * .6) / (1 + touch.flick / 250) * dt, dy = Math.atan2(-t.v.x, -t.v.z) - player.yaw; player.yaw += clamp(Math.atan2(Math.sin(dy), Math.cos(dy)), -m, m); player.pitch = clamp(player.pitch + clamp(Math.asin(clamp(t.v.y, -1, 1)) - player.pitch, -m, m), -1.35, 1.45); }
   }
-  if (!touch.hot) { const h = trace(o, f); touch.hot = h.type === 'boss' || ((h.type === 'drone' || h.type === 'foe') && h.t < w.range * 1.15 && !h.e.safe && (h.e.type !== 'barrel' || port.foes.some(e => e.counted && e.c.distanceTo(h.e.c) < 6))); }
+  if (!touch.hot) { const h = trace(o, f); touch.hot = h.type === 'boss' || ((h.type === 'drone' || h.type === 'foe') && h.t < w.range * 1.15 && !h.e.safe && (h.e.type !== 'barrel' || act.foes.some(e => e.counted && e.c.distanceTo(h.e.c) < 6))); }
   if (touch.auto && touch.hot) { G.autoT = .3; fire(); }
 }
 function assist(o, d) { const t = touch.target; if (t && t.v.angleTo(d) < Math.atan(t.r / t.d) + .05) d.lerp(t.v, .85).normalize(); }
 function impact(h, dmg, d, silent, mine) {
   if (!h.type) return; const back = d.clone().negate();
   if (h.type === 'drone') { spark(h.p, 8, 0xffa040, 8, .07, .4, back); if (!silent) { sfx('clang', .3, 1.4, h.p); } damageDrone(h.e, dmg, mine ?? !silent); }
-  else if (h.type === 'foe') { const wet = h.e.type !== 'trooper' && h.e.type !== 'ship' && h.e.type !== 'barrel'; spark(h.p, h.core ? 14 : 7, wet ? 0x55ffd8 : 0xffb060, 8, h.core ? .13 : .08, .4, back); if (wet) puff(h.p, .5, .4, 0x2f8f86, 0, back.clone().multiplyScalar(2), 2, .5); if (!silent) sfx(wet ? 'splash' : 'clang', .3, wet ? 2.4 : 1.3, h.p); port.damage(h.e, dmg * (h.core ? 2 : 1), mine ?? !silent, h.core, d); }
+  else if (h.type === 'foe') { const wet = world === 'port' && h.e.type !== 'trooper' && h.e.type !== 'ship' && h.e.type !== 'barrel'; spark(h.p, h.core ? 14 : 7, wet ? 0x55ffd8 : 0xffb060, 8, h.core ? .13 : .08, .4, back); if (wet) puff(h.p, .5, .4, 0x2f8f86, 0, back.clone().multiplyScalar(2), 2, .5); if (!silent) sfx(wet ? 'splash' : 'clang', .3, wet ? 2.4 : 1.3, h.p); act.damage(h.e, dmg * (h.core ? 2 : 1), mine ?? !silent, h.core, d); }
   else if (h.type === 'boss') { spark(h.p, h.core ? 14 : 7, h.core ? 0xff7a20 : 0xffc890, 11, h.core ? .2 : .13, .5, back); if (!silent && Math.random() < .6) sfx('clang', .5, h.core ? 1.3 : .85); boss.damage(dmg * (h.core ? 2.5 : .8), h.core, mine ?? !silent); }
   else { spark(h.p, 6, 0xffb060, 6, .05, .35, back); puff(h.p, .35, .6, 0x6b5752, 0, V3(0, .6, 0), 2.2, .35); }
 }
@@ -500,14 +540,55 @@ function damageDrone(e, n, mine) {
   if (e.dead) return; e.hp -= n; e.jolt = .15; if (mine) { hitMark(false, e.hp <= 0); gainUlt(n); }
   if (e.hp <= 0) { e.dead = true; G.kills++; scene.remove(e.o); drones.splice(drones.indexOf(e), 1); explode(e.o.position, 2.2); if (Math.random() < .55) drop(e.o.position); if (world === 'rig' && G.stage < 2 && !drones.length && !G.wait) nextStage(); }
 }
-function blast(p, r, dmg, mine) { let any = false; if (world === 'port') for (const e of [...port.foes]) { if (e.dead) continue; const c = e.type === 'kraken' ? port.kraken.core : e.c, k = 1 - Math.max(0, c.distanceTo(p) - (e.r || 1)) / (r + .5); if (k > 0) { port.damage(e, dmg * Math.min(1, k + .3), mine); any = true; } } for (const e of [...drones]) { const k = 1 - e.o.position.distanceTo(p) / (r + 1); if (k > 0) { damageDrone(e, dmg * Math.min(1, k + .4), mine); any = true; } } return any; }
+function blast(p, r, dmg, mine) { let any = false; if (act) for (const e of [...act.foes]) { if (e.dead) continue; const c = e.type === 'kraken' ? port.kraken.core : e.c, k = 1 - Math.max(0, c.distanceTo(p) - (e.r || 1)) / (r + .5); if (k > 0) { act.damage(e, dmg * Math.min(1, k + .3), mine); any = true; } } for (const e of [...drones]) { const k = 1 - e.o.position.distanceTo(p) / (r + 1); if (k > 0) { damageDrone(e, dmg * Math.min(1, k + .4), mine); any = true; } } return any; }
 
+/* ───────── 합동 포격(초필살기) ─────────
+   컷신 그림 → 둘이 등을 맞대고 힘을 모음 → 한 발을 함께 발사 → 명중. 그동안 적은 멈추고 플레이어는 다치지 않는다 */
+const CINE = { pose: .95, fire: 2, hit: 2.6, end: 3.35 };
+const bigFoe = () => boss.alive && !boss.dying ? boss : act && act.chief.alive && !act.chief.dying ? act.chief : null;
 function ult() {
-  if (!G.ultReady || G.over) return; G.ultReady = false; G.ult = 0; notice('합동 포격!'); sfx('roar', .3, 1.8); FX.slow = .35; after(.35, () => FX.slow = 1);
-  for (let i = 0; i < 14; i++) after(.25 + i * .13, () => {
-    const s = glow(i % 2 ? 0x55c8ff : 0xff8fb0, 1.6, 3), src = i % 2 ? player.pos : mate.o.position; s.position.copy(src).add(V3(0, 1.6, 0)); scene.add(s); sfx('launcher', .5, 1.2); shake(.12);
-    shells.push({ o: s, v: V3(rand(-14, 14), rand(24, 34), rand(-14, 14)), life: 6, dmg: 80, r: 6, home: true, own: true });
+  if (!G.ultReady || G.over || G.cine) return; const big = bigFoe(), at = big ? big.core : nearest(player.pos); if (!at) return notice('목표가 나타나면 쏠 수 있어요', 1.4);
+  G.ultReady = false; G.ult = 0; const base = V3(player.pos.x, groundAt(player.pos.x, player.pos.z, player.pos.y), player.pos.z), to = at.clone(), Y = Math.atan2(to.x - base.x, to.z - base.z), m = mate.o;
+  const room = x => trace(V3(base.x, base.y + 1.3, base.z), V3(x * 2, .8, -4.6).normalize().applyAxisAngle(V3(0, 1, 0), Y), 6, true).t;
+  const c = G.cine = { t: 0, side: room(-1) > room(1) ? -1 : 1, big, to, base, Y, back: m.position.clone(), step: 0, hid: [], orbs: [glow(0xffffff, 1, 3), glow(0x3fb4ff, 1, 3), glow(0xff5f9a, 1, 3)] }; c.orbs.forEach(o => { o.visible = false; scene.add(o); });
+  for (const e of [...(act ? act.foes : []), ...drones]) if (e.o && e.o.visible && !(act && e === act.chief.foe) && e.type !== 'tent' && e.o.position.distanceTo(base) < 7) { e.o.visible = false; c.hid.push(e.o); }
+  c.marks = missiles.flatMap(e => [e.mark, e.o]); c.marks.forEach(o => o.visible = false);
+  m.position.copy(base); m.rotation.y = Y; m.visible = true; mate.pose(true); gunPivot.visible = false; setThermal(false); $('hud').classList.remove('scoped'); G.scoped = false; document.body.classList.add('cine'); $('threat').style.opacity = 0;
+  sfx('laser', 1.1, .75); sfx('whoosh', 1.2, .8); FX.flash = .5;
+}
+function endUlt() { const c = G.cine; G.cine = null; c.orbs.forEach(o => { scene.remove(o); o.material.dispose(); }); c.hid.concat(c.marks).forEach(o => o.visible = true); mate.pose(false); mate.o.position.copy(c.back); gunPivot.visible = true; document.body.classList.remove('cine'); $('cutin').hidden = true; G.invul = Math.max(G.invul || 0, 1.2); player.vel.set(0, 0, 0); }
+const inOut = k => (k = clamp(k, 0, 1)) * k * (3 - 2 * k), cineAt = V3(), cineLook = V3();
+function stepUlt(dt) {
+  const c = G.cine; c.t += dt; const t = c.t, F = CINE, cut = $('cutin'), local = (v, x, y, z) => v.set(x, y, z).applyAxisAngle(V3(0, 1, 0), c.Y).add(c.base);
+  // 1) 컷신 그림이 옆에서 밀려 들어왔다가 빠져나감
+  cut.hidden = t > F.pose; if (!cut.hidden) { const i = 1 - (1 - Math.min(1, t / .2)) ** 3, o = Math.max(0, (t - F.pose + .16) / .16) ** 2; cut.style.setProperty('--x', `${(1 - i) * -110 + o * 110}%`); cut.style.setProperty('--s', 1.06 + t * .06); }
+  // 2) 자세: 등을 맞대고 총을 치켜든 뒤, 함께 내려 겨눈다
+  const up = inOut((t - .5) / .45), aim = inOut((t - F.fire + .28) / .2), kick = t > F.fire ? Math.exp(-(t - F.fire) * 5) : 0, jump = Math.sin(clamp((t - F.fire + .5) / .36, 0, 1) * Math.PI);
+  mate.kinds.forEach((k, i) => {
+    const s = i ? 1 : -1, turn = lerp(.75, 0, aim), spin = inOut((t - F.pose + .1) / .4) * Math.PI * 2 * s; k.g.position.set(s * lerp(.5, .72, aim), jump * .55, -kick * .45); k.g.rotation.set(lerp(-.1 * up, .12, aim) - kick * .3, s * turn + spin, 0);
+    k.raise(lerp(-1.15 * up, 0, aim) - kick * .35, lerp(-.12, .1, aim));
+    const q = k.g.localToWorld(V3(0, 1, 1.1)), col = i ? 0xff5f9a : 0x3fb4ff; if (t < F.fire) for (let n = 0; n < 2; n++) if (rand() < dt * 45) { const a = rand(6.28), r = rand(.8, 1.7), y = rand(0, 2.2), v = V3(Math.sin(a) * r, y, Math.cos(a) * r).add(k.g.getWorldPosition(V3())); spark(v, 1, col, .6, .11, .5, q.clone().sub(v).multiplyScalar(2.6)); }
   });
+  if (c.step === 0 && t > F.pose) { c.step = 1; sfx('screech', .35, .6); sfx('laser', 1.2, 1.15); ring(c.base.clone().setY(c.base.y + .1), 5, .6, 0x66c8ff); ring(c.base.clone().setY(c.base.y + .15), 3.6, .7, 0xff7fb0); }
+  const [core, blue, pink] = c.orbs, from = local(V3(), 0, 1.35, 1.55);
+  if (t < F.fire) { const g = inOut((t - F.pose) / (F.fire - F.pose)); c.orbs.forEach(o => o.visible = g > .02); core.position.copy(local(cineAt, 0, lerp(2.75, 1.35, aim), lerp(0, 1.75, aim))); core.scale.setScalar(g * .95 + Math.sin(t * 60) * .06); [blue, pink].forEach((o, i) => { const a = t * 15 + i * Math.PI, r = lerp(1.1, .4, g); o.position.copy(core.position).add(V3(Math.cos(a) * r, Math.sin(a) * r, 0).applyAxisAngle(V3(0, 1, 0), c.Y)); o.scale.setScalar(.4 + g * .4); }); FX.shake = Math.max(FX.shake, g * .32); }
+  // 3) 발사: 파랑과 분홍이 꼬인 거대한 포탄 한 발
+  if (c.step === 1 && t > F.fire) { c.step = 2; sfx('boom', 1.5, .8); sfx('launcher', 1.6, .55); sfx('roar', .8, 1.7); FX.flash = .45; shake(1); light(from, 500, .4, 0xbfe0ff); spark(from, 60, 0x8fd0ff, 14, .14, .7); spark(from, 50, 0xff8fc0, 12, .14, .7); for (let i = 0; i < 7; i++) puff(c.base.clone().add(V3(rand(-1.6, 1.6), .3, rand(-1.6, 1.6))), 2, .9, 0x9a8f8a, 0, V3(rand(-3, 3), 1, rand(-3, 3)), 2.2, .5); c.hid.forEach(o => o.visible = true); c.hid = []; }
+  if (t > F.fire && t < F.hit) { const k = ((t - F.fire) / (F.hit - F.fire)) ** 1.6, d = from.distanceTo(c.to), prev = core.position.clone(); core.position.copy(from).lerp(c.to, k); core.position.y += Math.sin(k * Math.PI) * Math.min(5, d * .1); core.scale.setScalar(4 + k * 3); [blue, pink].forEach((o, i) => { const a = t * 34 + i * Math.PI, w = V3(Math.cos(a) * 1.7, Math.sin(a) * 1.7, 0).applyAxisAngle(V3(0, 1, 0), c.Y), was = o.position.clone(), a2 = a - dt * 17, mid = prev.clone().lerp(core.position, .5).add(V3(Math.cos(a2) * 1.75, Math.sin(a2) * 1.75, 0).applyAxisAngle(V3(0, 1, 0), c.Y)); o.position.copy(core.position).add(w); o.scale.setScalar(4); tracer(was, mid, i ? 0xff5f9a : 0x3fb4ff, .4, .3); tracer(mid, o.position, i ? 0xff5f9a : 0x3fb4ff, .4, .3); }); if (prev.distanceTo(from) > .5) tracer(prev, core.position, 0xffffff, .8, .3); spark(core.position, 5, rand() < .5 ? 0x6fc8ff : 0xff7fb0, 5, .22, .7); }
+  // 4) 명중
+  if (c.step === 2 && t >= F.hit) { c.step = 3; c.orbs.forEach(o => o.visible = false); ultHit(c); }
+  // 카메라: 앞에서 낮게 돌다가, 쏘는 순간 뒤로 넘어가 포탄을 따라 본다
+  const eye = V3(); if (t < F.fire - .12) { const k = inOut(t / F.fire), a = lerp(-.75, .55, k), d = lerp(5, 4.1, k); local(eye, Math.sin(a) * d, lerp(.5, 1.15, k), Math.cos(a) * d); local(cineLook, 0, lerp(1.12, 1.5, up) + jump * .2, 0); } else { const k = clamp((t - F.fire + .12) / 1.2, 0, 1); local(eye, c.side * lerp(1.7, 2.1, k), 2 + k * .4, -4.4 - k); const L = t < F.fire ? from : t < F.hit ? core.position : c.to, far = Math.max(1, L.distanceTo(from)); cineLook.copy(from).addScaledVector(L.clone().sub(from).divideScalar(far), 9).lerp(from, .3); }
+  const head = local(cineAt, 0, 1.3, 0).clone(), d = eye.clone().sub(head), l = d.length(), h = trace(head, d.normalize(), l + .4, true); if (h.type) eye.copy(head).addScaledVector(d, Math.max(1.2, h.t - .4)); eye.y = Math.max(eye.y, c.base.y + .3);
+  const q = FX.shake ** 2 * opt.shake * .35; camera.position.copy(eye).add(V3(rand(-q, q), rand(-q, q), rand(-q, q))); camera.up.set(0, 1, 0); camera.lookAt(cineLook); const fov = t < F.fire - .12 ? 46 : 72; if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  muzzleFlash.material.opacity = 0; if (t > F.end) endUlt();
+}
+function ultHit(c) {
+  const p = c.to, C = CFG.ult; FX.flash = 1; shake(1); sfx('boom', 1.8, .5); sfx('boom', 1.4, .8); explode(p.clone(), c.big ? 13 : 9, 0x6fc0ff); const low = V3(p.x, .15, p.z); ring(low, C.r, 1.1, 0x6fc8ff); ring(low.clone().setY(.4), C.r * .7, 1.3, 0xff7fb0); ring(p.clone(), 18, .7, 0xffffff);
+  for (let i = 0; i < 10; i++) after(i * .07, () => { const a = rand(6.28), r = rand(2, c.big ? 9 : 14); explode(p.clone().add(V3(Math.sin(a) * r, rand(-2, 4), Math.cos(a) * r)), rand(3, 5), i % 2 ? 0x55b8ff : 0xff6fa8, i % 3); });
+  FX.slow = .4; after(.28, () => FX.slow = 1); const b = c.big;
+  for (const e of [...drones]) damageDrone(e, C.foe); if (act) for (const e of [...act.foes]) if (e.counted && !e.dead && e.c.distanceTo(player.pos) < C.r + 15) act.damage(e, C.foe, false);
+  if (b === boss) boss.damage(boss.maxHp * C.boss, true); else if (b) b.take(b.maxHp * C.boss, true); hitMark(true, true);
 }
 
 /* ───────── 드론 ───────── */
@@ -569,9 +650,9 @@ function makeBoss() {
       if (B.hp <= 0) B.die();
     },
     die() {
-      B.hp = 0; B.dying = .001; G.over = true; G.win = true; beams.forEach(b => b.visible = false); FX.slow = .25; after(.5, () => FX.slow = 1); sfx('roar', 1.8, .55); goal(''); for (const d of [...drones]) damageDrone(d, 999);
+      B.hp = 0; B.dying = .001; G.kills++; G.invul = 99; beams.forEach(b => b.visible = false); FX.slow = .25; after(.5, () => FX.slow = 1); sfx('roar', 1.8, .55); goal(''); for (const d of [...drones]) damageDrone(d, 999);
       for (let i = 0; i < 24; i++) after(.2 + i * .2, () => explode(core.clone().add(V3(rand(-10, 10), rand(-13, 11), rand(-5, 5))), rand(4, 8), 0xff7a28, i % 2));
-      after(5.2, () => { explode(core.clone(), 14); FX.flash = 1; shake(1); sfx('boom', 1.6, .6); splash(); splash(); }); after(6.2, () => radio('win')); after(9.2, win);
+      after(5.2, () => { explode(core.clone(), 14); FX.flash = 1; shake(1); sfx('boom', 1.6, .6); splash(); splash(); }); after(6.4, () => travel('jungle'));
     },
     update(dt) {
       if (!B.active) return;
@@ -630,9 +711,8 @@ function updateHazards(dt) {
   for (let i = waves.length; i--;) { const w = waves[i]; w.r += 19 * dt * PACE; w.o.scale.set(w.r, Math.min(w.r, 12), w.r); w.o.material.opacity = clamp(1.6 - w.r / 45, 0, 1); const d = Math.hypot(player.pos.x - w.o.position.x, player.pos.z - w.o.position.z); if (!w.hit && Math.abs(d - w.r) < 1 && player.pos.y < .6) { w.hit = true; hurt(CFG.dmg.slam, w.o.position); player.vel.y = 6; player.ground = false; } if (w.r > 72) { scene.remove(w.o); w.o.geometry.dispose(); waves.splice(i, 1); } }
   for (let i = shells.length; i--;) {
     const s = shells[i], p = s.o.position; s.life -= dt; if (s.g) { s.v.y -= s.g * dt; s.o.rotation.x += dt * 9; }
-    if (s.home && s.life < 5.5) { const t = nearest(p); if (t) { tmp.copy(t).sub(p).setLength(62); s.v.lerp(tmp, 1 - Math.exp(-6 * dt)); } }
-    const step = s.v.length() * dt, d = s.v.clone().normalize(), h = trace(p.clone(), d, step + .3); spark(p, 1, s.color || 0x55ffe8, 1, .1, .35);
-    if (h.type || s.life < 0) { if (h.type) { const mine = !s.mate, before = drones.length; explode(h.p, s.small ? 1.3 : s.mate ? 1.5 : s.home ? 4 : 3, s.color || 0x3fe0d0, s.small); if (s.split) for (let k = 0; k < s.split; k++) { const c = citrus(.1), a = k / s.split * 6.28 + rand(.5); c.position.copy(h.p).addScaledVector(d, -.4); scene.add(c); shells.push({ o: c, v: V3(Math.cos(a) * rand(3, 7), rand(5, 9), Math.sin(a) * rand(3, 7)), life: 3, dmg: s.dmg * .4, r: 2.6, own: true, g: 17, small: true, color: 0xff9a2a }); } let drone = h.type === 'drone' ? h.e : null; if (drone) { damageDrone(drone, s.dmg, mine); } else if (h.type === 'boss') boss.damage(s.dmg * (h.core ? 2.5 : .8), h.core, mine); else if (h.type === 'foe') port.damage(h.e, s.dmg * (h.core ? 2 : 1), mine, h.core); const splash = blast(h.p, s.r, s.dmg * .8, mine); if (mine && !s.home && (splash || h.type === 'boss' || drones.length < before)) G.hits++; } scene.remove(s.o); if (s.o.material !== fruitMat) s.o.material.dispose(); shells.splice(i, 1); } else p.addScaledVector(s.v, dt);
+        const step = s.v.length() * dt, d = s.v.clone().normalize(), h = trace(p.clone(), d, step + .3); spark(p, 1, s.color || 0x55ffe8, 1, .1, .35);
+    if (h.type || s.life < 0) { if (h.type) { const mine = !s.mate, before = drones.length; explode(h.p, s.small ? 1.3 : s.mate ? 1.5 : 3, s.color || 0x3fe0d0, s.small); if (s.split) for (let k = 0; k < s.split; k++) { const c = citrus(.1), a = k / s.split * 6.28 + rand(.5); c.position.copy(h.p).addScaledVector(d, -.4); scene.add(c); shells.push({ o: c, v: V3(Math.cos(a) * rand(3, 7), rand(5, 9), Math.sin(a) * rand(3, 7)), life: 3, dmg: s.dmg * .4, r: 2.6, own: true, g: 17, small: true, color: 0xff9a2a }); } let drone = h.type === 'drone' ? h.e : null; if (drone) { damageDrone(drone, s.dmg, mine); } else if (h.type === 'boss') boss.damage(s.dmg * (h.core ? 2.5 : .8), h.core, mine); else if (h.type === 'foe') act.damage(h.e, s.dmg * (h.core ? 2 : 1), mine, h.core); const splash = blast(h.p, s.r, s.dmg * .8, mine); if (mine && (splash || h.type === 'boss' || drones.length < before)) G.hits++; } scene.remove(s.o); if (s.o.material !== fruitMat) s.o.material.dispose(); shells.splice(i, 1); } else p.addScaledVector(s.v, dt);
   }
 }
 
@@ -640,9 +720,15 @@ function updateHazards(dt) {
 function makeMate() {
   const o = new THREE.Group(); scene.add(o); const kinds = ['sudal', 'haedal'].map((n, i) => {
     const g = new THREE.Group(), m = models[n].scene; m.scale.setScalar(1.15); g.add(m); m.traverse(x => { if (x.isMesh) { x.castShadow = true; x.frustumCulled = false; } });
-    const mix = new THREE.AnimationMixer(m), act = mix.clipAction(models[n].animations[0]); act.play(); const gun = models[i ? 'cannon' : 'rifle'].scene.clone(); gun.scale.setScalar(.52); gun.rotation.y = Math.PI / 2; gun.position.set(-.06, .9, .6); g.add(gun); o.add(g); return { g, mix, gun };
+    const mix = new THREE.AnimationMixer(m), act = mix.clipAction(models[n].animations[0]); act.play(); const gun = models[i ? 'cannon' : 'rifle'].scene.clone(); gun.scale.setScalar(.52); gun.rotation.y = Math.PI / 2; gun.position.set(-.06, .9, .6); g.add(gun); o.add(g);
+    // 합동 포격 자세: 두 팔과 총을 어깨를 축으로 함께 들어 올린다
+    const bone = {}, rest = {}; m.traverse(b => { if (b.isBone) bone[b.name] = b; }); const pq = new THREE.Quaternion(), rq = new THREE.Quaternion(), gq = new THREE.Quaternion(), ax = V3(), pivot = V3(0, 1, 0), gun0 = gun.position.clone(), turn0 = gun.quaternion.clone(), X = V3(1, 0, 0);
+    const twist = (n, a) => { const b = bone[n]; b.parent.getWorldQuaternion(pq); ax.copy(X).applyQuaternion(g.getWorldQuaternion(gq)).applyQuaternion(pq.invert()); b.quaternion.copy(rest[n]).premultiply(rq.setFromAxisAngle(ax.normalize(), a)); b.updateMatrixWorld(true); };
+    const parts = ['Spine', 'LeftArm', 'RightArm'], save = () => parts.forEach(n => rest[n] = bone[n].quaternion.clone()), restore = () => { parts.forEach(n => bone[n].quaternion.copy(rest[n])); gun.position.copy(gun0); gun.quaternion.copy(turn0); g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); };
+    const raise = (a, lean) => { g.updateMatrixWorld(true); twist('Spine', lean); twist('LeftArm', a); twist('RightArm', a); rq.setFromAxisAngle(X, a + lean); gun.position.copy(gun0).sub(pivot).applyQuaternion(rq).add(pivot); gun.quaternion.copy(turn0).premultiply(rq); };
+    return { g, mix, gun, raise, save, restore };
   });
-  const M = { o, hero: 1, cd: 1, v: 0, setHero(i) { M.hero = i; kinds.forEach((k, j) => k.g.visible = j === i); },
+  const M = { o, kinds, hero: 1, cd: 1, v: 0, pose(on) { kinds.forEach(k => { if (on) { k.save(); k.g.visible = true; } else k.restore(); }); if (!on) M.setHero(M.hero); }, setHero(i) { M.hero = i; kinds.forEach((k, j) => k.g.visible = j === i); },
     update(dt) {
       const down = G.heroes[M.hero].down > 0; o.visible = !down && Math.hypot(o.position.x - player.pos.x, o.position.z - player.pos.z) > 1.5; if (down) return; const p = o.position, side = V3(Math.cos(player.yaw), 0, -Math.sin(player.yaw)), fwd = V3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
       const want = player.pos.clone().addScaledVector(side, 3.6).addScaledVector(fwd, 5), d = want.sub(p).setY(0), dist = d.length(); if (dist > 18) p.copy(player.pos).addScaledVector(side, 2); const go = dist > .8 ? Math.min(9, dist * 2) : 0; M.v = damp(M.v, go, 8, dt); if (dist > .05) p.addScaledVector(d.normalize(), M.v * dt); collide(p, .55, 0); p.y = groundAt(p.x, p.z, p.y + .5);
@@ -656,7 +742,7 @@ function makeMate() {
 function groundAt(x, z, y) { let g = 0; for (const b of boxes) if (x > b.min.x - .2 && x < b.max.x + .2 && z > b.min.z - .2 && z < b.max.z + .2 && b.max.y <= y + .4 && b.max.y > g) g = b.max.y; return g; }
 function collide(p, r, y) { for (const b of boxes) { if (y >= b.max.y - .35 || y + 1.5 < b.min.y) continue; const x = clamp(p.x, b.min.x, b.max.x), z = clamp(p.z, b.min.z, b.max.z), dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz); if (d >= r) continue; if (d > 1e-5) { p.x = x + dx / d * r; p.z = z + dz / d * r; } else { const s = [[p.x - b.min.x, -1, 0], [b.max.x - p.x, 1, 0], [p.z - b.min.z, 0, -1], [b.max.z - p.z, 0, 1]].sort((a, c) => a[0] - c[0])[0]; p.x += s[1] * (s[0] + r); p.z += s[2] * (s[0] + r); } } p.x = clamp(p.x, arena.x0, arena.x1); p.z = clamp(p.z, arena.z0, arena.z1); }
 
-function setThermal(on) { lens.uniforms.th.value = on ? 1 : 0; bloom.enabled = !on; renderer.toneMappingExposure = envNow.exp * (on ? .34 : 1); port.thermal(on); }
+function setThermal(on) { lens.uniforms.th.value = on ? 1 : 0; bloom.enabled = !on; renderer.toneMappingExposure = envNow.exp * (on ? .34 : 1); if (act) act.thermal(on); }
 function updatePlayer(dt) {
   const P = player; let fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + touchMove.x, fz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + touchMove.y; const l = Math.hypot(fx, fz); if (l > 1) { fx /= l; fz /= l; }
   const run = (keys.ShiftLeft || keys.ShiftRight || (isTouch && l > .95)) && fz < -.2 && !fireHeld && !aimHeld && !(G.autoT > 0), sp = run ? CFG.sprint : CFG.walk * (aimHeld ? .6 : 1), s = Math.sin(P.yaw), c = Math.cos(P.yaw), k = P.ground ? 12 : 3.5;
@@ -679,13 +765,18 @@ function updatePlayer(dt) {
 
 /* ───────── 진행 ───────── */
 function nextStage() { G.stage++; if (G.stage === 1) { G.wait = true; notice('두 번째 편대 접근', 2); after(1.2, () => radio('wave2')); after(2.8, () => spawnDrones(8)); } else if (G.stage === 2) { goal(''); after(2.2, () => boss.rise()); } }
-function win() { store.set('check', ''); finish('바다를 지켰어요', '수달과 해달이 적조 거신을 쓰러뜨렸습니다. 폭풍이 물러가고 제주 바다가 다시 푸르게 돌아옵니다.'); const b = +store.get('best.' + G.mode, 0); if (!b || G.t < b) store.set('best.' + G.mode, G.t.toFixed(1)); }
-function lose() { G.over = true; FX.slow = .3; goal(''); after(.7, () => { FX.slow = 1; finish('작전 실패', G.world === 'port' ? (port.kraken.active ? '촉수가 솟으면 바닥의 붉은 띠에서 벗어나세요. 촉수를 둘 자르면 문어가 휘청거려 눈을 노리기 쉽습니다.' : '게는 산탄총, 뭉친 적은 조개 대포나 전기 작살, 먼 적은 저격총이 잘 듣습니다. 기름통을 쏘면 주변이 함께 터져요.' + (isTouch ? ' 무기는 오른쪽 아래를 눌러 바꿉니다.' : '')) : boss.active ? '오늘은 물러나지만 바다를 되찾으러 다시 옵니다. 광선은 컨테이너 뒤에서 피하고, 바닥 충격파는 점프로 넘어 보세요.' : '아직 포기하긴 일러요. 드론의 붉은 탄은 옆으로 움직이면 피할 수 있어요. 체력이 줄면 ' + (isTouch ? '교대 버튼을 눌러' : 'Q로 교대해') + ' 보세요.'); }); }
+function win() { store.set('check', ''); finish('제주도를 되찾았어요', '레드 드래곤이 쓰러지고 백록담의 용암이 식었습니다. 바다와 숲과 산에 다시 바람이 붑니다.'); const b = +store.get('best3.' + G.mode, 0); if (G.from === 'port' && (!b || G.t < b)) store.set('best3.' + G.mode, G.t.toFixed(1)); }
+function lose() { G.over = true; FX.slow = .3; goal(''); after(.7, () => { FX.slow = 1; finish('작전 실패', G.world === 'jungle' ? (act.chief.active ? '왕지네가 몸을 세우면 초록 원이 보이는 나무 뒤로 숨으세요. 땅속으로 들어가면 붉은 원이 멈춘 순간 옆으로 뛰면 됩니다.' : '개미는 물기 전에 몸을 젖히니 그때 뒤로 물러나세요. 꿀벌 떼에는 전기 작살이 잘 듣습니다.') : G.world === 'halla' ? (act.chief.active ? '드래곤이 불을 모으면 초록 원이 보이는 바위 뒤로 숨고, 바닥에 붉은 길이 보이면 옆으로 비키세요. 가슴의 용암 빛이 약점입니다.' : '호랑이가 웅크리면 옆으로 피하세요. 하늘의 드래곤에게는 돌격 소총과 저격총이 잘 듣습니다.') : G.world === 'port' ? (port.kraken.active ? '촉수가 솟으면 바닥의 붉은 띠에서 벗어나세요. 촉수를 둘 자르면 문어가 휘청거려 눈을 노리기 쉽습니다.' : '게는 산탄총, 뭉친 적은 조개 대포나 전기 작살, 먼 적은 저격총이 잘 듣습니다. 기름통을 쏘면 주변이 함께 터져요.' + (isTouch ? ' 무기는 오른쪽 아래를 눌러 바꿉니다.' : '')) : boss.active ? '오늘은 물러나지만 바다를 되찾으러 다시 옵니다. 광선은 컨테이너 뒤에서 피하고, 바닥 충격파는 점프로 넘어 보세요.' : '아직 포기하긴 일러요. 드론의 붉은 탄은 옆으로 움직이면 피할 수 있어요. 체력이 줄면 ' + (isTouch ? '교대 버튼을 눌러' : 'Q로 교대해') + ' 보세요.'); }); }
 const clock = s => `${s / 60 | 0}분 ${String(s % 60 | 0).padStart(2, '0')}초`;
-function finish(t, s) { const best = +store.get('best.' + G.mode, 0); $('overTitle').textContent = t; $('overText').textContent = s; const rows = [['시간', clock(G.t)], ['명중률', Math.min(100, Math.round(G.hits / Math.max(1, G.shots) * 100)) + '%'], ['쓰러뜨린 적', G.kills]]; if (G.win) rows.push(['최고 기록', clock(best ? Math.min(best, G.t) : G.t)]); $('stats').innerHTML = rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join(''); $('cont').hidden = !!G.win; $('cont').textContent = `${PLACES[G.check]}부터 이어서`; $('again').classList.toggle('go', !!G.win); $('again').textContent = G.win ? '다시 출격' : '처음부터'; show('over'); }
+function finish(t, s) { const best = +store.get('best3.' + G.mode, 0); $('overTitle').textContent = t; $('overText').textContent = s; const rows = [['시간', clock(G.t)], ['명중률', Math.min(100, Math.round(G.hits / Math.max(1, G.shots) * 100)) + '%'], ['쓰러뜨린 적', G.kills]]; if (G.win && (best || G.from === 'port')) rows.push(['최고 기록', clock(!best ? G.t : G.from === 'port' ? Math.min(best, G.t) : best)]); $('stats').innerHTML = rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join(''); $('cont').hidden = !!G.win; $('cont').textContent = `${PLACES[G.check]}부터 이어서`; $('again').classList.toggle('go', !!G.win); $('again').textContent = G.win ? '다시 출격' : '처음부터'; show('over'); }
 function show(p) { $('hud').classList.remove('scoped'); if (G) G.scoped = false; if (port) setThermal(false); armory.open = p === 'armory'; $('menu').classList.toggle('arm', p === 'armory'); const ck = store.get('check', ''); $('resumeRun').hidden = !PLACES[ck] || ck === 'port'; $('resumeRun').textContent = `${PLACES[ck]}부터 이어서`; running = false; touch.release(); fireHeld = aimHeld = false; for (const k in keys) keys[k] = false; if (document.pointerLockElement) document.exitPointerLock(); for (const n of ['title', 'paused', 'over', 'armory']) $(n).hidden = n !== p; $('menu').hidden = false; $('menu').classList.toggle('clear', p !== 'title' && p !== 'armory'); $('hud').hidden = p !== 'paused'; $('touch').hidden = true; if (audio.music) audio.music.gain.value = .14; }
 function play() { $('menu').hidden = true; $('hud').hidden = false; $('touch').hidden = !isTouch; running = true; last = performance.now(); if (audio.music) audio.music.gain.value = .28; if (!isTouch) try { const r = $('view').requestPointerLock(); r && r.catch && r.catch(() => {}); } catch {} }
-const start = (mode, from) => { initAudio(); armory.open = false; $('menu').classList.remove('arm'); $('fade').classList.remove('on'); store.set('mode', mode); reset(mode, from); play(); };
+let starting = false;
+const start = async (mode, from = 'port') => {
+  if (starting) return; initAudio();
+  if (WHERE[from] && WHERE[from] !== 'rig' && !wild) { starting = true; $('wait').hidden = false; await new Promise(r => setTimeout(r, 60)); try { await readyWild(); } catch (e) { console.error(e); $('waitText').textContent = '불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; setTimeout(() => { $('wait').hidden = true; $('waitText').textContent = '다음 무대를 불러오는 중'; }, 2600); return; } finally { starting = false; } $('wait').hidden = true; }
+  armory.open = false; $('menu').classList.remove('arm'); $('fade').classList.remove('on'); store.set('mode', mode); reset(mode, from); play();
+};
 
 /* ───────── HUD ───────── */
 const cache = {}; const setT = (id, v) => { if (cache[id] !== v) { cache[id] = v; $(id).textContent = v; } };
@@ -697,24 +788,26 @@ function updateHUD(dt) {
   G.hitT = Math.max(0, (G.hitT || 0) - dt); $('hit').style.opacity = G.hitT > 0 ? 1 : 0;
   $('cross').style.setProperty('--g', (5 + Math.hypot(player.vel.x, player.vel.z) * .8 + player.recoil * 190) * (1 - player.ads * .6) + 'px');
   const bb = G.bar; if (bb) { const k = Math.max(0, bb.hp / bb.maxHp); bb.lag = damp(bb.lag, k, 3, dt); $('bossHp').style.transform = `scaleX(${k})`; $('bossLag').style.transform = `scaleX(${bb.lag})`; }
-  if (world === 'port') { const w = port.WAVES[port.S.wave], n = port.alive(); goal(!w || !w.goal ? '' : w.goal + (n ? `\n남은 적 ${n}` : '')); } else if (G.stage < 2) goal(drones.length ? `남은 드론 ${drones.length}대` : '드론을 모두 격추하세요');
+  if (act) { const w = act.WAVES[act.S.wave], n = act.alive(); goal(!w || !w.goal ? '' : w.goal + (n ? `\n남은 적 ${n}` : '')); } else if (G.stage < 2) goal(drones.length ? `남은 드론 ${drones.length}대` : '드론을 모두 격추하세요');
   if (radioTimer > 0 && (radioTimer -= dt) <= 0) $('radio').classList.remove('on'); if (noticeTimer > 0 && (noticeTimer -= dt) <= 0) $('notice').classList.remove('on');
 }
 const setT2 = (e, v) => { if (e.textContent !== v) e.textContent = v; };
 
 /* ───────── 메인 루프 ───────── */
 let last = 0, slowFrames = 0, frames = 0, skyFlash = 0, wt = 0;
+function runTimers(dt) { for (let i = timers.length; i--;) { const t = timers[i]; if (!t) continue; t.s -= dt; if (t.s <= 0) { timers.splice(i, 1); t.fn(); } } }
 function step(raw) {
-  const dt = raw * FX.slow; G.t += dt; for (let i = timers.length; i--;) { const t = timers[i]; t.s -= dt; if (t.s <= 0) { timers.splice(i, 1); t.fn(); } } if (!running) return;
+  if (running && G.cine) { G.t += raw; stepUlt(raw); if (G.cine && G.cine.step === 3) runTimers(raw * FX.slow); camera.updateMatrixWorld(true); updateFX(raw * (G.cine && G.cine.step === 3 ? .6 : 1)); return; }
+  const dt = raw * FX.slow; G.t += dt; runTimers(dt); if (!running) return;
   G.cool -= dt; G.invul = Math.max(0, (G.invul || 0) - dt); G.flashT = (G.flashT || 0) - dt; muzzleFlash.material.opacity = G.flashT > 0 ? 1 : 0; muzzleLight.intensity = G.flashT > 0 ? 22 : 0;
   G.heroes.forEach((h, i) => { h.safe += dt; if (h.down > 0) { h.down -= dt; if (h.down <= 0) { h.down = 0; h.hp = 60; notice((i ? '해달' : '수달') + '이 돌아왔어요', 1.4); } } else if (i !== G.cur || h.safe > 6) h.hp = Math.min(100, h.hp + dt * (i !== G.cur ? 5 : 4)); });
-  updatePlayer(dt); camera.updateMatrixWorld(true); if (isTouch) { G.autoT = (G.autoT || 0) - dt; touchAim(dt); } if (fireHeld) fire(); updateDrones(dt); if (world === 'port') port.update(dt); boss.update(dt); updateHazards(dt); mate.update(dt); updatePickups(dt); updateFX(dt);
+  updatePlayer(dt); camera.updateMatrixWorld(true); if (isTouch) { G.autoT = (G.autoT || 0) - dt; touchAim(dt); } if (fireHeld) fire(); updateDrones(dt); if (act) act.update(dt); boss.update(dt); updateHazards(dt); mate.update(dt); updatePickups(dt); updateFX(dt);
   if (world === 'rig') G.lightning -= dt; if (G.lightning < 0) { G.lightning = rand(4, 11) * (boss.rage ? .5 : 1); skyFlash = 1; after(rand(.3, 1), () => sfx('boom', .35, .45)); }
   updateHUD(raw);
 }
 function ambience(dt) {
   wt += dt; ocean.material.uniforms.t.value = wt; rain.material.uniforms.t.value = wt; rain.material.uniforms.c.value.copy(camera.position); skyFlash = Math.max(0, skyFlash - dt * 2.4); const f = skyFlash * (Math.sin(wt * 55) > -.3 ? 1 : .3);
-  ocean.material.uniforms.fl.value = f; hemi.intensity = envNow.hemi[2] + f * 3; scene.backgroundIntensity = envNow.bg + f * .9; if (world === 'port') port.ambience(dt); beacons.forEach((b, i) => b.material.opacity = Math.sin(wt * 3 + i) > .2 ? 1 : .08);
+  ocean.material.uniforms.fl.value = f; hemi.intensity = envNow.hemi[2] + f * 3; scene.backgroundIntensity = envNow.bg + f * .9; if (act) act.ambience(dt); beacons.forEach((b, i) => b.material.opacity = Math.sin(wt * 3 + i) > .2 ? 1 : .08);
   lens.uniforms.t.value = wt % 10; lens.uniforms.ab.value = FX.shake * opt.shake * .5; lens.uniforms.flash.value = FX.flash;
 }
 function frame(now) {
@@ -777,12 +870,14 @@ if (isTouch) {
   $('autoFire').checked = touch.auto; $('autoFire').onchange = e => setAuto(e.target.checked); setAuto(touch.auto);
   addEventListener('resize', () => { touch.release(); keys.Space = fireHeld = false; });
 }
-document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => start(b.dataset.mode));
-$('resume').onclick = () => { initAudio(); play(); }; $('again').onclick = () => start(G.mode); $('cont').onclick = () => start(G.mode, G.check); $('resumeRun').onclick = () => start(store.get('mode', 'normal'), store.get('check', 'port')); $('openArm').onclick = () => { armory.show(); show('armory'); }; $('armBack').onclick = () => show('title'); $('armGo').onclick = () => start(store.get('mode', 'normal')); $('quit').onclick = $('home').onclick = () => show('title');
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => start(b.dataset.mode, stagePick));
+document.querySelectorAll('[data-stage]').forEach(b => b.onclick = () => { stagePick = b.dataset.stage; document.querySelectorAll('[data-stage]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+$('resume').onclick = () => { initAudio(); play(); }; $('again').onclick = () => start(G.mode, stagePick); $('cont').onclick = () => start(G.mode, G.check); $('resumeRun').onclick = () => start(store.get('mode', 'normal'), store.get('check', 'port')); $('openArm').onclick = () => { armory.show(); show('armory'); }; $('armBack').onclick = () => show('title'); $('armGo').onclick = () => start(store.get('mode', 'normal'), stagePick); $('quit').onclick = $('home').onclick = () => show('title');
 $('sens').value = opt.sens; $('vol').value = opt.vol; $('shakeAmt').value = opt.shake;
 $('sens').oninput = e => store.set('sens', opt.sens = +e.target.value); $('vol').oninput = e => { store.set('vol', opt.vol = +e.target.value); if (audio.master) audio.master.gain.value = opt.vol; }; $('shakeAmt').oninput = e => store.set('shake', opt.shake = +e.target.value);
 
 /* ───────── 불러오기 ───────── */
+let KIT = null;
 async function load() {
   const keep = store.get('check', '');
   const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), jobs = []; let done = 0; const track = p => jobs.push(p.then(v => { done++; $('loadBar').style.transform = `scaleX(${done / jobs.length})`; $('loadText').textContent = `불러오는 중 ${Math.round(done / jobs.length * 100)}%`; return v; }));
@@ -791,10 +886,26 @@ async function load() {
   let quay; track(tl.loadAsync('assets/sky_port.jpg').then(t => { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; skyPort = t; })); track(tl.loadAsync('assets/quay.jpg').then(t => { t.colorSpace = THREE.SRGBColorSpace; quay = t; }));
   for (const n of SOUNDS) track(fetch(`assets/${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).then(b => audio.raw[n] = b).catch(() => {}));
   await Promise.all(jobs); Object.assign(models, buildGuns()); resize(); buildWorld(floor); initFX(); buildViewModels();
-  port = makePort({ scene, models, V3, rand, clamp, damp, lerp, player, spark, puff, light, ring, explode, shake, sfx, glow, hurt, radio, notice, after, launch, isTouch, PACE, canvasTex, glowTex, puffTex, ringTex, FX, ray, sphereHit, collide, hitMark, gainUlt, drop, spawnDrones, bolt, bossBar, toBoss, checkpoint, quayTex: quay, said: true, G: () => G, drones: () => drones, blastDrones: (p, r, d) => { for (const e of [...drones]) if (e.o.position.distanceTo(p) < r) damageDrone(e, d, true); }, sees: m => { const v = tmp3.copy(camera.position).sub(m).clone(), l = v.length(); return trace(m, v.normalize(), l, true).type === null; } });
+  const kit = KIT = { scene, models, V3, rand, clamp, damp, lerp, player, spark, puff, light, ring, explode, shake, sfx, glow, hurt, radio, notice, after, launch, isTouch, PACE, canvasTex, glowTex, puffTex, ringTex, FX, ray, sphereHit, collide, hitMark, gainUlt, drop, spawnDrones, bolt, bossBar, toBoss, checkpoint, quayTex: quay, said: true, G: () => G, drones: () => drones, blastDrones: (p, r, d) => { for (const e of [...drones]) if (e.o.position.distanceTo(p) < r) damageDrone(e, d, true); }, sees: m => { const v = tmp3.copy(camera.position).sub(m).clone(), l = v.length(); return trace(m, v.normalize(), l, true).type === null; },
+    puffTex, trace, arc, travel, ending, clear: (a, b) => { const v = b.clone().sub(a), l = v.length(); return trace(a, v.normalize(), l, true).type === null; }, safe: s => G.invul = s };
+  port = acts.port = makePort(kit); port.chief = port.kraken;
   boss = makeBoss(); mate = makeMate(); reset('normal', 'port'); for (const k of port.kraken.arms) k.o.visible = true; port.kraken.o.visible = true; camera.position.set(0, 2, 15); step0(); reset('normal', 'rig'); store.set('check', keep);
   boss.o.visible = true; camera.position.set(0, 2, 10); boss.o.position.set(0, -10, -44); step0(); boss.reset(); $('loading').hidden = true; $('start').hidden = false; show('title'); requestAnimationFrame(frame);
+  fetchWild().catch(() => {});   // 2판과 3판은 첫 화면이 뜬 뒤에 조용히 받아 둔다
 }
+let wildFiles = null, wildBuild = null; const wildTex = {};
+const fetchWild = () => wildFiles ||= (async () => {
+  const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), all = ['ant', 'bee', 'head', 'seg', 'tree', 'tiger', 'wyvern', 'dragon'].map(n => gl.loadAsync(`assets/${n}.glb`).then(g => models[n] = g));
+  for (const n of ['moss', 'rock', 'sky_forest', 'sky_halla']) all.push(tl.loadAsync(`assets/${n}.jpg`).then(t => { t.colorSpace = THREE.SRGBColorSpace; if (n.startsWith('sky')) { t.mapping = THREE.EquirectangularReflectionMapping; t.wrapS = THREE.RepeatWrapping; } wildTex[n] = t; }));
+  await Promise.all(all);
+})().catch(e => { wildFiles = null; throw e; });
+const readyWild = () => wildBuild ||= (async () => {
+  await fetchWild(); const pm = new THREE.PMREMGenerator(renderer), was = world; for (const [n, k] of [['jungle', 'sky_forest'], ['halla', 'sky_halla']]) { ENV[n].sky = wildTex[k]; ENV[n].map = pm.fromEquirectangular(wildTex[k]).texture; }
+  const w = makeWild({ ...KIT, tex: wildTex, ...WILD_ART }), warm = Object.values(w.art).map(a => { a.s.position.set(0, 1, 5); return a.s; });
+  acts.jungle = w.jungle; acts.halla = w.halla; scene.add(...warm); for (const n of ['jungle', 'halla']) { setWorld(n); camera.position.set(0, 2, 15); camera.rotation.set(0, 0, 0); step0(); } warm.forEach(s => { scene.remove(s); s.position.set(0, 0, 0); }); setWorld(was); wild = w;
+})().catch(e => { wildBuild = null; throw e; });
+// 모델마다 다른 앞 방향과 약점 위치. 위치는 [옆, 위, 앞]을 모델 크기에 대한 비율로 적는다
+const WILD_ART = { yaw: {}, tree: { height: 27, sink: 2.9 }, dragon: { core: [0, .08, .36], mouth: [0, .34, .47], parts: [[0, 0, .15, .14], [0, -.22, .1, .14], [0, .34, .35, .08], [.27, .15, 0, .13], [-.27, .15, 0, .13], [.4, 0, 0, .1], [-.4, 0, 0, .1], [0, -.35, -.25, .1]] } };
 function step0() { for (const m of Object.values(models)) m.scene.traverse(o => { if (o.isMesh) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) if (o.material[k]) renderer.initTexture(o.material[k]); }); for (const t of [glowTex, puffTex, flashTex, ringTex]) renderer.initTexture(t); ambience(.016); renderer.compile(scene, camera); composer.render(); }   // 첫 프레임 끊김 방지
 load().catch(e => { console.error(e); $('loadText').textContent = '게임을 불러오지 못했어요. 새로고침해 주세요. 계속 안 되면 크롬이나 사파리 최신 버전으로 열어 주세요.'; });
-if (debug) window.D = { THREE, CFG, player, FX, keys, scene, camera, start, step, swap, fire, ult, radio, hurt, get G() { return G; }, get boss() { return boss; }, get mate() { return mate; }, get drones() { return drones; }, get port() { return port; }, setWorld, pick, armory, reset, toBoss, gunPivot, show, store, nextStage, touch, render: () => { ambience(.016); composer.render(); }, hold: v => fireHeld = v, aim: v => aimHeld = v, run: v => running = v, trace, damageDrone, renderer };
+if (debug) window.D = { THREE, CFG, player, FX, keys, scene, camera, start, step, swap, fire, ult, radio, hurt, get G() { return G; }, get boss() { return boss; }, get mate() { return mate; }, get drones() { return drones; }, get port() { return port; }, setWorld, pick, armory, acts, readyWild, travel, stepUlt, endUlt, art: WILD_ART, get world() { return world; }, nearest, reset, toBoss, gunPivot, show, store, nextStage, touch, render: () => { ambience(.016); composer.render(); }, hold: v => fireHeld = v, aim: v => aimHeld = v, run: v => running = v, trace, damageDrone, renderer };

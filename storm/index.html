@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>수달 & 해달: 붉은 폭풍</title>
-<meta name="description" content="수달과 해달이 제주항에서 외계 바다 생물과 로봇군단을 막고 왕로봇과 싸우는 1인칭 3D 슈팅 게임">
+<meta name="description" content="수달과 해달이 제주항, 곶자왈, 한라산을 차례로 되찾는 1인칭 3D 슈팅 게임">
 <meta property="og:title" content="수달 & 해달: 붉은 폭풍">
 <meta property="og:image" content="https://spaltino.github.io/seoul-to-jeju/storm/assets/key.jpg">
 <script>
@@ -18,8 +18,8 @@ VIEW.fit = () => {
 };
 VIEW.fit(); addEventListener('resize', VIEW.fit);
 </script>
-<!-- 고쳐서 올릴 때마다 v 숫자를 올린다(game.js 맨 위 import 2개도). 안 올리면 예전 파일이 섞여 보인다 -->
-<link rel="stylesheet" href="style.css?v=5">
+<!-- 고쳐서 올릴 때마다 v 숫자를 올린다(game.js 맨 위 import 3개도). 안 올리면 예전 파일이 섞여 보인다 -->
+<link rel="stylesheet" href="style.css?v=6">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -52,15 +52,17 @@ VIEW.fit(); addEventListener('resize', VIEW.fit);
   <button id="tFire">포격</button><button id="tJump">점프</button><button id="tSwap">교대</button><button id="tUlt">합동<br>포격</button><button id="tPause">멈춤</button>
 </div>
 
+<div id="cutin" hidden><img src="assets/cutin.jpg" alt=""><p>합동 포격</p></div>
 <div id="fade"></div>
 
 <main id="menu">
   <div class="panel" id="title">
     <p class="kicker">제주 대작전 외전</p>
     <h1>붉은 폭풍</h1>
-    <p class="lead">외계 바다 생물과 로봇군단이 제주항으로 쳐들어왔습니다. 수달과 해달이 항구를 지키고, 바다 위 공장의 왕로봇까지 쓰러뜨려야 합니다.</p>
+    <p class="lead">제주도가 로봇군단에게 점령당했습니다. 수달과 해달이 바다와 숲을 되찾고, 한라산 꼭대기의 레드 드래곤까지 쓰러뜨려야 합니다.</p>
     <div id="loading"><div class="bar"><i id="loadBar"></i></div><span id="loadText">불러오는 중</span></div>
     <div id="start" hidden>
+      <div id="stages" role="group" aria-label="시작할 판"><button data-stage="port" aria-pressed="true"><b>1판</b>제주항</button><button data-stage="jungle" aria-pressed="false"><b>2판</b>곶자왈</button><button data-stage="halla" aria-pressed="false"><b>3판</b>한라산</button></div>
       <div class="buttons"><button class="go" data-mode="normal">출격</button><button data-mode="easy">쉬움으로 출격</button><button id="openArm">무기고</button><button id="resumeRun" hidden></button></div>
       <p class="touchTip">왼쪽을 밀면 이동, 오른쪽을 밀면 조준합니다. 포격을 누르고 있으면 계속 쏘고, 적을 겨누면 자동으로도 쏩니다. 무기는 오른쪽 아래를 눌러 바꿉니다.</p>
       <dl class="keys">
@@ -92,6 +94,7 @@ VIEW.fit(); addEventListener('resize', VIEW.fit);
     <section id="armMods" aria-label="개조"></section>
   </div>
 </main>
-<script type="module" src="game.js?v=5"></script>
+<div id="wait" hidden><span id="waitText">다음 무대를 불러오는 중</span></div>
+<script type="module" src="game.js?v=6"></script>
 </body>
 </html>
