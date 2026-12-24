@@ -9,7 +9,7 @@
 | 버전 2 | [`v2/`](v2/) | 종스크롤(밑에서 위로) 액션. 서울 → 대전 → 대구 → 부산 앞바다 → 제주 집 |
 | 버전 3 | [`v3/`](v3/) | 버전 2에서 출발해 직접 고치는 버전. [고치는 법](v3/고치는법.md) |
 
-**외전: [붉은 폭풍](storm/)** 수달과 해달이 제주항에서 외계 바다 생물과 로봇군단, 대왕문어를 막아 낸 뒤 바다 위 공장의 왕로봇과 싸우는 1인칭 3D 슈팅 게임. 무기 6종과 무기고(개조) 포함. [바로 플레이](https://spaltino.github.io/seoul-to-jeju/storm/) · 난이도는 `storm/game.js` 맨 위 `CFG`(무기·왕로봇)와 `storm/port.js` 맨 위 `PORT`(제주항 적)에서 조절. 3D 모델·그림·소리는 Higgsfield로 제작, 3D 엔진은 Three.js(MIT).
+**외전: [붉은 폭풍](storm/)** 수달과 해달이 제주항에서 외계 바다 생물과 로봇군단, 대왕문어를 막아 낸 뒤 바다 위 공장의 왕로봇과 싸우는 1인칭 3D 슈팅 게임. 무기 6종(속사형 2, 강타형 4, 재장전 없음)과 무기고(개조) 포함. 휴대폰은 가로 화면에서 자동 발사로 플레이. [바로 플레이](https://spaltino.github.io/seoul-to-jeju/storm/) · 난이도는 `storm/game.js` 맨 위 `CFG`(무기·왕로봇)와 `storm/port.js` 맨 위 `PORT`(제주항 적)에서 조절. 3D 모델·그림·소리는 Higgsfield로 제작, 3D 엔진은 Three.js(MIT).
 
 새 버전이 나오면 `v3/`처럼 폴더를 하나씩 추가합니다.
 폴더의 `index.html`을 브라우저로 열거나 [GitHub Pages](https://spaltino.github.io/seoul-to-jeju/)에서 바로 실행할 수 있습니다.

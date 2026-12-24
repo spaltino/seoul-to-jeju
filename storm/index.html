@@ -32,16 +32,17 @@
     <div class="hero" id="h0"><img src="../img/sudal.png" alt=""><div><b>수달</b><div class="bar"><i></i></div></div></div>
     <div class="hero" id="h1"><img src="../img/haedal.png" alt=""><div><b>해달</b><div class="bar"><i></i></div></div></div>
   </div>
-  <div id="gun"><span id="ammo">30</span><small id="mag">/ 30</small><div id="slots"></div><em id="gunName">돌격 소총</em><div id="ult"><i></i><span>합동 포격</span></div></div>
+  <div id="gun"><div id="slots"></div><em id="gunName">돌격 소총</em><small id="gunType">속사형</small><div class="bar" id="coolBar"><i id="cool"></i></div><div id="ult"><i></i><span>합동 포격</span></div></div>
 </div>
 
 <div id="touch" hidden>
   <div id="stick"><i></i></div>
-  <button id="tFire">발사</button><button id="tJump">점프</button><button id="tSwap">교대</button>
-  <button id="tReload">장전</button><button id="tGun">무기</button><button id="tAim">조준</button><button id="tUlt">포격</button><button id="tPause">멈춤</button>
+  <button id="tFire">발사</button><button id="tJump">점프</button><button id="tSwap">교대</button><button id="tUlt">포격</button><button id="tPause">멈춤</button>
 </div>
 
 <div id="fade"></div>
+
+<div id="turn" hidden><i></i><b>휴대폰을 가로로 돌려 주세요</b><p>돌리면 바로 이어집니다.<br>화면이 안 돌아가면 회전 잠금을 꺼 주세요.</p><button id="turnSkip">세로로 계속하기</button></div>
 
 <main id="menu">
   <div class="panel" id="title">
@@ -51,17 +52,19 @@
     <div id="loading"><div class="bar"><i id="loadBar"></i></div><span id="loadText">불러오는 중</span></div>
     <div id="start" hidden>
       <div class="buttons"><button class="go" data-mode="normal">출격</button><button data-mode="easy">쉬움으로 출격</button><button id="openArm">무기고</button><button id="resumeRun" hidden></button></div>
+      <p class="touchTip">왼쪽을 밀면 이동, 오른쪽을 밀면 조준합니다. 적을 겨누면 자동으로 쏘고, 오른쪽 아래 무기를 누르면 바뀝니다.</p>
       <dl class="keys">
         <div><dt>W A S D</dt><dd>이동</dd></div><div><dt>마우스</dt><dd>조준과 발사</dd></div>
         <div><dt>오른쪽 버튼</dt><dd>정밀 조준</dd></div><div><dt>1 2 3</dt><dd>무기 바꾸기</dd></div><div><dt>Q</dt><dd>수달·해달 교대</dd></div>
         <div><dt>Space, Shift</dt><dd>점프, 달리기</dd></div>
-        <div><dt>R</dt><dd>장전</dd></div><div><dt>F</dt><dd>합동 포격</dd></div>
+        <div><dt>F</dt><dd>합동 포격</dd></div>
       </dl>
     </div>
   </div>
   <div class="panel" id="paused" hidden>
     <h1>잠시 멈춤</h1>
-    <label>마우스 감도 <input id="sens" type="range" min="0.3" max="2.5" step="0.1"></label>
+    <label>조준 감도 <input id="sens" type="range" min="0.3" max="2.5" step="0.1"></label>
+    <label class="touchOnly">자동 발사 <input id="autoFire" type="checkbox"></label>
     <label>소리 크기 <input id="vol" type="range" min="0" max="1" step="0.05"></label>
     <label>화면 흔들림 <input id="shakeAmt" type="range" min="0" max="1" step="0.1"></label>
     <div class="buttons"><button class="go" id="resume">계속하기</button><button id="quit">처음으로</button></div>

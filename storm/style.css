@@ -30,7 +30,7 @@ input[type=range]{width:220px;accent-color:var(--orange)}
 
 @media(min-width:701px){#title{position:absolute;top:0;bottom:0;margin:0;width:calc(100% - 2*clamp(24px,6vw,80px));display:flex;flex-direction:column}
  #title h1{font-size:clamp(44px,7vw,84px)}#title .lead{margin:10px 0 0;font-size:17px}#start{flex:1;display:flex;flex-direction:column;justify-content:space-between;margin-top:18px}#loading{margin-top:20px;width:320px}
- #title .keys{grid-template-columns:repeat(8,auto);justify-content:space-between;gap:12px}#title .keys div{flex-direction:column;gap:2px}#title .keys dt{min-width:0}#title .keys dd{color:var(--ink)}}
+ #title .keys{grid-template-columns:repeat(7,auto);justify-content:space-between;gap:12px}#title .keys div{flex-direction:column;gap:2px}#title .keys dt{min-width:0}#title .keys dd{color:var(--ink)}}
 
 /* hud */
 #hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 4px rgba(0,0,0,.8)}
@@ -61,8 +61,9 @@ input[type=range]{width:220px;accent-color:var(--orange)}
 .hero img{width:46px;height:46px;object-fit:contain}.hero b{font-size:16px}
 .hero .bar{width:140px;height:8px;margin-top:5px}#h0 i{background:var(--blue)}#h1 i{background:var(--pink)}
 #gun{position:absolute;right:28px;bottom:max(22px,env(safe-area-inset-bottom));text-align:right}
-#ammo{font-size:58px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
-#mag{font-size:20px;color:var(--dim);margin-left:4px}#gun em{display:block;font-style:normal;font-size:15px;margin-bottom:10px}
+#gun em{display:block;font-style:normal;font-size:28px;font-weight:900;line-height:1.15;letter-spacing:-.02em}
+#gunType{font-size:15px;font-weight:700;color:var(--blue)}#gun.slow #gunType{color:var(--orange)}
+#coolBar{width:180px;margin:8px 0 10px auto}#cool{background:var(--blue)}#gun.slow #cool{background:var(--orange)}
 #ult{position:relative;width:180px;height:26px;margin-left:auto;background:rgba(0,0,0,.55);overflow:hidden}
 #ult i{position:absolute;inset:0;background:#b4501a;transform:scaleX(0);transform-origin:left}
 #ult span{position:relative;display:block;text-align:center;line-height:26px;font-size:14px;font-weight:700}
@@ -86,7 +87,7 @@ input[type=range]{width:220px;accent-color:var(--orange)}
 #armBack{padding:9px 18px;font-weight:700;background:rgba(8,12,14,.6);box-shadow:inset 0 0 0 1px rgba(246,236,230,.35)}
 #armList{grid-row:2/4;overflow:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:6px}#armList h3{font-size:15px;color:var(--c);margin-top:6px}
 #armList button{flex:0 1 92px;min-height:62px;position:relative;display:flex;align-items:flex-start;text-align:left;padding:8px 12px;background:rgba(20,28,32,.72);overflow:hidden}
-#armList button span{position:relative;z-index:1;font-size:15px;font-weight:700}#armList img{position:absolute;right:2px;bottom:-4px;width:78%;pointer-events:none}
+#armList button span{position:relative;z-index:1;font-size:15px;font-weight:700}#armList small{display:block;font-size:12px;font-weight:400;opacity:.8;margin-top:2px}#armList img{position:absolute;right:2px;bottom:-4px;width:78%;pointer-events:none}
 #armList button.on{background:#e9e2d6;color:#15191b}#armList button:hover:not(.on),#armMods button:hover:not(.on){background:rgba(50,66,74,.85)}
 #armInfo{grid-column:3;grid-row:2/4;display:flex;flex-direction:column;justify-content:flex-end}
 #armInfo h1{font-size:36px}#armDesc{font-size:16px;line-height:1.55;margin:10px 0 20px;color:#d9d6cf}
@@ -95,27 +96,40 @@ input[type=range]{width:220px;accent-color:var(--orange)}
 #armGo{margin-top:12px;padding:17px;font-size:21px;font-weight:900;background:#e2a93b;color:#1d1405}#armGo:hover{filter:brightness(1.12)}
 #armMods{grid-column:2;grid-row:3;display:flex;gap:8px;justify-content:center}
 #armMods button{flex:0 1 170px;padding:12px;background:rgba(20,28,32,.72)}#armMods b,#armMods small{display:block}#armMods small{font-size:13px;margin-top:3px;opacity:.8}#armMods button.on{background:#e9e2d6;color:#15191b}
-@media(max-width:760px){#menu.arm{background:linear-gradient(0deg,rgba(8,12,14,.94) 40%,transparent 56%)!important}
+@media(max-width:760px) and (min-height:461px){#menu.arm{background:linear-gradient(0deg,rgba(8,12,14,.94) 40%,transparent 56%)!important}
  #armory{grid-template:auto auto 1fr auto auto/1fr;padding-left:16px;padding-right:16px;gap:10px}#armory header{grid-row:1}#armList{grid-row:2;grid-column:1;flex-direction:row;overflow-x:auto}#armList h3{display:none}#armList button{flex:0 0 116px;min-height:66px}#armList button span{font-size:13px}
  #armInfo{grid-column:1;grid-row:4}#armInfo h1{font-size:28px!important}#armDesc{font-size:14px;margin:6px 0 10px}#armStats{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}#armStats div{margin-bottom:8px;font-size:13px}#armGo{margin-top:4px;padding:14px}#armMods{grid-column:1;grid-row:5}#armMods button{padding:9px 4px;font-size:13px}#armMods small{font-size:11px}}
-@media(max-height:460px){#armory{grid-template-columns:190px 1fr 230px;padding-top:10px;padding-bottom:10px;gap:6px 14px}#armDesc{display:none}#armInfo h1{font-size:24px!important}#armStats div{margin-bottom:4px;font-size:13px}#armGo{padding:10px;margin-top:4px}#armList button{min-height:48px;flex-shrink:0}}
+@media(max-height:460px){#armory h2{font-size:20px}#armBack{padding:7px 14px}#armList h3{margin-top:0}#armMods button{padding:8px 6px;font-size:14px}#armMods small{font-size:11px}#armory{grid-template-columns:180px 1fr 200px;padding-top:10px;padding-bottom:10px;gap:6px 14px}#armDesc{display:none}#armInfo h1{font-size:24px!important}#armStats div{margin-bottom:4px;font-size:13px}#armGo{padding:10px;margin-top:4px}#armList button{min-height:48px;flex-shrink:0}}
 
 /* touch */
+:root{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px)}
 #touch{position:fixed;inset:0;pointer-events:none}
-#touch button,#stick{position:absolute;pointer-events:auto;border-radius:50%;background:rgba(20,7,8,.5);box-shadow:inset 0 0 0 2px rgba(246,236,230,.45);font-weight:700;font-size:14px}
-#stick{left:28px;bottom:96px;width:128px;height:128px}
-#stick i{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:rgba(246,236,230,.6)}
-#tFire{right:32px;bottom:96px;width:92px;height:92px;background:rgba(255,110,40,.6)!important;font-size:17px!important}
-#tJump{right:138px;bottom:88px;width:64px;height:64px}#tSwap{right:124px;bottom:166px;width:60px;height:60px}
-#tReload{right:46px;bottom:200px;width:58px;height:58px}#tUlt{right:112px;bottom:238px;width:58px;height:58px}
-#tPause{right:18px;top:max(14px,env(safe-area-inset-top));width:52px;height:52px;font-size:12px!important}
-#tGun{right:206px;bottom:150px;width:58px;height:58px}#tAim{right:200px;bottom:84px;width:58px;height:58px}@media(orientation:portrait){#tAim{right:18px;bottom:272px}#tGun{right:84px;bottom:306px}}
-#tAim.on{background:rgba(111,195,232,.7)!important}.touch #slots{display:none}
-.touch #gun{bottom:14px;right:22px}.touch #ammo{font-size:34px}.touch #gun em{display:none}.touch #ult{width:120px;height:20px}.touch #ult span{line-height:20px;font-size:12px}
-.touch #team{left:14px;bottom:14px;gap:4px}.touch .hero .bar{width:64px}.touch .hero img{width:32px;height:32px}.touch .keys{display:none}
-.touch #radio{bottom:auto;top:17%}.touch #radio p{font-size:15px}
-@media(max-width:700px){.touch .hero .bar{width:40px}.touch .hero{padding:6px 8px 6px 4px}.touch #ult{width:104px}#boss{width:calc(100% - 150px);left:14px;transform:none}#bossTip{display:none}#goal{top:58px;left:14px;max-width:55vw;font-size:14px}
+#touch button,#stick{position:absolute;border-radius:50%;background:rgba(20,7,8,.5);box-shadow:inset 0 0 0 2px rgba(246,236,230,.45);font-weight:700;font-size:15px;touch-action:none}
+#touch button{pointer-events:auto}#touch button:active{background:rgba(246,236,230,.35)}
+#stick{left:calc(28px + var(--sl));bottom:calc(76px + var(--sb));width:120px;height:120px}
+#stick i{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:rgba(246,236,230,.6)}
+#tJump,#tFire{right:calc(26px + var(--sr));bottom:calc(76px + var(--sb));width:84px;height:84px}
+#tFire{display:none;background:rgba(255,110,40,.6)!important}
+#tSwap{right:calc(122px + var(--sr));bottom:calc(72px + var(--sb));width:66px;height:66px}
+#tUlt{right:calc(35px + var(--sr));bottom:calc(172px + var(--sb));width:66px;height:66px;background:linear-gradient(0deg,rgba(180,80,26,.85) var(--p,0%),rgba(20,7,8,.5) var(--p,0%))!important;color:rgba(246,236,230,.7)}
+#tUlt.ready{background:var(--orange)!important;color:#230c04;box-shadow:0 0 0 4px rgba(255,138,60,.4)}
+#tPause{right:calc(16px + var(--sr));top:max(12px,env(safe-area-inset-top));width:50px;height:50px;font-size:13px!important}
+.manual #tFire{display:block}.manual #tJump{right:calc(122px + var(--sr));bottom:calc(146px + var(--sb));width:66px;height:66px}
+.touchTip,.touchOnly{display:none}.touch .touchTip{display:block;font-size:15px;line-height:1.55;max-width:30em;text-shadow:0 1px 6px #000}.touch .touchOnly{display:flex}
+#autoFire{width:28px;height:28px;accent-color:var(--orange)}
+.touch #slots,.touch #ult,.touch .keys:not(#stats){display:none}
+.touch #gun{pointer-events:auto;touch-action:none;right:calc(16px + var(--sr));bottom:calc(10px + var(--sb));width:180px;padding:9px 14px 11px;background:var(--dark);box-shadow:inset 0 0 0 1px rgba(246,236,230,.3);display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between}
+.touch #gun em{font-size:16px}.touch #gunType{font-size:13px}.touch #coolBar{width:100%;height:4px;margin:6px 0 0}
+.touch #team{left:calc(14px + var(--sl));bottom:calc(10px + var(--sb));gap:4px}.touch .hero{padding:6px 10px 6px 6px}.touch .hero .bar{width:64px}.touch .hero img{width:32px;height:32px}.touch .hero b{font-size:14px}
+.touch #goal{left:calc(16px + var(--sl));font-size:14px;max-width:24vw}
+.touch #radio{bottom:auto;top:15%;padding:6px 14px 6px 8px;gap:10px;max-width:min(460px,52vw)}.touch #radio p{font-size:14px}.touch #radio b{font-size:13px}.touch #radio img{width:38px;height:38px}
+.touch #boss{width:46vw}.touch #boss b{font-size:16px}.touch #bossTip{display:none}
+#turn{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:rgba(20,7,8,.93)}
+#turn i{width:54px;height:92px;border:4px solid var(--ink);border-radius:10px;margin-bottom:26px;animation:turn 2.4s ease-in-out infinite}
+#turn b{font-size:24px;font-weight:900}#turn p{color:var(--dim);font-size:15px;line-height:1.5}#turn button{margin-top:14px;padding:13px 22px;font-weight:700;box-shadow:inset 0 0 0 1px rgba(246,236,230,.4)}
+@keyframes turn{0%,25%{transform:none}60%,100%{transform:rotate(-90deg)}}
+@media(prefers-reduced-motion:reduce){#turn i{animation:none;transform:rotate(-90deg)}}
+@media(max-width:700px){.touch .hero .bar{width:40px}.touch .hero{padding:6px 8px 6px 4px}.touch #gun{width:158px;padding:9px 10px 11px}#boss,.touch #boss{width:calc(100% - 150px);left:14px;transform:none}#bossTip{display:none}#goal,.touch #goal{top:58px;left:14px;max-width:55vw;font-size:14px}.touch #radio{max-width:86vw}
  #menu:not(.clear){align-items:flex-end;background:linear-gradient(0deg,rgba(20,7,8,.95) 35%,rgba(20,7,8,.1) 75%),url(assets/key.jpg) 32% top/auto 72% no-repeat,#140708}
  .panel{padding:24px;margin:auto 0 0}.clear .panel{margin:auto 0}.lead{font-size:16px;margin:12px 0 20px}input[type=range]{width:160px}}
-@media(max-height:460px){h1{font-size:44px!important}.lead{margin:8px 0 14px}.panel{padding-top:14px;padding-bottom:14px}
- #stick{bottom:62px}#tFire{bottom:62px}#tJump{bottom:56px}#tSwap{bottom:130px}#tReload{bottom:160px}#tUlt{right:190px;bottom:120px}}
+@media(max-height:460px){h1{font-size:44px!important}.lead{margin:8px 0 14px}.panel{padding-top:14px;padding-bottom:14px}#paused label{margin:8px 0}#paused h1{font-size:32px!important;margin-bottom:6px}#paused .buttons{margin-top:14px}.touch #title .lead{font-size:15px;margin:6px 0 0}#title #start{margin-top:10px}#title .buttons{margin-bottom:10px}}
