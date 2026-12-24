@@ -1,4 +1,4 @@
-// 제주항 방어전: 왕로봇을 만나기 전 첫 무대. 무대 만들기 → 적 → 진행 순서로 적혀 있습니다.
+// 제주항 방어전: 강철거신을 만나기 전 첫 무대. 무대 만들기 → 적 → 진행 순서로 적혀 있습니다.
 import * as THREE from 'three';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 import { clone as cloneSkinned } from './vendor/utils/SkeletonUtils.js';

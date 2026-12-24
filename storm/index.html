@@ -19,7 +19,7 @@ VIEW.fit = () => {
 VIEW.fit(); addEventListener('resize', VIEW.fit);
 </script>
 <!-- 고쳐서 올릴 때마다 v 숫자를 올린다(game.js 맨 위 import 3개도). 안 올리면 예전 파일이 섞여 보인다 -->
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -35,7 +35,7 @@ VIEW.fit(); addEventListener('resize', VIEW.fit);
   <div id="threat"></div>
 
   <div id="boss" hidden>
-    <div class="row"><b id="bossName">적조 거신</b><span id="bossTip">가슴의 주황색 핵을 노리세요</span></div>
+    <div class="row"><b id="bossName">강철거신</b><span id="bossTip">가슴의 주황색 핵을 노리세요</span></div>
     <div class="bar"><i id="bossLag"></i><i id="bossHp"></i></div>
   </div>
   <div id="goal" role="status" hidden><b></b><span></span></div>
@@ -63,7 +63,7 @@ VIEW.fit(); addEventListener('resize', VIEW.fit);
   <div class="panel" id="title">
     <p class="kicker">제주 대작전 외전</p>
     <h1>붉은 폭풍</h1>
-    <p class="lead">제주도가 로봇군단에게 점령당했습니다. 수달과 해달이 바다와 숲을 되찾고, 한라산 꼭대기의 레드 드래곤까지 쓰러뜨려야 합니다.</p>
+    <p class="lead">제주도가 로봇군단에게 점령당했습니다. 수달과 해달이 바다와 숲을 되찾고, 한라산 꼭대기의 용암대왕까지 쓰러뜨려야 합니다.</p>
     <div id="loading"><div class="bar"><i id="loadBar"></i></div><span id="loadText">불러오는 중</span></div>
     <div id="start" hidden>
       <div id="stages" role="group" aria-label="시작할 판"><button data-stage="port" aria-pressed="true"><b>1판</b>제주항</button><button data-stage="jungle" aria-pressed="false"><b>2판</b>곶자왈</button><button data-stage="halla" aria-pressed="false"><b>3판</b>한라산</button></div>
@@ -100,6 +100,6 @@ VIEW.fit(); addEventListener('resize', VIEW.fit);
   </div>
 </main>
 <div id="wait" hidden><span id="waitText">다음 무대를 불러오는 중</span></div>
-<script type="module" src="game.js?v=12"></script>
+<script type="module" src="game.js?v=13"></script>
 </body>
 </html>

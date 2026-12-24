@@ -1,4 +1,4 @@
-// 2판 곶자왈과 3판 한라산. 공통 도구 → 적 → 2판 무대·왕지네 → 3판 무대·레드 드래곤 순서로 적혀 있습니다.
+// 2판 곶자왈과 3판 한라산. 공통 도구 → 적 → 2판 무대·지네장로 → 3판 무대·레드 드래곤 순서로 적혀 있습니다.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from './vendor/utils/BufferGeometryUtils.js';
 
@@ -10,12 +10,12 @@ export const WILD = {
   wyvern: { hp: 180, dmg: 12 },
   // nova는 숨어야 하는 범위공격의 초당 피해, charge는 숨을 수 있는 시간(초)
   centipede: { hp: 13000, hpEasy: 8000, burst: 26, nova: 48, charge: 3 },
-  dragon: { hp: 19000, hpEasy: 11500, swoop: 28, nova: 50, charge: 3.1 },
+  dragon: { hp: 24000, hpEasy: 14500, swoop: 30, nova: 100, charge: 2.8, breath: 46, burn: 15, chase: 6, chaseRage: 7.2 },   // breath: 불길, burn: 불타는 바닥(초당), chase: 불길이 쫓는 속도
 };
 
 export function makeWild(K) {
   const { scene, models, V3, rand, clamp, damp, lerp, player, spark, puff, light, ring, explode, shake, sfx, glow, hurt, radio, notice, after, launch, isTouch, PACE, canvasTex, glowTex, ringTex, FX } = K;
-  const time = { value: 0 }, tmp = V3(), tmp2 = V3(), tmp3 = V3(), UP = V3(0, 1, 0), G = () => K.G();
+  const time = { value: 0 }, flap = { value: 1 }, tmp = V3(), tmp2 = V3(), tmp3 = V3(), UP = V3(0, 1, 0), G = () => K.G();
   const std = (color, roughness = .8, metalness = 0, extra) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
   const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -26,7 +26,7 @@ export function makeWild(K) {
   function rig(name, code, glowK = .3, rim = [1, .42, .14]) {
     const s = models[name].scene; s.traverse(m => { if (!m.isMesh) return; m.castShadow = true; m.frustumCulled = false; const x = m.material; x.side = THREE.DoubleSide; x.emissive = new THREE.Color(0xffffff); x.emissiveMap = x.map; x.emissiveIntensity = glowK; thermals.push(x); lite(x);
       // rim: 몸 가장자리를 밝혀서 어두운 배경에서도 적의 윤곽이 보이게 한다
-      x.customProgramCacheKey = () => 'wild-' + name; x.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(${rim.map(v => v.toFixed(3))})*pow(1.-min(1.,abs(dot(normal,normalize(vViewPosition)))),2.2)*.9;`); if (!code) return; q.uniforms.t = time; q.vertexShader = 'uniform float t;\n' + q.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n{vec3 p=position;float ph=modelMatrix[3].x*.6+modelMatrix[3].z*.5;${code}}`); }; });
+      x.customProgramCacheKey = () => 'wild-' + name; x.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(${rim.map(v => v.toFixed(3))})*pow(1.-min(1.,abs(dot(normal,normalize(vViewPosition)))),2.2)*.9;`); if (!code) return; q.uniforms.t = time; q.uniforms.fl = flap; q.vertexShader = 'uniform float t,fl;\n' + q.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n{vec3 p=position;float ph=modelMatrix[3].x*.6+modelMatrix[3].z*.5;${code}}`); }; });
     const b = new THREE.Box3().setFromObject(s); return { s, size: b.getSize(V3()), min: b.min.clone(), max: b.max.clone(), mid: b.getCenter(V3()) };
   }
 
@@ -154,7 +154,7 @@ export function makeWild(K) {
   const art = {};
   art.ant = rig('ant', LEGS.replaceAll('LW', '.12').replaceAll('LY', '.02')); art.bee = rig('bee', WINGS('.12', '.8', '70.'), .4);
   art.tiger = rig('tiger', 'float l=smoothstep(-.04,-.24,p.y),f=t*11.+ph+(p.x>0.?0.:2.6)+(p.z>0.?0.:.8);transformed.x+=l*sin(f)*.11;transformed.y+=l*max(0.,cos(f))*.05+sin(t*11.+ph)*.012;if(p.x<-.37)transformed=vec3(-.2,0.,0.);', .3);
-  art.wyvern = rig('wyvern', WINGS('.07', '.75', '7.'), .45); art.dragon = rig('dragon', WINGS('.1', '.42', '3.2') + 'transformed.z+=smoothstep(-.1,-.5,p.x)*sin(t*1.7+p.x*6.)*.05;', .5);
+  art.wyvern = rig('wyvern', WINGS('.07', '.75', '7.'), .45); art.dragon = rig('dragon', WINGS('.1', '.42*fl', '3.2') + 'transformed.z+=smoothstep(-.18,-.42,p.x)*sin(t*1.5+p.x*6.)*.04;', .34, [.75, .2, .05]);
   art.head = rig('head', null, .35); art.seg = rig('seg', 'float l=smoothstep(.2,.45,abs(p.z)),f=t*9.+ph*2.;transformed.y+=l*sin(f)*.06;transformed.x+=l*cos(f)*.08;', .3);
   for (const k in art) art[k].yaw = K.yaw[k] ?? -Math.PI / 2;
 
@@ -189,8 +189,8 @@ export function makeWild(K) {
     motes(J, isTouch ? 90 : 220, 0x9cff70, .09, .25, 34); mist(J, isTouch ? 8 : 16, 0x7fa8a0, .16, 26);
   }
 
-  /* 거대 왕지네 */
-  const cent = J.chief = { name: '거대 왕지네', tip: '주황색으로 빛나는 머리를 노리세요', end: 5 };
+  /* 지네장로 */
+  const cent = J.chief = { name: '지네장로', tip: '주황색으로 빛나는 머리를 노리세요', end: 5 };
   {
     const N = isTouch ? 14 : 18, GAP = 3.5, H = art.head, hs = 8 / Math.max(H.size.x, H.size.z), ss = 6.1 / art.seg.size.x, head = new THREE.Group(), hm = H.s.clone(); hm.scale.setScalar(hs); hm.rotation.y = H.yaw; hm.position.copy(H.mid).multiplyScalar(-hs).applyAxisAngle(UP, H.yaw); head.add(hm); const eye = glow(0xff7a1a, 4, 1.7); eye.position.set(0, .7, 2.5); head.add(eye); J.group.add(head);
     const segs = Array.from({ length: N }, (_, i) => { const g = new THREE.Group(), m = art.seg.s.clone(), k = ss * (i > N - 6 ? 1 - (i - N + 6) * .11 : 1); m.scale.setScalar(k); m.rotation.y = art.seg.yaw; g.add(m); J.group.add(g); return g; });
@@ -199,14 +199,14 @@ export function makeWild(K) {
     const set = (s, fn) => { st = s; t = 0; if (fn) fn(); };
     const push = () => { while (!trail.length || trail[0].distanceTo(p) > STEP) { const q = trail.length ? trail[0].clone().lerp(p, Math.min(1, STEP / trail[0].distanceTo(p))) : p.clone(); trail.unshift(q); if (trail.length > (N + 2) * GAP / STEP + 4) trail.pop(); if (trail.length === 1) break; } };
     J.boss(cent, WILD.centipede, {
-      r: 3, rage: '왕지네가 독이 올라 날뜁니다',
+      r: 3, rage: '지네장로가 독이 올라 날뜁니다',
       hit(ro, rd) { const a = K.sphereHit(ro, rd, cent.core, 3); let b = Infinity; for (const g of segs) if (g.position.y > -1.5) b = Math.min(b, K.sphereHit(ro, rd, g.position, 2.3)); return a < Infinity && a < b + 2.5 ? { t: a, crit: true } : { t: b }; },
       die() { segs.forEach((g, i) => after(.3 + i * .13, () => { if (g.position.y > -2) explode(g.position.clone(), rand(2.4, 3.6), 0xff7a28, i % 3); g.visible = false; })); after(.35 + N * .13, () => { FX.flash = .7; explode(p.clone(), 9); sfx('boom', 1.5, .6); head.visible = false; shake(1); }); },
     });
     cent.reset = () => { Object.assign(cent, { alive: false, active: false, dying: 0, rage: false, stun: 0 }); cent.foe.safe = true; st = 'off'; head.visible = mark.visible = false; segs.forEach(g => { g.visible = false; }); };
-    cent.rise = () => { cent.init(); radio('centi'); trail.length = 0; p.set(0, -14, -RING); n = seq = 0; ang = Math.PI; head.visible = true; segs.forEach(g => { g.visible = true; }); for (let i = 0; i < 14; i++) after(i * .2, () => { shake(.16); J.dirt(V3(rand(-5, 5), 0, -RING), 2, 5); }); after(2.2, () => { set('intro'); sfx('roar', 1.6, 1.15); }); after(4.2, () => { cent.alive = true; cent.foe.safe = false; K.bossBar(cent); notice('거대 왕지네 출현', 2.6); shake(.8); }); after(7, () => radio('centi2')); };
+    cent.rise = () => { cent.init(); radio('centi'); trail.length = 0; p.set(0, -14, -RING); n = seq = 0; ang = Math.PI; head.visible = true; segs.forEach(g => { g.visible = true; }); for (let i = 0; i < 14; i++) after(i * .2, () => { shake(.16); J.dirt(V3(rand(-5, 5), 0, -RING), 2, 5); }); after(2.2, () => { set('intro'); sfx('roar', 1.6, 1.15); }); after(4.2, () => { cent.alive = true; cent.foe.safe = false; K.bossBar(cent); notice('지네장로 출현', 2.6); shake(.8); }); after(7, () => radio('centi2')); };
     const spit = c => { for (let i = 0; i < c; i++) after(i * .12, () => cent.alive && !cent.dying && launch(p.clone().add(V3(0, 1.5, 0)), i, 0x4f8a1c)); sfx('screech', .7, .6, p); };
-    cent.fin = { title: '마지막 한 발!', text: '저격총으로 왕지네의 머리 코어를 맞히세요', wait: 2.6, spots: [{ r: 2.8, at: () => cent.core }], wide: 19, blast: .35 + N * .13, begin() { ang = Math.atan2(p.x, p.z); if (Math.hypot(Math.sin(ang) * RING - player.pos.x, Math.cos(ang) * RING - player.pos.z) < 24) ang = Math.atan2(-player.pos.x, -player.pos.z); set('fin'); } };
+    cent.fin = { title: '마지막 한 발!', text: '저격총으로 지네장로의 머리 코어를 맞히세요', wait: 2.6, spots: [{ r: 2.8, at: () => cent.core }], wide: 19, blast: .35 + N * .13, begin() { ang = Math.atan2(p.x, p.z); if (Math.hypot(Math.sin(ang) * RING - player.pos.x, Math.cos(ang) * RING - player.pos.z) < 24) ang = Math.atan2(-player.pos.x, -player.pos.z); set('fin'); } };
     cent.move = dt => {
       const D = WILD.centipede, q = dt * PACE * (cent.rage ? 1.2 : 1), py = p.y; t += cent.stun > 0 ? 0 : q; mark.visible = false; let look = null;
       if (cent.dying) { p.y = damp(p.y, 1, 2, dt); head.rotation.z += dt * .5; }
@@ -247,8 +247,9 @@ export function makeWild(K) {
 
   /* ═════════ 3판 한라산 ═════════ */
   const M = makeStage(32); M.dust = 0x6a5548; const CRATER = V3(0, 0, -76); let erupt = 0;
+  const hillM = (x, z) => { const d = Math.max(Math.abs(x), Math.abs(z)); let y = d < 34 ? 0 : Math.min(1, (d - 34) / 20) * (1.6 + Math.sin(x * .17) * 1.8 + Math.cos(z * .21) * 1.8); const r = Math.hypot(x - CRATER.x, z - CRATER.z); if (r < 42) y = Math.max(y, 15 * Math.exp(-(((r - 21) / 9) ** 2))) * (r < 14 ? .3 : 1); return y; };
   {
-    ground(M, K.tex.rock, 0xc9b4a6, (x, z) => { const d = Math.max(Math.abs(x), Math.abs(z)); let y = d < 34 ? 0 : Math.min(1, (d - 34) / 20) * (1.6 + Math.sin(x * .17) * 1.8 + Math.cos(z * .21) * 1.8); const r = Math.hypot(x - CRATER.x, z - CRATER.z); if (r < 42) y = Math.max(y, 15 * Math.exp(-(((r - 21) / 9) ** 2))) * (r < 14 ? .3 : 1); return y; });
+    ground(M, K.tex.rock, 0xc9b4a6, hillM);
     const rm = K.tex.rock.clone(); rm.repeat.set(1, 1); rm.needsUpdate = true; const stone = std(0xe6d6ca, .95, .02, { map: rm, bumpMap: rm, bumpScale: 5, emissive: 0x5a3324, emissiveMap: rm, emissiveIntensity: .8 });
     M.rocks = [[-9, -8, 2.5], [9, -9, 2.7], [-18, 2, 2.6], [18, 1, 2.5], [0, -19, 2.8], [-8, 13, 2.4], [10, 14, 2.6], [-22, -17, 2.7], [22, -18, 2.6], [-24, 20, 2.5], [24, 21, 2.6], [0, 3, 2.3]];
     const geos = [lump(1, 1, 1.3), lump(1, 5, 1.45), lump(1, 9, 1.35)]; geos.forEach((g, k) => M.many(g, stone, M.rocks.filter((_, i) => i % 3 === k).map(([x, z, r], i) => [x, r * .75, z, 0, i * 2.2 + k, 0, r])));
@@ -265,55 +266,98 @@ export function makeWild(K) {
     motes(M, isTouch ? 110 : 260, 0xff7a28, .1, 1.1, 36); mist(M, isTouch ? 5 : 10, 0x7a5a4c, .13, 34);
   }
 
-  /* 거대 레드 드래곤 */
-  const drag = M.chief = { name: '거대 레드 드래곤', tip: '가슴의 용암 빛을 노리세요', end: 6.4 };
+  /* 용암대왕 레드 드래곤 */
+  const drag = M.chief = { name: '용암대왕 레드 드래곤', tip: '빛나는 머리를 노리세요', end: 6.4 };
   {
-    const A = art.dragon, S = 31 / A.size.z, o = new THREE.Group(), body = A.s.clone(); body.scale.setScalar(S); body.rotation.y = A.yaw; body.position.copy(A.mid).multiplyScalar(-S).applyAxisAngle(UP, A.yaw); o.add(body); M.group.add(o);
+    const A = art.dragon, S = 36 / A.size.z, o = new THREE.Group(), body = A.s.clone(); body.scale.setScalar(S); body.rotation.y = A.yaw; body.position.copy(A.mid).multiplyScalar(-S).applyAxisAngle(UP, A.yaw); o.add(body); M.group.add(o);
     const C = K.dragon, at = (x, y, z) => V3(x * A.size.z * S, y * A.size.y * S, z * A.size.x * S), core = glow(0xff7a1a, 6, 1.6), mouth = glow(0xffa030, 3, 2); core.position.copy(at(...C.core)); mouth.position.copy(at(...C.mouth)); o.add(core, mouth); const parts = C.parts.map(p => [at(p[0], p[1], p[2]), p[3] * S]);
-    const lane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: time, k: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float t,k;varying vec2 u;void main(){float e=smoothstep(.4,.5,abs(u.x-.5)),s=step(.5,fract(u.y*12.+t*2.5));gl_FragColor=vec4(vec3(1.,.2,.04)*(e*1.6+s*.28+.12)*k,1.);}' })); lane.position.y = .09; M.group.add(lane);
-    const p = o.position, home = V3(), dir = V3(), start = V3(), lips = V3(); let st = 'off', t = 0, cd = 2, seq = 0, n = 0, lx = 0;
-    const set = s => { st = s; t = 0; n = 0; };
+    const lane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: time, k: { value: 0 }, c: { value: new THREE.Color(1, .2, .04) } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float t,k;uniform vec3 c;varying vec2 u;void main(){float e=smoothstep(.4,.5,abs(u.x-.5)),s=step(.5,fract(u.y*12.+t*2.5));gl_FragColor=vec4(c*(e*1.6+s*.28+.12)*k,1.);}' })); lane.position.y = .09; M.group.add(lane);
+    // 입에서 나오는 거대한 불길: 입 쪽이 좁고 끝이 넓은 원뿔 두 겹
+    const flameMat = hot => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: time, k: { value: 0 }, hot: { value: hot } }, vertexShader: 'varying vec2 u;varying float e,v;void main(){u=uv;vec4 q=modelViewMatrix*vec4(position,1.);e=abs(dot(normalize(normalMatrix*normal),normalize(q.xyz)));v=-q.z;gl_Position=projectionMatrix*q;}', fragmentShader: `uniform float t,k,hot;varying vec2 u;varying float e,v;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=mod(i.x,8.),b=mod(i.x+1.,8.);return mix(mix(h(vec2(a,i.y)),h(vec2(b,i.y)),f.x),mix(h(vec2(a,i.y+1.)),h(vec2(b,i.y+1.)),f.x),f.y);}void main(){float z=u.y,n=N(vec2(u.x*8.,z*5.-t*9.))*.6+N(vec2(u.x*16.,z*11.-t*15.))*.4;float a=smoothstep(.2+z*.32,.75,n+.22-hot*.05)*smoothstep(0.,.45,e)*smoothstep(1.,.72,z);vec3 c=mix(vec3(.95,.13,.015),vec3(1.5,.62,.13),clamp(n*1.1-z*.7+hot*.4,0.,1.));gl_FragColor=vec4(c*a*k*smoothstep(1.5,16.,v),1.);}` });
+    const coneGeo = new THREE.CylinderGeometry(1, .13, 1, 24, 10, true).translate(0, .5, 0).rotateX(Math.PI / 2), flame = new THREE.Group(), cones = [1, .55].map((s, i) => { const m = new THREE.Mesh(coneGeo, flameMat(i)); m.scale.set(s, s, 1); m.frustumCulled = false; flame.add(m); return m; }); flame.visible = false; M.group.add(flame);
+    const burnGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), burns = Array.from({ length: isTouch ? 14 : 24 }, () => { const m = new THREE.Mesh(burnGeo, new THREE.MeshBasicMaterial({ map: glowTex, color: new THREE.Color(2.4, .55, .1), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.visible = false; m.position.y = .1; M.group.add(m); return { m, life: 0, r: 2.3 }; });
+    const p = o.position, home = V3(), dir = V3(), start = V3(), lips = V3(), aim = V3(), near = V3(), far = V3(), feet = V3(), gaze = V3(); let st = 'off', t = 0, cd = 2, seq = 0, n = 0, lx = 0, side = 1, runs = 0, last = -9, turn = 0;
+    const set = s => { st = s; t = 0; n = 0; last = -9; };
+    const burn = (x, z, life = 3.2) => { if (Math.abs(x) > M.R || Math.abs(z) > M.R) return; const b = burns.reduce((a, c) => c.life < a.life ? c : a); b.life = life; b.m.position.set(x, .1, z); b.m.visible = true; };
+    const cool = () => { for (const b of burns) { b.life = 0; b.m.visible = false; } flame.visible = false; };
+    const burning = dt => { let on = false; for (const b of burns) { if (b.life <= 0) continue; b.life -= dt; if (b.life <= 0) { b.m.visible = false; continue; } const k = Math.min(1, b.life * 1.5), x = b.m.position.x, z = b.m.position.z; b.m.scale.setScalar(b.r * 3 * (.9 + .1 * Math.sin(time.value * 13 + x))); b.m.material.opacity = k; if (rand() < dt * (isTouch ? 2.5 : 5)) puff(near.set(x + rand(-1.5, 1.5), .5, z + rand(-1.5, 1.5)).clone(), 1.6, .6, 0xff6a20, 1, V3(0, 3.4, 0), 1.7, .8); if (Math.hypot(player.pos.x - x, player.pos.z - z) < b.r && player.pos.y < .9) on = near.set(x, .4, z).clone(); } if (on) hurt(WILD.dragon.burn * dt, on); };
+    // to를 향해 불을 뿜는다. 바위에 막히고, 끝에 가까울수록 굵다. hits가 false면 피해는 부르는 쪽에서 준다
+    const blaze = (to, wide, dt, hits = true) => {
+      dir.subVectors(to, lips); const reach = dir.length(); dir.normalize(); const h = K.trace(lips, dir, reach, true); far.copy(lips).addScaledVector(dir, Math.min(reach, h.t)); const len = Math.max(1, far.distanceTo(lips)); flame.visible = true; flame.position.copy(lips); flame.lookAt(tmp.copy(lips).add(dir)); const f = 1 + Math.sin(time.value * 37) * .06; flame.scale.set(wide * f, wide * f, len * 1.14); cones.forEach(c => c.material.uniforms.k.value = 1);
+      shake(dt * 2.2); const fx = isTouch ? 16 : 34; if (rand() < dt * fx) { puff(far.clone().add(V3(rand(-1, 1), rand(0, .6), rand(-1, 1)).multiplyScalar(wide * .6)), wide * rand(.7, 1.1), rand(.3, .55), rand() < .5 ? 0xff5a18 : 0xffa040, 1, V3(rand(-3, 3), rand(2, 6), rand(-3, 3)), 1.8, .9); spark(far, 5, 0xff9a40, 10, .13, .6); } if (rand() < dt * 5) { light(far, 420, .22, 0xff6a20); puff(far.clone(), wide, 1.3, 0x2a1b17, 0, V3(0, 4, 0), 2.2, .5); }
+      if (hits) { feet.set(player.pos.x, player.pos.y + .9, player.pos.z); const k = clamp(feet.clone().sub(lips).dot(dir), 0, len + 1); if (near.copy(lips).addScaledVector(dir, k).distanceTo(feet) < wide * (.2 + .7 * k / len) + .3 && M.exposed(lips)) hurt(WILD.dragon.breath * dt, lips); }
+    };
+    // 네 발로 땅에 서기. 가까이 오면 내려앉고, 떠나면 다시 날갯짓한다
+    const FOOT = (A.mid.y - A.min.y) * S, standY = () => hillM(p.x, p.z) + FOOT - .25; let down = false, rest = 0;
+    const stand = (x, z, dt) => { const d = Math.hypot(p.x - x, p.z - z), k = 1 - Math.exp(-2.4 * dt); p.x = lerp(p.x, x, k); p.z = lerp(p.z, z, k); const y = standY(); p.y = damp(p.y, d > 7 ? y + Math.min(9, (d - 7) * .7) : y, d > 7 ? 2.4 : 4, dt); if (!down && d < 7 && p.y - y < .5) { down = true; rest = 0; shake(.55); sfx('step', 1.5, .55, p); for (let i = 0; i < 4; i++) M.dirt(tmp.set(p.x + (i % 2 ? 3.4 : -3.4), 0, p.z + (i < 2 ? 4.5 : -3.5)), 3, 4); } if (down) rest += dt; };
+    const track = (x, z, yaw, w, len) => { lane.visible = true; lane.material.uniforms.c.value.setRGB(1.1, .55, .05); lane.position.x = x; lane.position.z = z; lane.rotation.y = yaw; lane.scale.set(w, 1, len); };
     M.boss(drag, WILD.dragon, {
       r: 6, rage: '한라산이 폭발합니다! 떨어지는 용암탄을 피하세요',
-      hit(ro, rd) { const a = K.sphereHit(ro, rd, drag.core, 3.2); let b = Infinity; for (const [q, r] of parts) b = Math.min(b, K.sphereHit(ro, rd, tmp2.copy(q).applyQuaternion(o.quaternion).add(p), r)); return a < Infinity && a < b + 4 ? { t: a, crit: true } : { t: b }; },
+      hit(ro, rd) { const a = K.sphereHit(ro, rd, drag.core, 2.8); let b = Infinity; for (const [q, r] of parts) b = Math.min(b, K.sphereHit(ro, rd, tmp2.copy(q).applyQuaternion(o.quaternion).add(p), r)); return a < Infinity && a < b + 4 ? { t: a, crit: true } : { t: b }; },
       die() { for (let i = 0; i < 24; i++) after(.2 + i * .18, () => explode(p.clone().add(V3(rand(-9, 9), rand(-5, 6), rand(-5, 5))), rand(3.5, 7), 0xff6a20, i % 2)); after(4.9, () => { erupt = 1; FX.flash = 1; explode(p.clone(), 14); sfx('boom', 1.7, .5); shake(1); o.visible = false; }); },
     });
-    drag.reset = () => { Object.assign(drag, { alive: false, active: false, dying: 0, rage: false, stun: 0 }); drag.foe.safe = true; st = 'off'; o.visible = lane.visible = false; erupt = 0; };
+    drag.reset = () => { Object.assign(drag, { alive: false, active: false, dying: 0, rage: false, stun: 0 }); drag.foe.safe = true; st = 'off'; o.visible = lane.visible = down = false; erupt = 0; cool(); };
     drag.rise = () => {
       drag.init(); radio('dragon'); seq = 0; cd = 2; for (let i = 0; i < 24; i++) after(i * .17, () => { shake(.2); erupt = Math.min(1, erupt + .09); if (i % 5 === 0) sfx('boom', .8, .5); }); after(2.6, () => { FX.flash = .5; erupt = 1; sfx('boom', 1.7, .45); });
-      after(3, () => { o.visible = true; set('rise'); p.set(CRATER.x, 0, CRATER.z); sfx('roar', 1.8, .7); }); after(5.6, () => { drag.alive = true; drag.foe.safe = false; K.bossBar(drag); notice('거대 레드 드래곤 강림', 2.8); sfx('roar', 1.8, .85); shake(.9); set('hover'); }); after(8.4, () => radio('dragon2'));
+      after(3, () => { o.visible = true; set('rise'); p.set(CRATER.x, 0, CRATER.z); sfx('roar', 1.8, .7); }); after(5.6, () => { drag.alive = true; drag.foe.safe = false; K.bossBar(drag); notice('용암대왕 레드 드래곤 강림', 2.8); sfx('roar', 1.8, .85); shake(.9); set('hover'); }); after(8.4, () => radio('dragon2'));
     };
-    const wing = s => { const v = V3(), e = body.matrixWorld.elements, k = Math.max(0, .27 * A.size.z - .1) * .42 * S; return () => { const f = Math.sin(time.value * 3.2 + e[12] * .6 + e[14] * .5); return v.copy(at(.27 * s, .15, 0)).add(tmp.set(-s * k * Math.abs(f) * .3, k * f, 0)).applyMatrix4(o.matrixWorld); }; };
-    drag.fin = { title: '마지막 두 발!', text: '저격총으로 드래곤의 양 날개 코어를 한 발씩 맞히세요', wait: 2, spots: [{ r: 2.8, at: wing(-1) }, { r: 2.8, at: wing(1) }], wide: 30, blast: 4.9, begin() { set('fin'); } };
-    const fire = c => { for (let i = 0; i < c; i++) after(i * .16, () => drag.alive && !drag.dying && launch(lips.clone(), i, 0xff5a18)); };
+    const wing = s => { const v = V3(), e = body.matrixWorld.elements, k = Math.max(0, .27 * A.size.z - .1) * .42 * S; return () => { const f = flap.value * Math.sin(time.value * 3.2 + e[12] * .6 + e[14] * .5); return v.copy(at(.27 * s, .22, .17)).add(tmp.set(-s * k * Math.abs(f) * .3, k * f, 0)).applyMatrix4(o.matrixWorld); }; };
+    drag.fin = { title: '마지막 두 발!', text: '저격총으로 드래곤의 양 날개 코어를 한 발씩 맞히세요', wait: 2, spots: [{ r: 2.8, at: wing(-1) }, { r: 2.8, at: wing(1) }], wide: 30, blast: 4.9, begin() { set('fin'); cool(); } };
+    // 부채꼴로 퍼지는 불덩이. 바위 뒤로 피하거나 틈으로 빠져나간다
+    const volley = c => { sfx('launcher', 1, .6, p); light(lips, 500, .2, 0xff6a20); const y = Math.atan2(player.pos.x - lips.x, player.pos.z - lips.z), d = Math.hypot(player.pos.x - lips.x, player.pos.z - lips.z), dy = player.pos.y + 1 - lips.y; for (let i = 0; i < c; i++) { const a = y + (i - (c - 1) / 2) * .2; M.orb(lips.clone(), V3(Math.sin(a) * d, dy, Math.cos(a) * d).setLength(drag.rage ? 21 : 18), 0xff6a20, 13, .12); } };
     drag.move = dt => {
-      const D = WILD.dragon, T0 = time.value, q = dt * PACE; if (drag.stun <= 0) t += q; lane.visible = false; let look = player.pos, pitch = 0, roll = Math.sin(T0 * .8) * .05;
+      const D = WILD.dragon, T0 = time.value, q = dt * PACE; if (drag.stun <= 0) t += q; lane.visible = false; let look = player.pos, pitch = 0, roll = Math.sin(T0 * .8) * .05, quick = false, ground = false; flame.visible = false; burning(dt);
       if (drag.dying) { p.y -= dt * (drag.dying > 2.5 ? 2.4 : .4); roll = Math.sin(drag.dying * 6) * .2; pitch = .3; }
       else if (st === 'rise') { const k = Math.min(1, t / 2.4); p.set(0, lerp(2, 24, 1 - (1 - k) ** 2), lerp(CRATER.z, -48, k * k)); pitch = -.5 * (1 - k); }
-      else if (st === 'fin') { p.lerp(home.set(0, 13, -38), 1 - Math.exp(-2.2 * dt)); pitch = .12; roll = 0; if (rand() < dt * 9) { const v = tmp3.set(rand(-9, 9), rand(-3, 5), rand(-3, 3)).add(p); spark(v, 8, 0xffb050, 8, .14, .6); puff(v, 2.6, 1.4, 0x2a1b17, 0, V3(0, 4, 0), 2.2, .5); } look = player.pos; }
+      else if (st === 'fin') { ground = true; stand(0, -39, dt); pitch = .04; roll = 0; if (rand() < dt * 9) { const v = tmp3.set(rand(-9, 9), rand(-3, 5), rand(-3, 3)).add(p); spark(v, 8, 0xffb050, 8, .14, .6); puff(v, 2.6, 1.4, 0x2a1b17, 0, V3(0, 4, 0), 2.2, .5); } look = player.pos; }
       else if (st === 'hover') {
-        home.set(Math.sin(T0 * .33) * 19 + player.pos.x * .3, 13 + Math.sin(T0 * .9) * 1.6, -40 + Math.cos(T0 * .41) * 4); p.lerp(home, 1 - Math.exp(-1.5 * dt)); cd -= q;
-        if (cd < 0 && !G().over) { const c = ['fire', 'swoop', 'breath', 'call', 'swoop'][seq++ % 5]; if (c === 'fire') { set('fire'); radio('lava'); } else if (c === 'breath') { set('breath'); radio('nova3'); notice('범위공격! 초록 원, 바위 뒤로 숨으세요', D.charge); sfx('laser', 1.2, .6); } else if (c === 'swoop') { set('aim'); radio('swoop'); sfx('roar', .9, 1.2, p); } else { cd = 2.4; const m = M.foes.filter(e => e.counted).length; if (m < 4) { for (let i = 0; i < M.few(2); i++) after(i * .5, () => drag.alive && !drag.dying && M.wyvern()); after(1, () => drag.alive && !drag.dying && M.tiger()); } fire(drag.rage ? 6 : 4); } }
+ground = true; stand(clamp(player.pos.x * .4, -9, 9), -40, dt); roll = 0; pitch = Math.sin(T0 * 1.1) * .025; cd -= q;
+        if (cd < 0 && down && rest > .7 && !G().over) {
+          const c = (drag.rage ? ['orbit', 'swoop', 'breath', 'strafe', 'call'] : ['strafe', 'swoop', 'breath', 'orbit', 'call'])[seq++ % 5];
+          if (c === 'strafe') { side = p.x > player.pos.x ? 1 : -1; runs = drag.rage ? 2 : 1; set('strafe'); radio('strafe'); sfx('roar', 1, 1.1, p); }
+          else if (c === 'orbit') { turn = rand() < .5 ? 1 : -1; start.x = Math.atan2(p.x, p.z); set('orbit'); radio('orbit'); notice('화염 추적! 초록 원을 따라 계속 움직이세요', 2.4); sfx('laser', 1.1, .7); }
+          else if (c === 'breath') { side = [Math.PI, Math.PI / 2, -Math.PI / 2][seq === 3 ? 0 : rand(3) | 0]; set('breath'); }
+          else if (c === 'swoop') { runs = drag.rage ? 2 : 1; set('aim'); radio('swoop'); sfx('roar', .9, 1.2, p); }
+          else { set('volley'); const m = M.foes.filter(e => e.counted).length; if (m < 4) { for (let i = 0; i < M.few(2); i++) after(i * .5, () => drag.alive && !drag.dying && !K.isFin(drag) && M.wyvern()); after(1, () => drag.alive && !drag.dying && !K.isFin(drag) && M.tiger()); } }
+        }
       }
-      else if (st === 'fire') { p.lerp(home.set(p.x, 14, -38), 1 - Math.exp(-1.5 * dt)); pitch = -.18; const max = drag.rage ? 12 : 8; if (t > .6 + n * .17 && n < max) { launch(lips.clone(), n, 0xff5a18); n++; } if (n >= max && t > 3.2) { set('hover'); cd = drag.rage ? 1.3 : 2.2; } }
+      else if (st === 'volley') { ground = true; stand(p.x, -40, dt); roll = 0; const max = drag.rage ? 4 : 3; pitch = -.05 + Math.sin(t * 7) * .04; if (t > .8 + n * .85 && n < max) { n++; volley(drag.rage ? 5 : 3); } if (n >= max && t > .8 + max * .85 + .5) { set('hover'); cd = drag.rage ? 1.1 : 1.9; } }
+      else if (st === 'strafe') { // 옆에서 가로지르며 바닥에 불길을 긋는다. 지나간 자리는 한동안 불탄다
+        const ready = 1.7, pass = 2.3;
+        if (t < ready) { if (t < 1.05) lx = clamp(player.pos.z + player.vel.z * .35, -M.R + 2, M.R - 2); p.lerp(home.set(side * 47, 15, lx), 1 - Math.exp(-3.2 * dt)); track(0, lx, Math.PI / 2, 6.4, 70); lane.material.uniforms.k.value = Math.min(1, t * 1.6) * (.6 + .4 * Math.sin(T0 * 18)); roll = side * .25; look = gaze.set(0, 15, lx); quick = t > .5; if (rand() < dt * 30) spark(lips, 2, 0xff8a30, 4, .2, .4); start.copy(p); }
+        else { if (!n) { n = 1; sfx('roar', 1.4, .9, p); sfx('laser', 1.3, .5); } const k = (t - ready) / pass; p.set(lerp(start.x, -side * 47, k), 14 + Math.sin(T0 * 6) * .3, lerp(start.z, lx, Math.min(1, k * 4))); quick = true; pitch = .22; look = gaze.set(p.x - side * 20, p.y, lx); if (k < .4) { track(0, lx, Math.PI / 2, 6.4, 70); lane.material.uniforms.k.value = .6; }
+          const x = lips.x - side * 9; if (Math.abs(x) < M.R + 3) { blaze(aim.set(x, 0, lx), 3.6, dt); if (Math.abs(x - last) > 3.4) { last = x; burn(x, lx, drag.rage ? 4.4 : 3.2); } }
+          if (k >= 1) { if (--runs > 0) { side = -side; set('strafe'); } else { set('hover'); cd = drag.rage ? 1.2 : 2; } } }
+      }
+      else if (st === 'orbit') { // 하늘을 돌며 플레이어를 쫓는 불길을 뿜는다. 도는 동안 안전한 쪽이 계속 바뀐다
+        const ready = 1.5, dur = drag.rage ? 6.2 : 5, a = start.x + turn * Math.max(0, t - ready * .6) * .55; home.set(Math.sin(a) * 37, 13 + Math.sin(T0 * 1.4), Math.cos(a) * 37); p.lerp(home, 1 - Math.exp(-3 * dt)); roll = -turn * .3; pitch = .12; quick = true; const on = t > ready && t < ready + dur; M.showCover(lips, t < ready + dur ? Math.min(1, t * 2) : 0);
+        if (t < ready) { aim.set(player.pos.x * .4 + p.x * .6, 0, player.pos.z * .4 + p.z * .6); if (rand() < dt * 40) { const s = V3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).setLength(rand(4, 7)).add(lips); spark(s, 1, 0xff8a30, .5, .28, .45, lips.clone().sub(s).normalize().multiplyScalar(15)); } }
+        else if (on) { if (!n) { n = 1; sfx('roar', 1.5, .85, p); sfx('boom', 1.1, .6); } const v = tmp3.set(player.pos.x - aim.x, 0, player.pos.z - aim.z), far0 = v.length(), sp = (far0 > 12 ? 16 : drag.rage ? D.chaseRage : D.chase) * q; aim.addScaledVector(v.normalize(), Math.min(sp, far0)); blaze(aim, 3.4, dt); if (t - last > .55) { last = t; if (far.y < .6) burn(far.x, far.z, 2.4); } }
+        else if (t > ready + dur + .3) { M.showCover(lips, 0); set('hover'); cd = drag.rage ? 1.3 : 2.2; }
+      }
       else if (st === 'aim') { // 바닥에 붉은 길을 보여 준 뒤 그 길을 따라 급강하
-        if (t < .9) lx = player.pos.x + player.vel.x * .3; dir.set((lx - p.x), 0, player.pos.z - p.z); if (t < .9) start.copy(dir.normalize()); lane.visible = true; lane.material.uniforms.k.value = Math.min(1, t * 1.6) * (.6 + .4 * Math.sin(T0 * 18)); lane.scale.set(8.4, 1, 74); lane.position.x = player.pos.x * 0 + p.x + start.x * 37; lane.position.z = p.z + start.z * 37; lane.rotation.y = Math.atan2(start.x, start.z); p.y = damp(p.y, 17, 2, dt); pitch = -.2; if (t > 1.6) { home.copy(p); set('swoop'); n = 0; sfx('whoosh', 1.4, .6); sfx('roar', 1.2, 1.1, p); } look = tmp3.copy(p).addScaledVector(start, 20); }
+        if (t < .9) lx = player.pos.x + player.vel.x * .3; dir.set((lx - p.x), 0, player.pos.z - p.z); if (t < .9) start.copy(dir.normalize()); lane.visible = true; lane.material.uniforms.c.value.setRGB(1, .2, .04); lane.material.uniforms.k.value = Math.min(1, t * 1.6) * (.6 + .4 * Math.sin(T0 * 18)); lane.scale.set(8.4, 1, 74); lane.position.x = player.pos.x * 0 + p.x + start.x * 37; lane.position.z = p.z + start.z * 37; lane.rotation.y = Math.atan2(start.x, start.z); p.y = damp(p.y, 17, 2, dt); pitch = -.2; if (t > 1.6) { home.copy(p); set('swoop'); n = 0; sfx('whoosh', 1.4, .6); sfx('roar', 1.2, 1.1, p); } look = tmp3.copy(p).addScaledVector(start, 20); }
       else if (st === 'swoop') {
-        const k = t / 1.9, d = 78 * k; p.set(home.x + start.x * d, k < .3 ? lerp(17, 5.4, k / .3) : k > .75 ? lerp(5.4, 20, (k - .75) / .25) : 5.4, home.z + start.z * d); look = tmp3.copy(p).addScaledVector(start, 20); pitch = k > .85 ? .5 : 1.35; lane.visible = k < .6; lane.scale.set(8.4, 1, 74);
-        if (k > .2 && k < .85) { shake(dt * 2.4); if (rand() < dt * 50) { const f = V3(p.x + rand(-3, 3), .4, p.z + rand(-3, 3)); puff(f, 3, .7, 0xff6a20, 1, V3(0, 3, 0), 1.7, .9); puff(f, 2.4, 1.2, 0x2a1b17, 0, V3(0, 3, 0), 2, .5); } }
+        const k = t / 1.9, d = 78 * k; p.set(home.x + start.x * d, k < .3 ? lerp(17, FOOT + .3, k / .3) : k > .75 ? lerp(FOOT + .3, 21, (k - .75) / .25) : FOOT + .3, home.z + start.z * d); look = tmp3.copy(p).addScaledVector(start, 20); pitch = k > .75 ? -.35 : k < .3 ? .4 : .05; lane.visible = k < .6; lane.scale.set(8.4, 1, 74);
+        if (k > .2 && k < .85) { if (Math.abs(d - last) > 5) { last = d; burn(p.x, p.z, 2.6); } shake(dt * 2.4); if (rand() < dt * 50) { const f = V3(p.x + rand(-3, 3), .4, p.z + rand(-3, 3)); puff(f, 3, .7, 0xff6a20, 1, V3(0, 3, 0), 1.7, .9); puff(f, 2.4, 1.2, 0x2a1b17, 0, V3(0, 3, 0), 2, .5); } }
         const ax = player.pos.x - home.x, az = player.pos.z - home.z, al = ax * start.x + az * start.z; if (!n && Math.abs(al - d) < 5 && Math.abs(ax * start.z - az * start.x) < 4.3 && k > .15) { n = 1; hurt(D.swoop, p); player.vel.x += start.x * 12; player.vel.z += start.z * 12; player.vel.y = 6; player.ground = false; }
         if (k >= 1) { set('return'); start.copy(p); }
       }
-      else if (st === 'return') { const k = Math.min(1, t / 2.6), a = Math.PI * k, s = start.x > 0 ? 1 : -1; home.set(s * 46 * Math.sin(a) + start.x * (1 - k), 21 + 5 * Math.sin(a), lerp(start.z, -42, (1 - Math.cos(a)) / 2)); look = tmp3.copy(home).sub(p).lengthSq() > .001 ? tmp3.add(p).addScaledVector(tmp2.copy(home).sub(p).normalize(), 20) : player.pos; p.copy(home); roll = s * .4 * Math.sin(a); if (k >= 1) { set('hover'); cd = drag.rage ? 1.1 : 1.9; } }
-      else if (st === 'breath') {
-        const d = drag.rage ? 2.1 : 1.7; p.lerp(home.set(0, 10.5, -36), 1 - Math.exp(-2.4 * dt)); pitch = t < D.charge ? -.3 : .16;
-        if (t < D.charge) { M.showCover(drag.core, Math.min(1, t * 3)); if (rand() < dt * 45) { const s = V3(rand(-1, 1), rand(-1, 1), rand(-.2, 1)).setLength(rand(5, 9)).add(lips); spark(s, 1, 0xff8a30, .5, .3, .5, lips.clone().sub(s).normalize().multiplyScalar(16)); } }
-        else if (t < D.charge + d) { if (!n) { n = 1; FX.flash = .3; shake(1); sfx('boom', 1.5, .6); sfx('roar', 1.5, .8); radio('novaHit'); } M.showCover(drag.core, 1); for (let i = 0; i < (isTouch ? 1 : 2); i++) { const a = rand(-.75, .75), v = V3(Math.sin(a), rand(-.36, -.2), Math.cos(a)).multiplyScalar(rand(34, 46)); puff(lips.clone(), 5, rand(.7, 1), i ? 0xff5a18 : 0xffa040, 1, v, 3, 1); } blastTick(M, drag, dt, 0xff6a20, D.nova); }
-        else { M.showCover(drag.core, 0); if (t > D.charge + d + .8) { set('hover'); cd = drag.rage ? 1.4 : 2.3; } }
+      else if (st === 'return') { const k = Math.min(1, t / 2.6), a = Math.PI * k, s = start.x > 0 ? 1 : -1; home.set(s * 46 * Math.sin(a) + start.x * (1 - k), 21 + 5 * Math.sin(a), lerp(start.z, -42, (1 - Math.cos(a)) / 2)); look = tmp3.copy(home).sub(p).lengthSq() > .001 ? tmp3.add(p).addScaledVector(tmp2.copy(home).sub(p).normalize(), 20) : player.pos; p.copy(home); roll = s * .4 * Math.sin(a); if (k >= 1) { if (--runs > 0) { set('aim'); sfx('roar', .9, 1.2, p); } else { set('hover'); cd = drag.rage ? 1.1 : 1.9; } } }
+      else if (st === 'breath') { // 거대한 불길이 전장 전체를 훑는다. 바위 뒤 초록 원만 안전하다
+        const d = drag.rage ? 4 : 2.6; home.set(Math.sin(side) * 41, p.y, Math.cos(side) * 41); ground = true; stand(home.x, home.z, dt); roll = 0; pitch = t < D.charge ? -.12 : .05; quick = t < .6; look = gaze.set(0, 9, 0); if (t < .5 && p.distanceTo(home) > 6) t = Math.min(t, .3);
+        if (t > .3 && !n) { n = 1; radio('nova3'); notice('거대 브레스! 바위 뒤 초록 원으로 숨으세요', D.charge); sfx('laser', 1.2, .6); }
+        if (t < D.charge) { M.showCover(lips, clamp(t * 3 - .9, 0, 1)); if (rand() < dt * 45) { const s = V3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).setLength(rand(5, 9)).add(lips); spark(s, 1, 0xff8a30, .5, .3, .5, lips.clone().sub(s).normalize().multiplyScalar(16)); } }
+        else if (t < D.charge + d) {
+          if (n < 2) { n = 2; FX.flash = .3; shake(1); sfx('boom', 1.5, .6); sfx('roar', 1.7, .75); radio('novaHit'); after(6, () => drag.told = false); } M.showCover(lips, 1);
+          const a = side + Math.PI - 1.2 * Math.cos((t - D.charge) / (drag.rage ? 2 : 2.6) * Math.PI); look = gaze.set(p.x + Math.sin(a) * 20, 9, p.z + Math.cos(a) * 20); quick = true; aim.set(lips.x + Math.sin(a) * 46, 0, lips.z + Math.cos(a) * 46); blaze(aim, 11, dt, false); for (let i = 0; i < (isTouch ? 1 : 2); i++) { const b = a + rand(-.3, .3), v = V3(Math.sin(b), rand(-.34, -.18), Math.cos(b)).multiplyScalar(rand(34, 46)); puff(lips.clone(), 5, rand(.7, 1), i ? 0xff5a18 : 0xffa040, 1, v, 3, 1); }
+          if (Math.abs(angle(Math.atan2(player.pos.x - lips.x, player.pos.z - lips.z) - a)) < .4) { if (M.exposed(lips)) hurt(D.nova * dt, lips); else if (!drag.told) { drag.told = true; notice('잘 숨었어요!', 1); } }
+        }
+        else { M.showCover(lips, 0); if (t > D.charge + d + .9) { set('hover'); cd = drag.rage ? 1.4 : 2.3; } }
       }
       if (drag.rage && !drag.dying && st !== 'fin' && rand() < dt * .9) { erupt = Math.max(erupt, .6); launch(V3(CRATER.x + rand(-5, 5), 18, CRATER.z), 1 + (rand(9) | 0), 0xff5a18); }
-      const a = angle(Math.atan2(look.x - p.x, look.z - p.z) - o.rotation.y); o.rotation.order = 'YXZ'; o.rotation.y += a * (1 - Math.exp(-(st === 'swoop' ? 12 : 3) * dt)); o.rotation.x = damp(o.rotation.x, pitch + (st === 'hover' ? .2 : 0), st === 'swoop' ? 7 : 3, dt); o.rotation.z = damp(o.rotation.z, roll, 3, dt); o.updateMatrixWorld(true);
-      drag.core.copy(core.position).applyMatrix4(o.matrixWorld); lips.copy(mouth.position).applyMatrix4(o.matrixWorld); core.scale.setScalar(st === 'fin' ? 0 : 5.4 + Math.sin(T0 * 4) * .5 + drag.hot * 2.5); mouth.scale.setScalar(st === 'breath' ? 3 + Math.min(D.charge, t) * 3 : 2);
+      const a = angle(Math.atan2(look.x - p.x, look.z - p.z) - o.rotation.y); o.rotation.order = 'YXZ'; o.rotation.y += a * (1 - Math.exp(-(st === 'swoop' ? 12 : quick ? 7 : 3) * dt)); o.rotation.x = damp(o.rotation.x, pitch, st === 'swoop' ? 7 : 3, dt); o.rotation.z = damp(o.rotation.z, roll, 3, dt); o.updateMatrixWorld(true);
+      if (!ground) { if (down) { down = false; sfx('whoosh', 1.3, .55); for (let i = 0; i < 3; i++) M.dirt(p, 3, 6); } } flap.value = damp(flap.value, ground && down ? .16 : 1, 3, dt); drag.core.copy(core.position).applyMatrix4(o.matrixWorld); lips.copy(mouth.position).applyMatrix4(o.matrixWorld); core.scale.setScalar(st === 'fin' ? 0 : 5.4 + Math.sin(T0 * 4) * .5 + drag.hot * 2.5); mouth.scale.setScalar(st === 'breath' ? 3 + Math.min(D.charge, t) * 3 : 2);
     };
   }
   M.WAVES = [

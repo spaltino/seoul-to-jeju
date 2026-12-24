@@ -6,9 +6,9 @@ import { RenderPass } from './vendor/postprocessing/RenderPass.js';
 import { ShaderPass } from './vendor/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from './vendor/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/postprocessing/OutputPass.js';
-import { buildGuns } from './guns.js?v=12';
-import { makePort } from './port.js?v=12';
-import { makeWild } from './wild.js?v=12';
+import { buildGuns } from './guns.js?v=13';
+import { makePort } from './port.js?v=13';
+import { makeWild } from './wild.js?v=13';
 
 /* ───────── 밸런스: 숫자만 바꾸면 난이도가 달라집니다 ───────── */
 const CFG = {
@@ -20,7 +20,7 @@ const CFG = {
   weapons: [
     { id: 'rifle', name: '돌격 소총', type: 'fast', kind: 'bullet', rate: 0.095, dmg: 13, spread: 0.011, kick: 0.013, zoom: 48, adsY: -.118, range: 80, desc: '총알을 쉬지 않고 쏟아내는 만능 소총. 드론과 로봇 보병에게 효과적입니다.' },
     { id: 'shotgun', name: '파도 산탄총', type: 'slow', kind: 'pellets', pellets: 10, rate: 0.85, dmg: 15, spread: 0.05, kick: 0.055, zoom: 56, adsY: -.125, range: 18, wave: { r: 13, half: .92, dmg: 70, speed: 25 }, desc: '파도를 일으켜 앞쪽 가까운 적을 한꺼번에 쓸어버립니다.' },
-    { id: 'sniper', name: '한라 저격총', type: 'slow', kind: 'pierce', rate: 1.3, dmg: 200, spread: 0.02, kick: 0.06, zoom: 15, adsY: -.2, scope: true, range: 100, desc: '줄지어 선 적을 꿰뚫는 한 발. 왕로봇, 왕지네, 레드 드래곤의 숨통은 이 총으로만 끊을 수 있습니다.' },
+    { id: 'sniper', name: '한라 저격총', type: 'slow', kind: 'pierce', rate: 1.3, dmg: 200, spread: 0.02, kick: 0.06, zoom: 15, adsY: -.2, scope: true, range: 100, desc: '줄지어 선 적을 꿰뚫는 한 발. 강철거신, 지네장로, 용암대왕의 숨통은 이 총으로만 끊을 수 있습니다.' },
     { id: 'harpoon', name: '전기 작살', type: 'fast', kind: 'zap', rate: 0.19, dmg: 20, chain: 2, stun: .12, spread: 0.006, kick: 0.018, zoom: 46, adsY: -.14, range: 60, desc: '전기를 빠르게 쏘아 옆의 적까지 감전시킵니다.' },
     { id: 'cannon', name: '조개 대포', type: 'slow', kind: 'shell', rate: 0.9, dmg: 95, spread: 0.002, kick: 0.05, splash: 5, speed: 75, zoom: 50, adsY: -.16, range: 70, desc: '넓게 터지는 포탄. 뭉쳐 있는 적에게 효과적입니다.' },
     { id: 'citrus', name: '감귤 유탄포', type: 'slow', kind: 'citrus', rate: 1.15, dmg: 85, spread: 0.004, kick: 0.05, splash: 4.5, speed: 36, zoom: 56, adsY: -.17, range: 45, desc: '포물선으로 날아가 터진 뒤 감귤 조각이 또 터집니다.' },
@@ -379,7 +379,7 @@ const LINES = {
   kraken: [1, '항구 물이 부글부글 끓어… 거대한 녀석이 올라온다!'],
   slamT: [0, '촉수가 솟는다! 바닥의 붉은 띠에서 비켜!'],
   ink: [1, '먹물 폭탄이야! 보라색 불빛이 떨어지면 피해!'],
-  toBoss: [0, '항구는 지켰어! 그런데 저 바다 위 공장… 왕로봇이 깨어나고 있어. 가자!'],
+  toBoss: [0, '항구는 지켰어! 그런데 저 바다 위 공장… 강철거신이 깨어나고 있어. 가자!'],
   boss: [0, '바다 밑에서… 뭔가 엄청 큰 게 올라오고 있어!'],
   core: [1, '가슴의 주황색 핵이 약점이야. 거기를 노려!'],
   laser: [0, '광선 온다! 컨테이너 뒤로!'],
@@ -392,7 +392,7 @@ const LINES = {
   bee: [1, '윙윙 소리 들려? 꿀벌 로봇이 떼로 온다!'],
   king: [0, '저 커다란 개미부터 잡자. 물리면 한참 날아가!'],
   centi: [1, '땅이 울려… 숲 전체가 흔들리고 있어!'],
-  centi2: [0, '왕지네다! 빛나는 머리를 노려!'],
+  centi2: [0, '지네장로다! 빛나는 머리를 노려!'],
   spit: [1, '독침이야! 바닥의 붉은 원에서 벗어나!'],
   burrow: [0, '땅속으로 숨었어! 붉은 원이 멈추면 바로 뛰어!'],
   nova2: [1, '몸을 세웠어! 독 번개 온다, 나무 뒤로!'],
@@ -402,8 +402,9 @@ const LINES = {
   wyvern: [0, '하늘을 봐! 드래곤이 떼로 내려온다!'],
   sangun: [1, '산군이야! 웅크리면 덮치니까 옆으로 피해!'],
   dragon: [0, '백록담이 끓고 있어… 용암이 터진다!'],
-  dragon2: [1, '레드 드래곤! 가슴의 용암 빛이 약점이야!'],
-  lava: [0, '용암탄이다! 붉은 원에서 나와!'],
+  dragon2: [1, '용암대왕이야! 빛나는 머리가 약점이야!'],
+  strafe: [0, '주황 길에서 비켜! 옆에서 불을 뿜고 지나간다!'],
+  orbit: [1, '우리 둘레를 돌고 있어! 바위 끼고 반대쪽으로 돌아!'],
   swoop: [1, '내려온다! 붉은 길 옆으로 비켜!'],
   nova3: [0, '불을 모은다! 바위 뒤로 숨어!'],
   win: [1, '해냈다! 제주도를 전부 되찾았어. 이제 집에 가서 전복 먹자.'],
@@ -419,7 +420,7 @@ const armed = () => CFG.weapons.map(w => { const c = { ...w }; CFG.mods[modOf(w.
 const cw = () => G.arms[G.wi];
 const TYPES = { fast: '속사형', slow: '강타형' };
 const ready = () => clamp(1 - (G.cds[G.wi] - G.t) / cw().rate, 0, 1);   // 다음 발사까지 준비된 정도
-const PLACES = { port: '제주항', sky: '로봇군단 강하', both: '항만 협공', kraken: '대왕문어', rig: '왕로봇', jungle: '곶자왈', jungle2: '거대 왕개미', centi: '왕지네', halla: '한라산', halla2: '산군 습격', dragon: '레드 드래곤' };
+const PLACES = { port: '제주항', sky: '로봇군단 강하', both: '항만 협공', kraken: '대왕문어', rig: '강철거신', jungle: '곶자왈', jungle2: '거대 왕개미', centi: '지네장로', halla: '한라산', halla2: '산군 습격', dragon: '용암대왕' };
 const WHERE = { rig: 'rig', jungle: 'jungle', jungle2: 'jungle', centi: 'jungle', halla: 'halla', halla2: 'halla', dragon: 'halla' };   // 이어하기 지점이 속한 무대
 const STAGES = { port: '1판 제주항', jungle: '2판 곶자왈', halla: '3판 한라산' };
 let stagePick = 'port';
@@ -784,13 +785,13 @@ function makeBoss() {
   const q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), ax = V3();
   const twist = (b, a) => { if (!a) return; b.parent.getWorldQuaternion(q); ax.set(1, 0, 0).applyQuaternion(o.quaternion).applyQuaternion(q.invert()); b.quaternion.premultiply(q2.setFromAxisAngle(ax.normalize(), a)); b.updateMatrixWorld(true); };
   const B = {
-    o, core, bone, alive: false, H, name: '왕로봇 적조 거신', tip: '가슴의 주황색 핵을 노리세요',
-    fin: { title: '마지막 한 발!', text: '저격총으로 왕로봇의 가슴 코어를 맞히세요', spots: [{ r: 3.3, at: () => core }], wide: 36, blast: 5.2, begin() { B.atk = null; beams.forEach(b => b.visible = false); } },
+    o, core, bone, alive: false, H, name: '강철거신', tip: '가슴의 주황색 핵을 노리세요',
+    fin: { title: '마지막 한 발!', text: '저격총으로 강철거신의 가슴 코어를 맞히세요', spots: [{ r: 3.3, at: () => core }], wide: 36, blast: 5.2, begin() { B.atk = null; beams.forEach(b => b.visible = false); } },
     reset() { Object.assign(B, { alive: false, active: false, hp: B.maxHp = G && G.mode === 'easy' ? CFG.bossHpEasy : CFG.bossHp, lag: 1, a: Math.PI, R: 51, sink: -H - 6, atk: null, cd: 3, armL: 0, armR: 0, lean: 0, stepT: 0, seq: 0, rage: false, called: 0, dying: 0, hot: 0 }); o.visible = coreGlow.visible = false; beams.forEach(b => b.visible = false); },
     rise() {
       o.visible = coreGlow.visible = true; B.active = true; B.a = player.yaw + Math.PI; radio('boss'); sfx('roar', 1.4, .7); goal('');
       for (let i = 0; i < 20; i++) after(i * .22, () => { shake(.17); splash(); });
-      after(4.8, () => { B.alive = true; sfx('roar', 1.8, .9); shake(.9); bossBar(B); notice('왕로봇 적조 거신 출현', 2.6); FX.flash = .25; }); after(7.6, () => radio('core'));
+      after(4.8, () => { B.alive = true; sfx('roar', 1.8, .9); shake(.9); bossBar(B); notice('강철거신 출현', 2.6); FX.flash = .25; }); after(7.6, () => radio('core'));
     },
     hit(ro, rd) {
       let best = { t: sphereHit(ro, rd, core, 3.4), core: true }; if (best.t < Infinity) { best.t = Math.max(0, best.t - .5); return best; }
@@ -920,8 +921,8 @@ function updatePlayer(dt) {
 
 /* ───────── 진행 ───────── */
 function nextStage() { G.stage++; if (G.stage === 1) { G.wait = true; notice('두 번째 편대 접근', 2); after(1.2, () => radio('wave2')); after(2.8, () => spawnDrones(8)); } else if (G.stage === 2) { goal(''); after(2.2, () => boss.rise()); } }
-function win() { store.set('check', ''); finish('제주도를 되찾았어요', '레드 드래곤이 쓰러지고 백록담의 용암이 식었습니다. 바다와 숲과 산에 다시 바람이 붑니다.'); const b = +store.get('best3.' + G.mode, 0); if (G.from === 'port' && (!b || G.t < b)) store.set('best3.' + G.mode, G.t.toFixed(1)); }
-function lose() { G.over = true; FX.slow = .3; goal(''); after(.7, () => { FX.slow = 1; finish('작전 실패', G.world === 'jungle' ? (act.chief.active ? '왕지네가 몸을 세우면 초록 원이 보이는 나무 뒤로 숨으세요. 땅속으로 들어가면 붉은 원이 멈춘 순간 옆으로 뛰면 됩니다.' : '개미는 물기 전에 몸을 젖히니 그때 뒤로 물러나세요. 꿀벌 떼에는 전기 작살이 잘 듣습니다.') : G.world === 'halla' ? (act.chief.active ? '드래곤이 불을 모으면 초록 원이 보이는 바위 뒤로 숨고, 바닥에 붉은 길이 보이면 옆으로 비키세요. 가슴의 용암 빛이 약점입니다.' : '호랑이가 웅크리면 옆으로 피하세요. 하늘의 드래곤에게는 돌격 소총과 저격총이 잘 듣습니다.') : G.world === 'port' ? (port.kraken.active ? '촉수가 솟으면 바닥의 붉은 띠에서 벗어나세요. 촉수를 둘 자르면 문어가 휘청거려 눈을 노리기 쉽습니다.' : '게는 산탄총, 뭉친 적은 조개 대포나 전기 작살, 먼 적은 저격총이 잘 듣습니다. 기름통을 쏘면 주변이 함께 터져요.' + (isTouch ? ' 무기는 오른쪽 아래를 눌러 바꿉니다.' : '')) : boss.active ? '오늘은 물러나지만 바다를 되찾으러 다시 옵니다. 광선은 컨테이너 뒤에서 피하고, 바닥 충격파는 점프로 넘어 보세요.' : '아직 포기하긴 일러요. 드론의 붉은 탄은 옆으로 움직이면 피할 수 있어요. 체력이 줄면 ' + (isTouch ? '교대 버튼을 눌러' : 'Q로 교대해') + ' 보세요.'); }); }
+function win() { store.set('check', ''); finish('제주도를 되찾았어요', '용암대왕이 쓰러지고 백록담의 용암이 식었습니다. 바다와 숲과 산에 다시 바람이 붑니다.'); const b = +store.get('best3.' + G.mode, 0); if (G.from === 'port' && (!b || G.t < b)) store.set('best3.' + G.mode, G.t.toFixed(1)); }
+function lose() { G.over = true; FX.slow = .3; goal(''); after(.7, () => { FX.slow = 1; finish('작전 실패', G.world === 'jungle' ? (act.chief.active ? '지네장로가 몸을 세우면 초록 원이 보이는 나무 뒤로 숨으세요. 땅속으로 들어가면 붉은 원이 멈춘 순간 옆으로 뛰면 됩니다.' : '개미는 물기 전에 몸을 젖히니 그때 뒤로 물러나세요. 꿀벌 떼에는 전기 작살이 잘 듣습니다.') : G.world === 'halla' ? (act.chief.active ? '용암대왕이 불을 모으면 초록 원이 보이는 바위 뒤로 숨고, 바닥에 붉은 길이나 주황 길이 보이면 옆으로 비키세요. 주위를 돌며 불을 뿜을 때는 안전한 쪽이 계속 바뀌니 함께 움직이세요. 약점은 빛나는 머리입니다.' : '호랑이가 웅크리면 옆으로 피하세요. 하늘의 드래곤에게는 돌격 소총과 저격총이 잘 듣습니다.') : G.world === 'port' ? (port.kraken.active ? '촉수가 솟으면 바닥의 붉은 띠에서 벗어나세요. 촉수를 둘 자르면 문어가 휘청거려 눈을 노리기 쉽습니다.' : '게는 산탄총, 뭉친 적은 조개 대포나 전기 작살, 먼 적은 저격총이 잘 듣습니다. 기름통을 쏘면 주변이 함께 터져요.' + (isTouch ? ' 무기는 오른쪽 아래를 눌러 바꿉니다.' : '')) : boss.active ? '오늘은 물러나지만 바다를 되찾으러 다시 옵니다. 광선은 컨테이너 뒤에서 피하고, 바닥 충격파는 점프로 넘어 보세요.' : '아직 포기하긴 일러요. 드론의 붉은 탄은 옆으로 움직이면 피할 수 있어요. 체력이 줄면 ' + (isTouch ? '교대 버튼을 눌러' : 'Q로 교대해') + ' 보세요.'); }); }
 const clock = s => `${s / 60 | 0}분 ${String(s % 60 | 0).padStart(2, '0')}초`;
 function finish(t, s) { const best = +store.get('best3.' + G.mode, 0); $('overTitle').textContent = t; $('overText').textContent = s; const rows = [['시간', clock(G.t)], ['명중률', Math.min(100, Math.round(G.hits / Math.max(1, G.shots) * 100)) + '%'], ['쓰러뜨린 적', G.kills]]; if (G.win && (best || G.from === 'port')) rows.push(['최고 기록', clock(!best ? G.t : G.from === 'port' ? Math.min(best, G.t) : best)]); $('stats').innerHTML = rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join(''); $('cont').hidden = !!G.win; $('cont').textContent = `${PLACES[G.check]}부터 이어서`; $('again').classList.toggle('go', !!G.win); $('again').textContent = G.win ? '다시 출격' : '처음부터'; show('over'); }
 function show(p) { $('hud').classList.remove('scoped'); if (G) G.scoped = false; if (port) setThermal(false); armory.open = p === 'armory'; $('menu').classList.toggle('arm', p === 'armory'); const ck = store.get('check', ''); const canResume = PLACES[ck] && ck !== 'port'; $('resumeRun').hidden = !canResume; if (canResume) $('resumeRun').textContent = `${PLACES[ck]}부터 이어서`; running = false; touch.release(); fireHeld = aimHeld = false; if (isTouch) setAim(false); for (const k in keys) keys[k] = false; if (document.pointerLockElement) document.exitPointerLock(); for (const n of ['title', 'paused', 'over', 'armory']) $(n).hidden = n !== p; $('menu').hidden = false; $('menu').classList.toggle('clear', p !== 'title' && p !== 'armory'); $('hud').hidden = p !== 'paused'; $('touch').hidden = true; if (audio.music) audio.music.gain.value = .14; }
@@ -1086,7 +1087,7 @@ const readyWild = () => wildBuild ||= (async () => {
   acts.jungle = w.jungle; acts.halla = w.halla; scene.add(...warm); for (const n of ['jungle', 'halla']) { setWorld(n); camera.position.set(0, 2, 15); camera.rotation.set(0, 0, 0); step0(); } warm.forEach(s => { scene.remove(s); s.position.set(0, 0, 0); }); setWorld(was); wild = w;
 })().catch(e => { wildBuild = null; throw e; });
 // 모델마다 다른 앞 방향과 약점 위치. 위치는 [옆, 위, 앞]을 모델 크기에 대한 비율로 적는다
-const WILD_ART = { yaw: {}, tree: { height: 27, sink: 2.9 }, dragon: { core: [0, .08, .36], mouth: [0, .34, .47], parts: [[0, 0, .15, .14], [0, -.22, .1, .14], [0, .34, .35, .08], [.27, .15, 0, .13], [-.27, .15, 0, .13], [.4, 0, 0, .1], [-.4, 0, 0, .1], [0, -.35, -.25, .1]] } };
+const WILD_ART = { yaw: {}, tree: { height: 27, sink: 2.9 }, dragon: { core: [0, .29, .36], mouth: [0, .2, .47], parts: [[0, -.08, .2, .12], [0, -.1, -.06, .11], [0, .1, .27, .08], [.1, -.35, .24, .07], [-.1, -.35, .24, .07], [.1, -.34, -.12, .07], [-.1, -.34, -.12, .07], [0, -.12, -.3, .06], [.25, .22, .16, .11], [-.25, .22, .16, .11], [.4, .25, .17, .09], [-.4, .25, .17, .09]] } };
 function step0() { for (const m of Object.values(models)) m.scene.traverse(o => { if (o.isMesh) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) if (o.material[k]) { if (!isTouch) o.material[k].anisotropy = 8; renderer.initTexture(o.material[k]); } }); for (const t of [glowTex, puffTex, flashTex, ringTex]) renderer.initTexture(t); ambience(.016); renderer.compile(scene, camera); composer.render(); }   // 첫 프레임 끊김 방지
 load().catch(e => { console.error(e); $('loadText').textContent = '게임을 불러오지 못했어요. 새로고침해 주세요. 계속 안 되면 크롬이나 사파리 최신 버전으로 열어 주세요.'; });
 if (debug) window.D = { THREE, CFG, player, FX, keys, scene, camera, start, step, swap, fire, ult, radio, hurt, get G() { return G; }, get boss() { return boss; }, get mate() { return mate; }, get drones() { return drones; }, get port() { return port; }, setWorld, pick, armory, acts, readyWild, travel, auto, QUALITY, setQuality, resize, composer, bloom, stepUlt, endUlt, art: WILD_ART, get world() { return world; }, get sun() { return sunLight; }, nearest, surfs, setAim, startFinale, isFin, reset, toBoss, gunPivot, show, store, nextStage, touch, render: () => { ambience(.016); composer.render(); }, hold: v => fireHeld = v, aim: v => aimHeld = v, run: v => running = v, trace, damageDrone, renderer };
