@@ -6,9 +6,9 @@ import { RenderPass } from './vendor/postprocessing/RenderPass.js';
 import { ShaderPass } from './vendor/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from './vendor/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/postprocessing/OutputPass.js';
-import { buildGuns } from './guns.js?v=14';
-import { makePort } from './port.js?v=14';
-import { makeWild } from './wild.js?v=14';
+import { buildGuns } from './guns.js?v=15';
+import { makePort } from './port.js?v=15';
+import { makeWild } from './wild.js?v=15';
 
 /* ───────── 밸런스: 숫자만 바꾸면 난이도가 달라집니다 ───────── */
 const CFG = {
@@ -459,9 +459,10 @@ function toBoss() {
 
 // 다음 판으로 이동. 화면이 어두운 동안 무대를 준비한다
 function travel(n) {
-  G.invul = 99; radio(n === 'jungle' ? 'toJungle' : 'toHalla'); goal(''); store.set('check', n); after(4.4, () => $('fade').classList.add('on'));
+  G.invul = 99; radio(n === 'jungle' ? 'toJungle' : 'toHalla'); goal(''); store.set('check', n); introLoad(n); after(4.4, () => $('fade').classList.add('on'));
   after(5.6, async () => {
-    const g = G; if (!wild) $('wait').hidden = false; try { await readyWild(); } catch (e) { console.error(e); $('wait').hidden = true; $('fade').classList.remove('on'); if (g === G) { G.over = true; finish('다음 판을 불러오지 못했어요', '인터넷 연결을 확인한 뒤 이어서 출격해 주세요.'); } return; }
+    const g = G; running = false; await intro(n); if (g !== G) return; if (audio.music) audio.music.gain.value = .28; last = performance.now(); running = true;
+    if (!wild) $('wait').hidden = false; try { await readyWild(); } catch (e) { console.error(e); $('wait').hidden = true; $('fade').classList.remove('on'); if (g === G) { G.over = true; finish('다음 판을 불러오지 못했어요', '인터넷 연결을 확인한 뒤 이어서 출격해 주세요.'); } return; }
     $('wait').hidden = true; if (g !== G) return; if (G.cine) endUlt();
     timers.length = 0; for (const a of [drones, bolts, shells, missiles, pickups, waves]) { for (const e of a) { scene.remove(e.o); if (e.mark) scene.remove(e.mark); } a.length = 0; }
     for (const k in acts) acts[k].reset(); boss.reset(); FX.slow = 1; G.world = n; G.stage = 0; G.said = new Set(G.ultReady ? ['ult'] : []); setWorld(n); $('boss').hidden = true; G.bar = null; G.heroes.forEach(h => { h.hp = 100; h.down = 0; });
@@ -929,9 +930,37 @@ const clock = s => `${s / 60 | 0}분 ${String(s % 60 | 0).padStart(2, '0')}초`;
 function finish(t, s) { const best = +store.get('best3.' + G.mode, 0); $('overTitle').textContent = t; $('overText').textContent = s; const rows = [['시간', clock(G.t)], ['명중률', Math.min(100, Math.round(G.hits / Math.max(1, G.shots) * 100)) + '%'], ['쓰러뜨린 적', G.kills]]; if (G.win && (best || G.from === 'port')) rows.push(['최고 기록', clock(!best ? G.t : G.from === 'port' ? Math.min(best, G.t) : best)]); $('stats').innerHTML = rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join(''); $('cont').hidden = !!G.win; $('cont').textContent = `${PLACES[G.check]}부터 이어서`; $('again').classList.toggle('go', !!G.win); $('again').textContent = G.win ? '다시 출격' : '처음부터'; show('over'); }
 function show(p) { $('mainBtns').hidden = false; $('modeBtns').hidden = true; $('hud').classList.remove('scoped'); if (G) G.scoped = false; if (port) setThermal(false); armory.open = p === 'armory'; $('menu').classList.toggle('arm', p === 'armory'); const ck = store.get('check', ''); const canResume = PLACES[ck] && ck !== 'port'; $('resumeRun').hidden = !canResume; if (canResume) $('resumeRun').textContent = `${PLACES[ck]}부터 이어서`; running = false; touch.release(); fireHeld = aimHeld = false; if (isTouch) setAim(false); for (const k in keys) keys[k] = false; if (document.pointerLockElement) document.exitPointerLock(); for (const n of ['title', 'paused', 'over', 'armory']) $(n).hidden = n !== p; $('menu').hidden = false; $('menu').classList.toggle('clear', p !== 'title' && p !== 'armory'); $('hud').hidden = p !== 'paused'; $('touch').hidden = true; if (audio.music) audio.music.gain.value = .14; }
 function play() { $('menu').hidden = true; $('hud').hidden = false; $('touch').hidden = !isTouch; running = true; last = performance.now(); if (audio.music) audio.music.gain.value = .28; if (!isTouch) try { const r = $('view').requestPointerLock(); r && r.catch && r.catch(() => {}); } catch {} }
+/* ───────── 판마다 나오는 인트로 ───────── */
+// 영상은 장면마다 4초. 소리는 따로 틀어야 아이폰에서도 막히지 않는다. [말하는 이, 자막]
+const STORY = {
+  port: [['', '제주 바다는 오늘도 맑고 푸르렀습니다.'], ['', '그런데 갑자기, 바다가 붉게 물들기 시작했습니다.'], ['', '붉은 파도를 헤치고 로봇군단이 쳐들어왔습니다.'], ['', '섬의 동물들은 집을 잃고 달아났습니다.'], ['수달', '더는 물러설 수 없어. 우리가 지키자!'], ['해달', '제주항에서 꼭 막아 내자!']],
+  jungle: [['', '섬 안쪽 곶자왈에서 수상한 기운이 피어오릅니다.'], ['해달', '쉿, 저기 봐. 거대한 로봇 지네야!'], ['수달', '숲을 되찾으러 가자. 내 옆에 꼭 붙어!']],
+  halla: [['', '숲은 되찾았지만, 둘은 지칠 대로 지쳤습니다.'], ['수달', '조금만 더 가자. 내 손 꼭 잡아!'], ['', '불을 뿜는 한라산. 마지막 싸움이 시작됩니다.']],
+};
+const introLoad = n => { const v = $('introV'); if (v.dataset.n !== n) { v.dataset.n = n; v.src = `assets/intro/${n}.mp4`; v.preload = 'auto'; } return v; };
+let introOn = false;
+// 끝나거나 건너뛰면 풀린다. 영상을 못 틀면 바로 게임으로 넘어간다
+function intro(n) {
+  return new Promise(done => {
+    const v = introLoad(n), box = $('intro'), T = $('introT'), ac = new AbortController(), on = (t, k, f) => t.addEventListener(k, f, { signal: ac.signal }); let src = null, buf = null, shown = -1, stall = 0;
+    const hush = () => { try { src && src.stop(); } catch {} src = null; };
+    const sound = () => { hush(); if (!introOn || !buf || !audio.ctx || v.paused) return; src = audio.ctx.createBufferSource(); src.buffer = buf; src.connect(audio.master); src.start(0, Math.min(v.currentTime, buf.duration)); };
+    const wait = () => { clearTimeout(stall); stall = setTimeout(end, 9000); };
+    const end = () => { if (!introOn) return; introOn = false; ac.abort(); clearTimeout(stall); clearInterval(tick); hush(); v.pause(); box.hidden = true; done(); };
+    const caption = () => { const i = Math.min(STORY[n].length - 1, v.currentTime / 4 | 0); if (i === shown) return; shown = i; const [who, text] = STORY[n][i]; T.className = who === '수달' ? 'blue' : who === '해달' ? 'pink' : ''; T.innerHTML = (who ? `<b>${who}</b> ` : '') + text; };
+    const go = () => { $('introGo').hidden = true; wait(); const r = v.play(); if (r) r.catch(e => { if (!introOn || e.name === 'AbortError') return; if (e.name === 'NotAllowedError') { clearTimeout(stall); $('introGo').hidden = false; } else end(); }); };
+    introOn = true; T.textContent = ''; box.hidden = false; $('introSkip').textContent = isTouch ? '건너뛰기' : '건너뛰기 (Enter)'; if (audio.music) audio.music.gain.value = .12; const tick = setInterval(caption, 100);
+    on(v, 'playing', () => { clearTimeout(stall); caption(); sound(); }); on(v, 'waiting', () => { hush(); wait(); }); on(v, 'ended', end); on(v, 'error', end);
+    on($('introSkip'), 'click', end); on($('introGo'), 'click', go); on(window, 'keydown', e => { if (['Enter', 'NumpadEnter', 'Space'].includes(e.code)) { e.preventDefault(); if (!e.repeat) end(); } });
+    on(document, 'visibilitychange', () => { if (document.hidden) { v.pause(); hush(); clearTimeout(stall); } else go(); });
+    fetch(`assets/intro/${n}.mp3`).then(r => r.arrayBuffer()).then(b => audio.ctx.decodeAudioData(b)).then(b => { buf = b; sound(); }).catch(() => {});
+    if (v.error) return end(); try { v.currentTime = 0; } catch {} go();
+  });
+}
 let starting = false;
-const start = async (mode, from = 'port') => {
+const start = async (mode, from = 'port', story = false) => {
   if (starting) return; initAudio();
+  if (story) { starting = true; if (!isTouch) try { const r = $('view').requestPointerLock(); r && r.catch && r.catch(() => {}); } catch {} fetchWild().catch(() => {}); await intro(from); starting = false; }
   if (WHERE[from] && WHERE[from] !== 'rig' && !wild) { starting = true; $('wait').hidden = false; await new Promise(r => setTimeout(r, 60)); try { await readyWild(); } catch (e) { console.error(e); $('waitText').textContent = '불러오지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'; setTimeout(() => { $('wait').hidden = true; $('waitText').textContent = '다음 무대를 불러오는 중'; }, 2600); return; } finally { starting = false; } $('wait').hidden = true; }
   armory.open = false; $('menu').classList.remove('arm'); $('fade').classList.remove('on'); store.set('mode', mode); reset(mode, from); play();
 };
@@ -1045,10 +1074,10 @@ if (isTouch) {
 }
 // 출격을 누르면 난이도(쉬움, 어려움)를 고른다
 const pickMode = on => { $('mainBtns').hidden = on; $('modeBtns').hidden = !on; };
-$('sortie').onclick = () => pickMode(true); $('modeBack').onclick = () => pickMode(false);
-document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => start(b.dataset.mode, stagePick));
+$('sortie').onclick = () => { pickMode(true); introLoad(stagePick); }; $('modeBack').onclick = () => pickMode(false);
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => start(b.dataset.mode, stagePick, true));
 document.querySelectorAll('[data-stage]').forEach(b => b.onclick = () => { stagePick = b.dataset.stage; document.querySelectorAll('[data-stage]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
-$('resume').onclick = () => { initAudio(); play(); }; $('again').onclick = () => start(G.mode, stagePick); $('cont').onclick = () => start(G.mode, G.check); $('resumeRun').onclick = () => start(store.get('mode', 'normal'), store.get('check', 'port')); $('openArm').onclick = () => { armory.show(); show('armory'); }; $('armBack').onclick = () => show('title'); $('armGo').onclick = () => { show('title'); pickMode(true); }; $('quit').onclick = $('home').onclick = () => show('title');
+$('resume').onclick = () => { initAudio(); play(); }; $('again').onclick = () => start(G.mode, stagePick); $('cont').onclick = () => start(G.mode, G.check); $('resumeRun').onclick = () => start(store.get('mode', 'normal'), store.get('check', 'port')); $('openArm').onclick = () => { armory.show(); show('armory'); }; $('armBack').onclick = () => show('title'); $('armGo').onclick = () => { show('title'); pickMode(true); introLoad(stagePick); }; $('quit').onclick = $('home').onclick = () => show('title');
 $('sens').value = opt.sens; $('vol').value = opt.vol; $('shakeAmt').value = opt.shake;
 $('sens').oninput = e => store.set('sens', opt.sens = +e.target.value); $('vol').oninput = e => { store.set('vol', opt.vol = +e.target.value); if (audio.master) audio.master.gain.value = opt.vol; }; $('shakeAmt').oninput = e => store.set('shake', opt.shake = +e.target.value);
 

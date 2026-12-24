@@ -19,7 +19,7 @@ VIEW.fit = () => {
 VIEW.fit(); addEventListener('resize', VIEW.fit);
 </script>
 <!-- 고쳐서 올릴 때마다 v 숫자를 올린다(game.js 맨 위 import 3개도). 안 올리면 예전 파일이 섞여 보인다 -->
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -100,7 +100,13 @@ VIEW.fit(); addEventListener('resize', VIEW.fit);
     <section id="armMods" aria-label="개조"></section>
   </div>
 </main>
+<div id="intro" hidden>
+  <video id="introV" muted playsinline preload="none"></video>
+  <p id="introT" aria-live="polite"></p>
+  <button id="introGo" hidden>눌러서 이야기 보기</button>
+  <button id="introSkip">건너뛰기</button>
+</div>
 <div id="wait" hidden><span id="waitText">다음 무대를 불러오는 중</span></div>
-<script type="module" src="game.js?v=14"></script>
+<script type="module" src="game.js?v=15"></script>
 </body>
 </html>
