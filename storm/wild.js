@@ -21,9 +21,12 @@ export function makeWild(K) {
 
   // 모델에 움직임을 넣는다. code는 정점 p와 시간 t, 개체마다 다른 위상 ph를 쓴다
   const thermals = [];
-  function rig(name, code, glowK = .3) {
-    const s = models[name].scene; s.traverse(m => { if (!m.isMesh) return; m.castShadow = true; m.frustumCulled = false; const x = m.material; x.side = THREE.DoubleSide; x.emissive = new THREE.Color(0xffffff); x.emissiveMap = x.map; x.emissiveIntensity = glowK; thermals.push(x);
-      if (code) { x.customProgramCacheKey = () => 'wild-' + name; x.onBeforeCompile = q => { q.uniforms.t = time; q.vertexShader = 'uniform float t;\n' + q.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n{vec3 p=position;float ph=modelMatrix[3].x*.6+modelMatrix[3].z*.5;${code}}`); }; } });
+  // 휴대폰: 색 그림 하나만 남겨 메모리를 아끼고, 거울처럼 어둡게 비치지 않게 한다
+  const lite = x => { if (!isTouch) return; for (const k of ['normalMap', 'roughnessMap', 'metalnessMap']) { if (x[k]) x[k].dispose(); x[k] = null; } x.metalness = .1; x.roughness = .75; };
+  function rig(name, code, glowK = .3, rim = [1, .42, .14]) {
+    const s = models[name].scene; s.traverse(m => { if (!m.isMesh) return; m.castShadow = true; m.frustumCulled = false; const x = m.material; x.side = THREE.DoubleSide; x.emissive = new THREE.Color(0xffffff); x.emissiveMap = x.map; x.emissiveIntensity = glowK; thermals.push(x); lite(x);
+      // rim: 몸 가장자리를 밝혀서 어두운 배경에서도 적의 윤곽이 보이게 한다
+      x.customProgramCacheKey = () => 'wild-' + name; x.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(${rim.map(v => v.toFixed(3))})*pow(1.-min(1.,abs(dot(normal,normalize(vViewPosition)))),2.2)*.9;`); if (!code) return; q.uniforms.t = time; q.vertexShader = 'uniform float t;\n' + q.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n{vec3 p=position;float ph=modelMatrix[3].x*.6+modelMatrix[3].z*.5;${code}}`); }; });
     const b = new THREE.Box3().setFromObject(s); return { s, size: b.getSize(V3()), min: b.min.clone(), max: b.max.clone(), mid: b.getCenter(V3()) };
   }
 
@@ -169,7 +172,7 @@ export function makeWild(K) {
   {
     ground(J, K.tex.moss, 0xb9c4ae, (x, z) => { const d = Math.max(Math.abs(x), Math.abs(z)); return d < 33 ? 0 : Math.min(1, (d - 33) / 14) * (2.2 + Math.sin(x * .21) * 1.6 + Math.cos(z * .27 + x * .1) * 1.6); });
     // 나무: 아래 줄기는 실제로 몸을 가려 주는 엄폐물
-    const src = models.tree.scene, tb = new THREE.Box3().setFromObject(src), th = tb.max.y - tb.min.y; let tg, tm; src.traverse(m => { if (m.isMesh) { m.updateWorldMatrix(true, false); tg = m.geometry.clone().applyMatrix4(m.matrixWorld); tm = m.material; } }); tm.side = THREE.DoubleSide; tm.emissive = new THREE.Color(0xffffff); tm.emissiveMap = tm.map; tm.emissiveIntensity = .12; tg.translate(-(tb.min.x + tb.max.x) / 2, -tb.min.y, -(tb.min.z + tb.max.z) / 2);
+    const src = models.tree.scene, tb = new THREE.Box3().setFromObject(src), th = tb.max.y - tb.min.y; let tg, tm; src.traverse(m => { if (m.isMesh) { m.updateWorldMatrix(true, false); tg = m.geometry.clone().applyMatrix4(m.matrixWorld); tm = m.material; } }); tm.side = THREE.DoubleSide; tm.emissive = new THREE.Color(0xffffff); tm.emissiveMap = tm.map; tm.emissiveIntensity = .3; lite(tm); tg.translate(-(tb.min.x + tb.max.x) / 2, -tb.min.y, -(tb.min.z + tb.max.z) / 2);
     const far = Array.from({ length: isTouch ? 14 : 26 }, (_, i) => { const n = isTouch ? 14 : 26, a = i / n * 6.283 + rand(-.08, .08), d = rand(38, 50); return [Math.sin(a) * d, -.6, Math.cos(a) * d, 0, rand(6), 0, rand(17, 24) / th]; });
     J.many(tg, tm, far, false); J.many(tg, tm, J.trees.map(([x, z], i) => [x, -K.tree.sink, z, 0, i * 1.7, 0, K.tree.height / th]));
     for (const [x, z] of J.trees) J.cover(x, z, 3.1, 9);

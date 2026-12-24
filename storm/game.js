@@ -6,9 +6,9 @@ import { RenderPass } from './vendor/postprocessing/RenderPass.js';
 import { ShaderPass } from './vendor/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from './vendor/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/postprocessing/OutputPass.js';
-import { buildGuns } from './guns.js?v=6';
-import { makePort } from './port.js?v=6';
-import { makeWild } from './wild.js?v=6';
+import { buildGuns } from './guns.js?v=7';
+import { makePort } from './port.js?v=7';
+import { makeWild } from './wild.js?v=7';
 
 /* ───────── 밸런스: 숫자만 바꾸면 난이도가 달라집니다 ───────── */
 const CFG = {
@@ -153,12 +153,13 @@ const addSolid = (x, y, z, w, h, d) => boxes.push(new THREE.Box3(V3(x - w / 2, y
 const ENV = {
   rig: { bg: .8, env: 1.6, fog: 0x3a0f0d, dens: .0062, hemi: [0xffc4b0, 0x54302a, 1.9], sun: [0xffc6a4, 3.6, -30, 48, 22], sea: SEA, amp: 1, fo: 1, deep: [.028, .012, .016], foam: [.62, .42, .38], rain: true, exp: 1.5, wind: .3, fx: 1, bloom: .55 },
   port: { bg: 1, env: 1.05, fog: 0x7d8785, dens: .0034, hemi: [0xb9d8e6, 0x5e5648, 1.35], sun: [0xffbe82, 4.6, -16, 27, -36], sea: -2.2, amp: .2, fo: 3.1, deep: [.008, .036, .044], foam: [.5, .56, .54], rain: false, exp: 1.12, wind: .1, fx: .42, bloom: .34 },
-  jungle: { bg: .9, env: 1.5, fog: 0x24433e, dens: .019, hemi: [0xa8dcd2, 0x3c4c30, 2.6], sun: [0xcdf0e0, 4.2, 14, 40, 18], sea: null, rain: false, exp: 1.6, wind: .1, fx: .55, bloom: .5 },
-  halla: { bg: .95, env: 1.15, fog: 0x5a3026, dens: .0072, hemi: [0xffc0a0, 0x4a2c22, 1.5], sun: [0xffb27a, 3.8, -20, 34, -30], sea: null, rain: false, exp: 1.2, wind: .26, fx: .6, bloom: .45 },
+  jungle: { pal: .42, bg: 1.05, env: 2, fog: 0x3a625a, dens: .017, hemi: [0xbfeee2, 0x5c6e4a, 3.6], sun: [0xdcf7ea, 4.6, 14, 40, 18], sea: null, rain: false, exp: 1.6, wind: .1, fx: .55, bloom: .5 },
+  halla: { pal: .2, bg: .95, env: 1.15, fog: 0x5a3026, dens: .0072, hemi: [0xffc0a0, 0x4a2c22, 1.5], sun: [0xffb27a, 3.8, -20, 34, -30], sea: null, rain: false, exp: 1.2, wind: .26, fx: .6, bloom: .45 },
 };
 function setWorld(n) {
   if (act) act.thermal(false); world = n; act = acts[n] || null; const e = envNow = ENV[n], u = ocean.material.uniforms; rig.visible = n === 'rig'; for (const k in acts) acts[k].group.visible = k === n; boxes = act ? act.boxes : rigBoxes; arena = act ? act.arena : rigArena;
   scene.background = e.sky; scene.environment = e.map; scene.backgroundIntensity = e.bg; scene.environmentIntensity = e.env; scene.fog.color.set(e.fog); scene.fog.density = e.dens; renderer.toneMappingExposure = e.exp; bloom.strength = e.bloom;
+  for (const m of palMats) m.emissiveIntensity = e.pal || 0;
   hemi.color.set(e.hemi[0]); hemi.groundColor.set(e.hemi[1]); hemi.intensity = e.hemi[2]; sunLight.color.set(e.sun[0]); sunLight.intensity = e.sun[1]; sunLight.position.set(e.sun[2], e.sun[3], e.sun[4]);
   ocean.visible = e.sea !== null; if (ocean.visible) { ocean.position.y = e.sea; u.sky.value = e.sky; u.amp.value = e.amp; u.fo.value = e.fo; u.deep.value.setRGB(...e.deep); u.foam.value.setRGB(...e.foam); } rain.visible = e.rain; if (audio.wind) audio.wind.gain.value = e.wind;
 }
@@ -717,9 +718,10 @@ function updateHazards(dt) {
 }
 
 /* ───────── 동료 ───────── */
+const palMats = [];   // 어두운 무대에서 동료가 잘 보이도록 스스로 내는 빛을 무대마다 바꾼다(ENV의 pal)
 function makeMate() {
   const o = new THREE.Group(); scene.add(o); const kinds = ['sudal', 'haedal'].map((n, i) => {
-    const g = new THREE.Group(), m = models[n].scene; m.scale.setScalar(1.15); g.add(m); m.traverse(x => { if (x.isMesh) { x.castShadow = true; x.frustumCulled = false; } });
+    const g = new THREE.Group(), m = models[n].scene; m.scale.setScalar(1.15); g.add(m); m.traverse(x => { if (x.isMesh) { x.castShadow = true; x.frustumCulled = false; const t = x.material; t.emissive = new THREE.Color(0xffffff); t.emissiveMap = t.map; t.emissiveIntensity = 0; palMats.push(t); } });
     const mix = new THREE.AnimationMixer(m), act = mix.clipAction(models[n].animations[0]); act.play(); const gun = models[i ? 'cannon' : 'rifle'].scene.clone(); gun.scale.setScalar(.52); gun.rotation.y = Math.PI / 2; gun.position.set(-.06, .9, .6); g.add(gun); o.add(g);
     // 합동 포격 자세: 두 팔과 총을 어깨를 축으로 함께 들어 올린다
     const bone = {}, rest = {}; m.traverse(b => { if (b.isBone) bone[b.name] = b; }); const pq = new THREE.Quaternion(), rq = new THREE.Quaternion(), gq = new THREE.Quaternion(), ax = V3(), pivot = V3(0, 1, 0), gun0 = gun.position.clone(), turn0 = gun.quaternion.clone(), X = V3(1, 0, 0);
@@ -877,13 +879,16 @@ $('sens').value = opt.sens; $('vol').value = opt.vol; $('shakeAmt').value = opt.
 $('sens').oninput = e => store.set('sens', opt.sens = +e.target.value); $('vol').oninput = e => { store.set('vol', opt.vol = +e.target.value); if (audio.master) audio.master.gain.value = opt.vol; }; $('shakeAmt').oninput = e => store.set('shake', opt.shake = +e.target.value);
 
 /* ───────── 불러오기 ───────── */
+// 휴대폰은 그래픽 메모리가 작아서 큰 그림을 다 올리면 모델이 까맣게 나온다. 줄인 파일을 assets/m에서 받는다
+const LITE = new Set(['ant', 'bee', 'head', 'seg', 'tree', 'tiger', 'wyvern', 'dragon', 'crab', 'kraken', 'ship', 'boat', 'rifle', 'cannon', 'robot', 'sky', 'sky_port']);
+const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}`;
 let KIT = null;
 async function load() {
   const keep = store.get('check', '');
   const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), jobs = []; let done = 0; const track = p => jobs.push(p.then(v => { done++; $('loadBar').style.transform = `scaleX(${done / jobs.length})`; $('loadText').textContent = `불러오는 중 ${Math.round(done / jobs.length * 100)}%`; return v; }));
-  for (const n of ['robot', 'sudal', 'haedal', 'drone', 'rifle', 'cannon', 'crab', 'kraken', 'ship', 'boat', 'harubang']) track(gl.loadAsync(`assets/${n}.glb`).then(g => models[n] = g));
-  let floor; track(tl.loadAsync('assets/sky.jpg').then(t => { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; skyTex = t; })); track(tl.loadAsync('assets/floor.jpg').then(t => { t.colorSpace = THREE.SRGBColorSpace; floor = t; }));
-  let quay; track(tl.loadAsync('assets/sky_port.jpg').then(t => { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; skyPort = t; })); track(tl.loadAsync('assets/quay.jpg').then(t => { t.colorSpace = THREE.SRGBColorSpace; quay = t; }));
+  for (const n of ['robot', 'sudal', 'haedal', 'drone', 'rifle', 'cannon', 'crab', 'kraken', 'ship', 'boat', 'harubang']) track(gl.loadAsync(asset(n, 'glb')).then(g => models[n] = g));
+  let floor; track(tl.loadAsync(asset('sky', 'jpg')).then(t => { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; skyTex = t; })); track(tl.loadAsync('assets/floor.jpg').then(t => { t.colorSpace = THREE.SRGBColorSpace; floor = t; }));
+  let quay; track(tl.loadAsync(asset('sky_port', 'jpg')).then(t => { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; skyPort = t; })); track(tl.loadAsync('assets/quay.jpg').then(t => { t.colorSpace = THREE.SRGBColorSpace; quay = t; }));
   for (const n of SOUNDS) track(fetch(`assets/${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).then(b => audio.raw[n] = b).catch(() => {}));
   await Promise.all(jobs); Object.assign(models, buildGuns()); resize(); buildWorld(floor); initFX(); buildViewModels();
   const kit = KIT = { scene, models, V3, rand, clamp, damp, lerp, player, spark, puff, light, ring, explode, shake, sfx, glow, hurt, radio, notice, after, launch, isTouch, PACE, canvasTex, glowTex, puffTex, ringTex, FX, ray, sphereHit, collide, hitMark, gainUlt, drop, spawnDrones, bolt, bossBar, toBoss, checkpoint, quayTex: quay, said: true, G: () => G, drones: () => drones, blastDrones: (p, r, d) => { for (const e of [...drones]) if (e.o.position.distanceTo(p) < r) damageDrone(e, d, true); }, sees: m => { const v = tmp3.copy(camera.position).sub(m).clone(), l = v.length(); return trace(m, v.normalize(), l, true).type === null; },
@@ -895,7 +900,7 @@ async function load() {
 }
 let wildFiles = null, wildBuild = null; const wildTex = {};
 const fetchWild = () => wildFiles ||= (async () => {
-  const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), all = ['ant', 'bee', 'head', 'seg', 'tree', 'tiger', 'wyvern', 'dragon'].map(n => gl.loadAsync(`assets/${n}.glb`).then(g => models[n] = g));
+  const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), all = ['ant', 'bee', 'head', 'seg', 'tree', 'tiger', 'wyvern', 'dragon'].map(n => gl.loadAsync(asset(n, 'glb')).then(g => models[n] = g));
   for (const n of ['moss', 'rock', 'sky_forest', 'sky_halla']) all.push(tl.loadAsync(`assets/${n}.jpg`).then(t => { t.colorSpace = THREE.SRGBColorSpace; if (n.startsWith('sky')) { t.mapping = THREE.EquirectangularReflectionMapping; t.wrapS = THREE.RepeatWrapping; } wildTex[n] = t; }));
   await Promise.all(all);
 })().catch(e => { wildFiles = null; throw e; });
