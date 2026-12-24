@@ -229,3 +229,14 @@ input[type=range]{width:220px;accent-color:var(--orange)}
 .cine #finish{visibility:hidden}
 #hud.fin #notice{top:68%;font-size:clamp(20px,calc(var(--vw)*2.6),32px)}#hud.fin #goal,#hud.fin #radio{visibility:hidden}
 #hud.fin #scope span{display:none}
+/* 격파 장면: 위아래 검은 띠, 속도선, 큰 글씨 */
+body.slay::before,body.slay::after{content:'';position:fixed;left:0;right:0;height:10%;background:#000;z-index:2;pointer-events:none;animation:bar .3s ease-out}
+body.slay::before{top:0}body.slay::after{bottom:0}@keyframes bar{from{height:0}}
+#speed{position:fixed;inset:-20%;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 0deg,transparent 0 3.1deg,rgba(255,236,200,.5) 3.4deg 3.7deg,transparent 4deg 7.3deg,rgba(150,215,255,.4) 7.5deg 7.7deg,transparent 8deg 11deg);-webkit-mask:radial-gradient(circle,transparent 24%,#000 62%);mask:radial-gradient(circle,transparent 24%,#000 62%);animation:speed .16s steps(3) infinite}
+@keyframes speed{to{transform:rotate(9deg) scale(1.06)}}
+#slain{position:fixed;left:0;right:0;bottom:15%;text-align:center;pointer-events:none;text-shadow:0 4px 24px rgba(0,0,0,.7);animation:slainOut .4s 2.4s ease-in forwards}
+#slain b{display:block;font-size:clamp(64px,calc(var(--vw)*13),170px);font-weight:900;line-height:1;letter-spacing:-.04em;color:#ffd23c;animation:slain .45s cubic-bezier(.2,1.4,.4,1) both}
+#slain span{display:block;margin-top:8px;font-size:clamp(18px,calc(var(--vw)*2.6),32px);font-weight:800;animation:slainName .4s .3s ease-out both}
+@keyframes slain{from{transform:scale(3.4) rotate(-6deg);opacity:0}}@keyframes slainName{from{transform:translateY(16px);opacity:0}}
+@media(prefers-reduced-motion:reduce){#speed{display:none}#slain b,#slain span,body.slay::before,body.slay::after{animation:none}}
+@keyframes slainOut{to{opacity:0}}

@@ -19,7 +19,7 @@ VIEW.fit = () => {
 VIEW.fit(); addEventListener('resize', VIEW.fit);
 </script>
 <!-- 고쳐서 올릴 때마다 v 숫자를 올린다(game.js 맨 위 import 3개도). 안 올리면 예전 파일이 섞여 보인다 -->
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -55,6 +55,8 @@ VIEW.fit(); addEventListener('resize', VIEW.fit);
 </div>
 
 <div id="cutin" hidden><img src="assets/cutin.jpg" alt=""><p>합동 포격</p></div>
+<div id="speed" hidden></div>
+<div id="slain" role="status" hidden><b>격파!</b><span id="slainName"></span></div>
 <div id="fade"></div>
 
 <main id="menu">
@@ -98,6 +100,6 @@ VIEW.fit(); addEventListener('resize', VIEW.fit);
   </div>
 </main>
 <div id="wait" hidden><span id="waitText">다음 무대를 불러오는 중</span></div>
-<script type="module" src="game.js?v=10"></script>
+<script type="module" src="game.js?v=11"></script>
 </body>
 </html>

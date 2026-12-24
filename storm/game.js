@@ -6,9 +6,9 @@ import { RenderPass } from './vendor/postprocessing/RenderPass.js';
 import { ShaderPass } from './vendor/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from './vendor/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/postprocessing/OutputPass.js';
-import { buildGuns } from './guns.js?v=10';
-import { makePort } from './port.js?v=10';
-import { makeWild } from './wild.js?v=10';
+import { buildGuns } from './guns.js?v=11';
+import { makePort } from './port.js?v=11';
+import { makeWild } from './wild.js?v=11';
 
 /* ───────── 밸런스: 숫자만 바꾸면 난이도가 달라집니다 ───────── */
 const CFG = {
@@ -415,10 +415,10 @@ const PLACES = { port: '제주항', sky: '로봇군단 강하', both: '항만 �
 const WHERE = { rig: 'rig', jungle: 'jungle', jungle2: 'jungle', centi: 'jungle', halla: 'halla', halla2: 'halla', dragon: 'halla' };   // 이어하기 지점이 속한 무대
 let stagePick = 'port';
 const checkpoint = k => { G.check = k; store.set('check', k); };
-function pick(slot) { if (G.slot[G.cur] === slot || G.over || finLock()) return; G.slot[G.cur] = slot; G.wi = G.cur * 3 + slot; G.cool = .28; player.kick = .15; setView(); sfx('reload', .45, 1.7); }
+function pick(slot) { if (G.slot[G.cur] === slot || G.over || G.slay || finLock()) return; G.slot[G.cur] = slot; G.wi = G.cur * 3 + slot; G.cool = .28; player.kick = .15; setView(); sfx('reload', .45, 1.7); }
 const cycle = k => pick((G.slot[G.cur] + k + 3) % 3);
 function reset(mode, from = 'port') {
-  if (G && G.cine) endUlt();
+  if (G && G.cine) endUlt(); endSlay();
   for (const a of [drones, bolts, shells, missiles, pickups, waves]) { for (const e of a) { if (e.o) scene.remove(e.o); if (e.mark) scene.remove(e.mark); } a.length = 0; }
   timers.length = 0;
   G = { mode, from, hurtK: (mode === 'easy' ? .5 : 1) * (isTouch ? CFG.touch.hurt : 1), stage: 0, t: 0, cur: 0, world: 'port', slot: [0, 0], wi: 0, arms: armed(), heroes: [0, 1].map(() => ({ hp: 100, down: 0, safe: 9 })), cool: 0, cds: [0, 0, 0, 0, 0, 0], ult: 0, ultReady: false, shots: 0, hits: 0, kills: 0, said: new Set(), over: false, lightning: 6, thermal: true };
@@ -455,7 +455,7 @@ function travel(n) {
 function ending() { G.over = G.win = true; goal(''); radio('win'); after(4, win); }
 
 function swap(force) {
-  if (!force && (G.cine || finLock())) return false; const n = 1 - G.cur; if (G.heroes[n].down > 0) { if (!force) notice('동료가 아직 회복 중이에요', 1.2); return false; }
+  if (!force && (G.cine || G.slay || finLock())) return false; const n = 1 - G.cur; if (G.heroes[n].down > 0) { if (!force) notice('동료가 아직 회복 중이에요', 1.2); return false; }
   G.cur = n; G.wi = n * 3 + G.slot[n]; G.cool = .28; player.kick = .16; setView();
   const p = mate.o.position.clone(); mate.setHero(1 - n); if (force) mate.o.position.copy(player.pos).add(V3(1.5, 0, 1)); sfx('reload', .5, 1.5); return !!p;
 }
@@ -486,7 +486,7 @@ function hitMark(crit, kill) { const h = $('hit'); h.style.setProperty('--c', ki
 const isFoe = h => h.type === 'drone' || h.type === 'boss' || h.type === 'foe';
 const COLORS = { bullet: 0xffb060, pellets: 0xffc27a, pierce: 0xffe0a0, shell: 0x6ff0e0, zap: 0x66e8ff, citrus: 0xffa030 };
 function fire() {
-  const w = cw(), big = w.type === 'slow'; if (G.cool > 0 || G.cds[G.wi] > G.t || G.over || G.cine) return;
+  const w = cw(), big = w.type === 'slow'; if (G.cool > 0 || G.cds[G.wi] > G.t || G.over || G.cine || G.slay) return;
   G.cds[G.wi] = G.t + w.rate; G.shots++;
   const spread = w.kind === 'pellets' ? .003 : w.spread * lerp(1, w.scope ? 0 : .25, player.ads) * (1 + Math.hypot(player.vel.x, player.vel.z) * .08);
   const d = V3(rand(-1, 1) * spread, rand(-1, 1) * spread, -1).normalize().applyQuaternion(camera.quaternion), o = camera.position.clone();
@@ -631,13 +631,62 @@ function finaleShot(mw, o, d) {
   if (!G.scoped) { tracer(mw, far, 0xffe6b0, .07, .22); return notice('저격 모드에서만 코어를 맞힐 수 있어요', 1.6); }
   const q = F.spots.filter(x => !x.done).map(x => ({ x, t: sphereHit(o, d, x.p, x.r) })).filter(x => x.t < Infinity).sort((a, b) => a.t - b.t)[0];
   if (!q) { tracer(mw, far, 0xffe6b0, .07, .22); return notice('빗나갔어요! 침착하게 다시 한 발', 1.3); }
-  const p = q.x.p.clone(); q.x.done = true; G.hits++; tracer(mw, p, 0xfff0c0, .16, .4); hitMark(true, true); FX.flash = .6; shake(.9); explode(p, 7, 0xffa030); ring(p, 16, .7, 0xffd070); spark(p, 90, 0xffc050, 22, .3, 1.1); sfx('boom', 1.6, .7); sfx('clang', 1.2, .6);
-  if (F.spots.some(x => !x.done)) { F.steer = true; sfx('roar', 1.4, .8); return notice('한 발 명중! 남은 코어도 노리세요', 1.8); }
-  const b = F.b; G.fin = null; endFinale(); FX.slow = 1; if (isTouch) setAim(false); else aimHeld = false; b.die(); notice('마무리 저격 성공!', 2.4);
+  const p = q.x.p.clone(); q.x.done = true; G.hits++; hitMark(true, true);
+  if (F.spots.every(x => x.done)) return startSlay(F, mw, p);
+  tracer(mw, p, 0xfff0c0, .16, .4); FX.flash = .6; shake(.9); explode(p, 7, 0xffa030); ring(p, 16, .7, 0xffd070); spark(p, 90, 0xffc050, 22, .3, 1.1); sfx('boom', 1.6, .7); sfx('clang', 1.2, .6); F.steer = true; sfx('roar', 1.4, .8); notice('한 발 명중! 남은 코어도 노리세요', 1.8);
+}
+/* 격파 장면: 총알을 따라 날아가 코어를 꿰뚫고, 멈칫한 뒤 왕이 터지는 모습을 돌아가며 비춘다 */
+// aim은 총알을 옆에서 비추는 시간, hit은 명중, stop은 명중 뒤 멈칫하는 시간(초)
+const SLAY = { aim: .65, hit: 1.5, stop: .2 };
+let slug = null;
+function makeSlug() {
+  const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0xffc860, metalness: .9, roughness: .25, emissive: 0xff8a20, emissiveIntensity: .7 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .34, 14).rotateX(Math.PI / 2), m), tip = new THREE.Mesh(new THREE.ConeGeometry(.09, .3, 14).rotateX(Math.PI / 2), m); tip.position.z = .32; g.add(body, tip);
+  g.halo = glow(0xffb040, 1.3, 2); g.halo.position.z = -.2; g.add(g.halo); g.visible = false; scene.add(g); return g;
+}
+function startSlay(F, mw, to) {
+  const d = to.clone().sub(mw), len = d.length(); d.divideScalar(len); const back = trace(to, d.clone().negate(), len, true).t, run = clamp(Math.min(len, back - 1.5), 12, len);
+  G.fin = null; endFinale(); if (isTouch) setAim(false); else aimHeld = false; fireHeld = false; FX.slow = 1;
+  G.slay = { b: F.b, t: 0, step: 0, d, to, from: to.clone().addScaledVector(d, -run), run, all: F.spots.map(x => x.p.clone()), side: rand() < .5 ? -1 : 1, star: glow(0xffffff, 1, 3) }; G.slay.star.visible = false; scene.add(G.slay.star);
+  gunPivot.visible = false; setThermal(false); $('hud').classList.remove('scoped'); G.scoped = false; player.ads = 0; document.body.classList.add('cine', 'slay'); $('speed').hidden = false; slug.visible = true; slug.lookAt(slug.position.clone().add(d));
+  FX.flash = .5; sfx('boom', 1.1, 1.5); sfx('laser', 1, .5); try { navigator.vibrate && navigator.vibrate(40); } catch {}
+}
+function endSlay() { if (slug) slug.visible = false; document.body.classList.remove('slay'); $('speed').hidden = $('slain').hidden = true; if (G && G.slay) { scene.remove(G.slay.star); G.slay.star.material.dispose(); G.slay = null; document.body.classList.remove('cine'); gunPivot.visible = true; player.vel.set(0, 0, 0); } }
+function slayHit(c) {
+  const p = c.to; slug.visible = false; $('speed').hidden = true; c.star.visible = true; c.star.position.copy(p); FX.flash = .3; shake(1); sfx('boom', 2, .45); sfx('clang', 1.6, .45); sfx('zap', 1.3, .5); try { navigator.vibrate && navigator.vibrate([60, 40, 220]); } catch {}
+  // 코어에서 사방으로 터져 나가는 빛줄기
+  for (let i = 0; i < 18; i++) { const v = V3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(); tracer(p, p.clone().addScaledVector(v, rand(18, 42)), i % 3 ? 0xffc050 : 0x9fdcff, rand(.12, .4), rand(.5, 1)); }
+  tracer(p, p.clone().addScaledVector(c.d, 90), 0xffffff, 1.1, .7); spark(p, 120, 0xffd060, 30, .34, 1.4, c.d); spark(p, 70, 0x9fdcff, 20, .26, 1.2);
+  for (let i = 0; i < c.all.length; i++) for (let k = i + 1; k < c.all.length; k++) for (let n = 0; n < 4; n++) arc(c.all[i], c.all[k], 0xffe0a0, .25, .6);
+}
+function slayBurst(c) {
+  const p = c.to; c.b.die(); FX.slow = .3; FX.flash = .5; c.hold = .5; shake(1); sfx('boom', 1.9, .6); sfx('roar', 1.8, .5);
+  c.all.forEach((q, i) => after(i * .1, () => explode(q, 11, 0xffa030))); [0xffd070, 0x8fd0ff, 0xff7a30].forEach((col, i) => after(i * .12, () => { ring(p, 34 - i * 6, 1, col); ring(V3(p.x, .2, p.z), 48 - i * 8, 1.3, col); }));
+  for (let i = 0; i < 12; i++) after(.1 + i * .06, () => explode(p.clone().add(V3(rand(-7, 7), rand(-5, 6), rand(-4, 4))), rand(3, 6), i % 2 ? 0xff8a28 : 0xffd060, i % 3));
+  $('slainName').textContent = c.b.name;
+}
+function stepSlay(raw) {
+  const c = G.slay, S = SLAY, p = slug.position, right = V3(-c.d.z, 0, c.d.x).normalize().multiplyScalar(c.side), eye = V3(), at = V3(); c.t += raw; const t = c.t; let fov = 60, dt = raw;
+  G.invul = Math.max(G.invul || 0, 1);
+  if (t < S.hit) {
+    // 처음엔 총알 옆에 바짝 붙었다가, 뒤로 돌아가 함께 날아간다
+    const k = clamp((t - S.aim) / (S.hit - S.aim), 0, 1), slow = Math.min(t, S.aim) / S.aim * .06, u = slow + (1 - slow) * k * k * (3 - 2 * k), was = p.clone(); p.copy(c.from).addScaledVector(c.d, c.run * u); slug.rotateZ(raw * 26); if (c.t > raw * 1.5) { const a = t * 30; for (const s of [0, Math.PI]) tracer(was.clone().addScaledVector(right, Math.cos(a + s) * .16).add(V3(0, Math.sin(a + s) * .16, 0)), p.clone().addScaledVector(right, Math.cos(a + s + .5) * .16).add(V3(0, Math.sin(a + s + .5) * .16, 0)), s ? 0x6fc8ff : 0xffc050, .035 + k * .09, .45); spark(p, 2, 0xffd080, 2.5, .05, .4, c.d.clone().negate()); }
+    const q = inOut((t - S.aim * .75) / .45); eye.copy(p).addScaledVector(c.d, lerp(1.5 - t * .5, -2.6, q)).addScaledVector(right, lerp(1.15, .5, q)); eye.y += lerp(.22, .55, q); at.copy(p).addScaledVector(c.d, lerp(0, 7, q)); fov = lerp(40, 88, inOut((t - S.aim * .75) / .7)); $('speed').style.opacity = k; FX.shake = Math.max(FX.shake, k * .3);
+    if (c.step === 0 && t > S.aim) { c.step = 1; sfx('whoosh', 1.7, .55); sfx('screech', .5, 1.4); }
+  } else {
+    if (c.step < 2) { c.step = 2; slayHit(c); }
+    const h = t - S.hit; if (h < S.stop) dt = raw * .12; else if (c.step === 2) { c.step = 3; slayBurst(c); }
+    const g = h < S.stop ? h / S.stop : Math.max(0, 1 - (h - S.stop) / .7); c.star.scale.setScalar(3 + g * 13); c.star.material.opacity = Math.min(1, g * 1.4);
+    const wide = c.b.fin.wide, m = inOut((h - .1) / .9), a = Math.atan2(-c.d.x, -c.d.z) + c.side * lerp(.1, .55, clamp(h / 6, 0, 1)), D = lerp(wide * .42, wide, m) + h * .8; const v = V3(Math.sin(a), 0, Math.cos(a)).multiplyScalar(D); eye.copy(c.to).add(v); eye.y = Math.max(lerp(c.to.y, c.to.y * .55 + 2, m), 1.6);
+    const l = eye.distanceTo(c.to), w = trace(c.to, eye.clone().sub(c.to).divideScalar(l), l, true); if (w.type) eye.copy(c.to).lerp(w.p, .92); at.copy(c.to).lerp(c.b.core, m * .7); fov = lerp(74, 62, m);
+  }
+  if (c.step === 3) { if (c.hold > 0 && (c.hold -= raw) <= 0) $('slain').hidden = false; dt = raw * FX.slow; G.t += dt; runTimers(dt); if (!G.slay) return; if (act) act.update(dt); boss.update(dt); }
+  const j = FX.shake ** 2 * opt.shake * (t < S.hit ? .05 : .5); camera.position.copy(eye).add(V3(rand(-j, j), rand(-j, j), rand(-j, j))); camera.up.set(0, 1, 0); camera.lookAt(at); if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); } camera.updateMatrixWorld(true); muzzleFlash.material.opacity = 0; muzzleLight.intensity = 0; updateFX(dt); FX.flash = Math.max(0, FX.flash - Math.max(0, raw - dt) * 2.6);   // 섬광은 슬로모션과 상관없이 바로 걷힌다
+  if (c.b.dying > c.b.fin.blast + .7 || t > 14) endSlay();
 }
 const finLock = () => { if (!G.fin) return false; notice(LAST.wait, 1.2); return true; };
 function ult() {
-  if (!G.ultReady || G.over || G.cine || finLock()) return; const big = bigFoe(), at = big ? big.core : nearest(player.pos); if (!at) return notice('목표가 나타나면 쏠 수 있어요', 1.4);
+  if (!G.ultReady || G.over || G.cine || G.slay || finLock()) return; const big = bigFoe(), at = big ? big.core : nearest(player.pos); if (!at) return notice('목표가 나타나면 쏠 수 있어요', 1.4);
   G.ultReady = false; G.ult = 0; const base = V3(player.pos.x, groundAt(player.pos.x, player.pos.z, player.pos.y), player.pos.z), to = at.clone(), Y = Math.atan2(to.x - base.x, to.z - base.z), m = mate.o;
   const room = x => trace(V3(base.x, base.y + 1.3, base.z), V3(x * 2, .8, -4.6).normalize().applyAxisAngle(V3(0, 1, 0), Y), 6, true).t;
   const c = G.cine = { t: 0, side: room(-1) > room(1) ? -1 : 1, big, to, base, Y, back: m.position.clone(), step: 0, hid: [], orbs: [glow(0xffffff, 1, 3), glow(0x3fb4ff, 1, 3), glow(0xff5f9a, 1, 3)] }; c.orbs.forEach(o => { o.visible = false; scene.add(o); });
@@ -722,7 +771,7 @@ function makeBoss() {
   const twist = (b, a) => { if (!a) return; b.parent.getWorldQuaternion(q); ax.set(1, 0, 0).applyQuaternion(o.quaternion).applyQuaternion(q.invert()); b.quaternion.premultiply(q2.setFromAxisAngle(ax.normalize(), a)); b.updateMatrixWorld(true); };
   const B = {
     o, core, bone, alive: false, H, name: '왕로봇 적조 거신', tip: '가슴의 주황색 핵을 노리세요',
-    fin: { title: '마지막 한 발!', text: '저격총으로 왕로봇의 가슴 코어를 맞히세요', spots: [{ r: 3.3, at: () => core }], begin() { B.atk = null; beams.forEach(b => b.visible = false); } },
+    fin: { title: '마지막 한 발!', text: '저격총으로 왕로봇의 가슴 코어를 맞히세요', spots: [{ r: 3.3, at: () => core }], wide: 36, blast: 5.2, begin() { B.atk = null; beams.forEach(b => b.visible = false); } },
     reset() { Object.assign(B, { alive: false, active: false, hp: B.maxHp = G && G.mode === 'easy' ? CFG.bossHpEasy : CFG.bossHp, lag: 1, a: Math.PI, R: 51, sink: -H - 6, atk: null, cd: 3, armL: 0, armR: 0, lean: 0, stepT: 0, seq: 0, rage: false, called: 0, dying: 0, hot: 0 }); o.visible = coreGlow.visible = false; beams.forEach(b => b.visible = false); },
     rise() {
       o.visible = coreGlow.visible = true; B.active = true; B.a = player.yaw + Math.PI; radio('boss'); sfx('roar', 1.4, .7); goal('');
@@ -889,6 +938,7 @@ const setT2 = (e, v) => { if (e.textContent !== v) e.textContent = v; };
 let last = 0, skyFlash = 0, wt = 0;
 function runTimers(dt) { for (let i = timers.length; i--;) { const t = timers[i]; if (!t) continue; t.s -= dt; if (t.s <= 0) { timers.splice(i, 1); t.fn(); } } }
 function step(raw) {
+  if (running && G.slay) return stepSlay(raw);
   if (running && G.cine) { G.t += raw; stepUlt(raw); if (G.cine && G.cine.step === 3) runTimers(raw * FX.slow); camera.updateMatrixWorld(true); updateFX(raw * (G.cine && G.cine.step === 3 ? .6 : 1)); return; }
   const dt = raw * FX.slow; G.t += dt; runTimers(dt); if (!running) return;
   G.cool -= dt; G.invul = Math.max(0, (G.invul || 0) - dt); G.flashT = (G.flashT || 0) - dt; muzzleFlash.material.opacity = G.flashT > 0 ? 1 : 0; muzzleLight.intensity = G.flashT > 0 ? 22 : 0;
@@ -941,7 +991,9 @@ function look(dx, dy, k = 1) { const s = .0021 * opt.sens * k * lerp(1, cw().zoo
 addEventListener('keydown', e => { if (!running) return; if (['Space', 'Tab'].includes(e.code) || e.code.startsWith('Arrow')) e.preventDefault(); if (e.repeat) return; keys[e.code] = true; if (e.code === 'KeyQ') swap(); if (e.code === 'KeyF') ult(); if (/^Digit[123]$/.test(e.code)) pick(+e.code[5] - 1); if (e.code === 'KeyT') { G.thermal = !G.thermal; if (G.scoped) sfx('reload', .3, 2.2); } if (e.code === 'Escape' || e.code === 'KeyP') show('paused'); });
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('mousemove', e => { if (running && !isTouch) look(e.movementX, e.movementY); });
-$('view').addEventListener('mousedown', e => { if (!running || isTouch) return; if (!locked()) try { const r = $('view').requestPointerLock(); r && r.catch && r.catch(() => {}); } catch {} if (e.button === 0) { fireHeld = true; fire(); } if (e.button === 2) aimHeld = true; });
+// 격파 장면은 2초쯤 지나면 눌러서 넘길 수 있다
+$('view').addEventListener('pointerdown', () => { if (running && G.slay && G.slay.t > SLAY.hit + 2) endSlay(); });
+$('view').addEventListener('mousedown', e => { if (!running || isTouch || G.slay) return; if (!locked()) try { const r = $('view').requestPointerLock(); r && r.catch && r.catch(() => {}); } catch {} if (e.button === 0) { fireHeld = true; fire(); } if (e.button === 2) aimHeld = true; });
 addEventListener('mouseup', e => { if (e.button === 0) fireHeld = false; if (e.button === 2) aimHeld = false; });
 addEventListener('contextmenu', e => e.preventDefault());
 let wheelAt = 0; addEventListener('wheel', e => { if (!running || Math.abs(e.deltaY) < 4 || performance.now() - wheelAt < 180) return; wheelAt = performance.now(); cycle(e.deltaY > 0 ? 1 : -1); }, { passive: true });
@@ -992,7 +1044,7 @@ async function load() {
   let floor; track(tl.loadAsync(asset('sky', 'jpg')).then(t => { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; skyTex = t; })); track(tl.loadAsync('assets/floor.jpg').then(t => { t.colorSpace = THREE.SRGBColorSpace; floor = t; }));
   let quay; track(tl.loadAsync(asset('sky_port', 'jpg')).then(t => { t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; skyPort = t; })); track(tl.loadAsync('assets/quay.jpg').then(t => { t.colorSpace = THREE.SRGBColorSpace; quay = t; }));
   for (const n of SOUNDS) track(fetch(`assets/${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).then(b => audio.raw[n] = b).catch(() => {}));
-  await Promise.all(jobs); Object.assign(models, buildGuns()); resize(); buildWorld(floor); initFX(); buildViewModels(); surfs.push(makeSurf(), makeSurf());
+  await Promise.all(jobs); Object.assign(models, buildGuns()); resize(); buildWorld(floor); initFX(); buildViewModels(); surfs.push(makeSurf(), makeSurf()); slug = makeSlug();
   const kit = KIT = { scene, models, V3, rand, clamp, damp, lerp, player, spark, puff, light, ring, explode, shake, sfx, glow, hurt, radio, notice, after, launch, isTouch, PACE, canvasTex, glowTex, puffTex, ringTex, FX, ray, sphereHit, collide, hitMark, gainUlt, drop, spawnDrones, bolt, bossBar, toBoss, checkpoint, quayTex: quay, said: true, G: () => G, drones: () => drones, blastDrones: (p, r, d) => { for (const e of [...drones]) if (e.o.position.distanceTo(p) < r) damageDrone(e, d, true); }, sees: m => { const v = tmp3.copy(camera.position).sub(m).clone(), l = v.length(); return trace(m, v.normalize(), l, true).type === null; },
     puffTex, trace, arc, travel, ending, clear: (a, b) => { const v = b.clone().sub(a), l = v.length(); return trace(a, v.normalize(), l, true).type === null; }, safe: s => G.invul = s, isFin, startFinale };
   port = acts.port = makePort(kit); port.chief = port.kraken;
