@@ -19,7 +19,7 @@ VIEW.fit = () => {
 VIEW.fit(); addEventListener('resize', VIEW.fit);
 </script>
 <!-- 고쳐서 올릴 때마다 v 숫자를 올린다(game.js 맨 위 import 3개도). 안 올리면 예전 파일이 섞여 보인다 -->
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=16">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -96,7 +96,7 @@ VIEW.fit(); addEventListener('resize', VIEW.fit);
   <div id="armory" hidden>
     <header><h2>무기 정비하기</h2><button id="armBack">처음으로</button></header>
     <div id="armList"></div>
-    <section id="armInfo"><h1 id="armName"></h1><p id="armDesc"></p><dl id="armStats"></dl><p id="armWhere">출격할 곳 <b id="armStage"></b></p><button id="armGo">출격</button></section>
+    <section id="armInfo"><h1 id="armName"></h1><p id="armDesc"></p><dl id="armStats"></dl><p id="armWhere">출격할 곳 <b id="armStage"></b></p><button id="armGo">출격</button><div id="armModes" role="group" aria-label="난이도" hidden><button data-mode="easy">쉬움</button><button data-mode="normal">어려움</button><button id="armModeBack">뒤로</button></div></section>
     <section id="armMods" aria-label="개조"></section>
   </div>
 </main>
@@ -107,6 +107,6 @@ VIEW.fit(); addEventListener('resize', VIEW.fit);
   <button id="introSkip">건너뛰기</button>
 </div>
 <div id="wait" hidden><span id="waitText">다음 무대를 불러오는 중</span></div>
-<script type="module" src="game.js?v=15"></script>
+<script type="module" src="game.js?v=16"></script>
 </body>
 </html>
