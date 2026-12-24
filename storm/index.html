@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>수달 & 해달: 붉은 폭풍</title>
+<meta name="description" content="수달과 해달이 붉은 폭풍 속 바다 위 공장에서 거대 로봇과 싸우는 1인칭 3D 슈팅 게임">
+<meta property="og:title" content="수달 & 해달: 붉은 폭풍">
+<meta property="og:image" content="https://spaltino.github.io/seoul-to-jeju/storm/assets/key.jpg">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud" hidden>
+  <div id="hurt"></div>
+  <div id="cross"><i></i><i></i><i></i><i></i></div>
+  <div id="hit"></div>
+  <div id="threat"></div>
+
+  <div id="boss" hidden>
+    <div class="row"><b>적조 거신</b><span id="bossTip">가슴의 주황색 핵을 노리세요</span></div>
+    <div class="bar"><i id="bossLag"></i><i id="bossHp"></i></div>
+  </div>
+  <div id="goal"></div>
+  <div id="radio"><img id="radioFace" alt=""><p><b id="radioName"></b><span id="radioText"></span></p></div>
+  <div id="notice"></div>
+
+  <div id="team">
+    <div class="hero" id="h0"><img src="../img/sudal.png" alt=""><div><b>수달</b><div class="bar"><i></i></div></div></div>
+    <div class="hero" id="h1"><img src="../img/haedal.png" alt=""><div><b>해달</b><div class="bar"><i></i></div></div></div>
+  </div>
+  <div id="gun"><span id="ammo">30</span><small id="mag">/ 30</small><em id="gunName">돌격 소총</em><div id="ult"><i></i><span>합동 포격</span></div></div>
+</div>
+
+<div id="touch" hidden>
+  <div id="stick"><i></i></div>
+  <button id="tFire">발사</button><button id="tJump">점프</button><button id="tSwap">교대</button>
+  <button id="tReload">장전</button><button id="tUlt">포격</button><button id="tPause">멈춤</button>
+</div>
+
+<main id="menu">
+  <div class="panel" id="title">
+    <p class="kicker">제주 대작전 외전</p>
+    <h1>붉은 폭풍</h1>
+    <p class="lead">바다 위 공장에서 거대 로봇이 깨어났습니다. 수달과 해달이 교대로 싸워 제주 바다를 지켜 주세요.</p>
+    <div id="loading"><div class="bar"><i id="loadBar"></i></div><span id="loadText">불러오는 중</span></div>
+    <div id="start" hidden>
+      <div class="buttons"><button class="go" data-mode="normal">출격</button><button data-mode="easy">쉬움으로 출격</button></div>
+      <dl class="keys">
+        <div><dt>W A S D</dt><dd>이동</dd></div><div><dt>마우스</dt><dd>조준과 발사</dd></div>
+        <div><dt>오른쪽 버튼</dt><dd>정밀 조준</dd></div><div><dt>Q</dt><dd>수달·해달 교대</dd></div>
+        <div><dt>Space</dt><dd>점프</dd></div><div><dt>Shift</dt><dd>달리기</dd></div>
+        <div><dt>R</dt><dd>장전</dd></div><div><dt>F</dt><dd>합동 포격</dd></div>
+      </dl>
+    </div>
+  </div>
+  <div class="panel" id="paused" hidden>
+    <h1>잠시 멈춤</h1>
+    <label>마우스 감도 <input id="sens" type="range" min="0.3" max="2.5" step="0.1"></label>
+    <label>소리 크기 <input id="vol" type="range" min="0" max="1" step="0.05"></label>
+    <label>화면 흔들림 <input id="shakeAmt" type="range" min="0" max="1" step="0.1"></label>
+    <div class="buttons"><button class="go" id="resume">계속하기</button><button id="quit">처음으로</button></div>
+  </div>
+  <div class="panel" id="over" hidden>
+    <h1 id="overTitle"></h1>
+    <p class="lead" id="overText"></p>
+    <dl class="keys" id="stats"></dl>
+    <div class="buttons"><button class="go" id="again">다시 출격</button><button id="home">처음으로</button></div>
+  </div>
+</main>
+<script type="module" src="game.js"></script>
+</body>
+</html>
