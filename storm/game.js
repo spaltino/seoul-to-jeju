@@ -692,7 +692,7 @@ const cache = {}; const setT = (id, v) => { if (cache[id] !== v) { cache[id] = v
 function updateHUD(dt) {
   const h = G.heroes[G.cur]; $('cool').style.transform = `scaleX(${cw().type === 'slow' ? ready() : 1})`;
   G.heroes.forEach((x, i) => { const e = $('h' + i); e.classList.toggle('on', i === G.cur); e.classList.toggle('down', x.down > 0); e.querySelector('i').style.transform = `scaleX(${x.down > 0 ? 1 - x.down / 14 : x.hp / 100})`; });
-  $('ult').firstElementChild.style.transform = `scaleX(${G.ult / CFG.ultNeed})`; $('ult').classList.toggle('ready', G.ultReady); setT2($('ult').lastElementChild, G.ultReady ? 'F 합동 포격' : '합동 포격'); if (isTouch) { const p = Math.round(G.ult / CFG.ultNeed * 100); if (cache.ultP !== p) { cache.ultP = p; $('tUlt').style.setProperty('--p', p + '%'); } $('tUlt').classList.toggle('ready', G.ultReady); }
+  $('ult').firstElementChild.style.transform = `scaleX(${G.ult / CFG.ultNeed})`; $('ult').classList.toggle('ready', G.ultReady); setT2($('ult').lastElementChild, G.ultReady ? 'F 합동 포격' : '합동 포격'); if (isTouch) $('tUlt').classList.toggle('ready', G.ultReady);
   G.hurt = Math.max(0, (G.hurt || 0) - dt * 1.1); $('hurt').style.opacity = Math.max(G.hurt, h.hp < 30 ? .35 + Math.sin(G.t * 6) * .12 : 0); G.threat = Math.max(0, (G.threat || 0) - dt); $('threat').style.opacity = G.threat;
   G.hitT = Math.max(0, (G.hitT || 0) - dt); $('hit').style.opacity = G.hitT > 0 ? 1 : 0;
   $('cross').style.setProperty('--g', (5 + Math.hypot(player.vel.x, player.vel.z) * .8 + player.recoil * 190) * (1 - player.ads * .6) + 'px');
@@ -771,9 +771,9 @@ if (isTouch) {
   };
   const hold = (id, on, off) => { $(id).addEventListener('pointerdown', () => running && on()); for (const t of ['pointerup', 'pointercancel']) $(id).addEventListener(t, off); };
   for (const id of ['view', 'tFire', 'tJump']) drags($(id));
-  hold('tFire', () => fireHeld = true, () => fireHeld = false); hold('tJump', () => keys.Space = true, () => keys.Space = false);
+  hold('tFire', () => { fireHeld = true; fire(); }, () => fireHeld = false); hold('tJump', () => keys.Space = true, () => keys.Space = false);
   $('tSwap').addEventListener('pointerdown', () => running && swap()); $('tUlt').addEventListener('pointerdown', () => running && ult()); $('gun').addEventListener('pointerdown', () => running && cycle(1)); $('tPause').addEventListener('click', () => show('paused'));
-  const setAuto = v => { touch.auto = v; store.set('auto', v ? '1' : '0'); document.body.classList.toggle('manual', !v); fireHeld = false; };
+  const setAuto = v => { touch.auto = v; store.set('auto', v ? '1' : '0'); fireHeld = false; };
   $('autoFire').checked = touch.auto; $('autoFire').onchange = e => setAuto(e.target.checked); setAuto(touch.auto);
   addEventListener('resize', () => { touch.release(); keys.Space = fireHeld = false; });
 }

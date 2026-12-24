@@ -140,13 +140,12 @@ input[type=range]{width:220px;accent-color:var(--orange)}
 #touch button{pointer-events:auto}#touch button:active{background:rgba(246,236,230,.35)}
 #stick{left:calc(28px + var(--sl));bottom:calc(76px + var(--sb));width:120px;height:120px}
 #stick i{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:rgba(246,236,230,.6)}
-#tJump,#tFire{right:calc(26px + var(--sr));bottom:calc(76px + var(--sb));width:84px;height:84px}
-#tFire{display:none;background:rgba(255,110,40,.6)!important}
+#tFire{right:calc(26px + var(--sr));bottom:calc(76px + var(--sb));width:84px;height:84px;font-size:17px!important;background:rgba(255,110,40,.6)!important}#tFire:active{background:rgba(255,150,80,.85)!important}
 #tSwap{right:calc(122px + var(--sr));bottom:calc(72px + var(--sb));width:66px;height:66px}
-#tUlt{right:calc(35px + var(--sr));bottom:calc(172px + var(--sb));width:66px;height:66px;background:linear-gradient(0deg,rgba(180,80,26,.85) var(--p,0%),rgba(20,7,8,.5) var(--p,0%))!important;color:rgba(246,236,230,.7)}
-#tUlt.ready{background:var(--orange)!important;color:#230c04;box-shadow:0 0 0 4px rgba(255,138,60,.4)}
+#tJump{right:calc(35px + var(--sr));bottom:calc(172px + var(--sb));width:66px;height:66px}
+/* 합동 포격은 게이지가 다 찼을 때만 나타남 */
+#tUlt{display:none;right:calc(116px + var(--sr));bottom:calc(150px + var(--sb));width:70px;height:70px;line-height:1.15;background:#ffd23c!important;color:#230c04;box-shadow:0 0 0 5px rgba(255,210,60,.35)!important}#tUlt.ready{display:block}
 #tPause{right:calc(16px + var(--sr));top:max(12px,var(--st));width:50px;height:50px;font-size:13px!important}
-.manual #tFire{display:block}.manual #tJump{right:calc(122px + var(--sr));bottom:calc(146px + var(--sb));width:66px;height:66px}
 .touchTip,.touchOnly{display:none}.touch .touchTip{display:block;font-size:15px;line-height:1.55;max-width:30em;text-shadow:0 1px 6px #000}.touch .touchOnly{display:flex}
 #autoFire{width:28px;height:28px;accent-color:var(--orange)}
 .touch #slots,.touch #ult,.touch .keys:not(#stats){display:none}
