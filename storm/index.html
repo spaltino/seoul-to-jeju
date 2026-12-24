@@ -7,6 +7,17 @@
 <meta name="description" content="수달과 해달이 제주항에서 외계 바다 생물과 로봇군단을 막고 왕로봇과 싸우는 1인칭 3D 슈팅 게임">
 <meta property="og:title" content="수달 & 해달: 붉은 폭풍">
 <meta property="og:image" content="https://spaltino.github.io/seoul-to-jeju/storm/assets/key.jpg">
+<script>
+// 화면 크기 기준. 휴대폰을 세로로 들면 게임을 90도 눕혀 그려서 항상 가로로 보이게 한다 (아이폰은 웹에서 회전을 고정할 수 없음)
+const VIEW = { w: 0, h: 0, rot: false, at: e => VIEW.rot ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY] };
+VIEW.fit = () => {
+  const c = document.documentElement, W = innerWidth, H = innerHeight; VIEW.rot = matchMedia('(pointer:coarse)').matches && H > W;
+  VIEW.w = VIEW.rot ? H : W; VIEW.h = VIEW.rot ? W : H;
+  for (const [k, v] of [['rot', VIEW.rot], ['wide', VIEW.w > 700], ['narrow', VIEW.w <= 700], ['short', VIEW.h <= 460], ['tall', VIEW.w <= 760 && VIEW.h > 460]]) c.classList.toggle(k, v);
+  c.style.setProperty('--vw', VIEW.w / 100 + 'px'); c.style.setProperty('--vh', VIEW.h / 100 + 'px');
+};
+VIEW.fit(); addEventListener('resize', VIEW.fit);
+</script>
 <link rel="stylesheet" href="style.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
@@ -41,8 +52,6 @@
 </div>
 
 <div id="fade"></div>
-
-<div id="turn" hidden><i></i><b>휴대폰을 가로로 돌려 주세요</b><p>돌리면 바로 이어집니다.<br>화면이 안 돌아가면 회전 잠금을 꺼 주세요.</p><button id="turnSkip">세로로 계속하기</button></div>
 
 <main id="menu">
   <div class="panel" id="title">

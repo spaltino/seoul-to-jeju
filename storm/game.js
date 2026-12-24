@@ -77,7 +77,7 @@ composer.addPass(lens);
 
 let pixelRatio = Math.min(devicePixelRatio, 1.25);
 function resize() {
-  const w = innerWidth, h = innerHeight;
+  const { w, h } = VIEW;
   camera.aspect = w / h; camera.updateProjectionMatrix();
   renderer.setPixelRatio(pixelRatio); renderer.setSize(w, h, false);
   composer.setPixelRatio(pixelRatio); composer.setSize(w, h);
@@ -684,9 +684,7 @@ function lose() { G.over = true; FX.slow = .3; goal(''); after(.7, () => { FX.sl
 const clock = s => `${s / 60 | 0}분 ${String(s % 60 | 0).padStart(2, '0')}초`;
 function finish(t, s) { const best = +store.get('best.' + G.mode, 0); $('overTitle').textContent = t; $('overText').textContent = s; const rows = [['시간', clock(G.t)], ['명중률', Math.min(100, Math.round(G.hits / Math.max(1, G.shots) * 100)) + '%'], ['쓰러뜨린 적', G.kills]]; if (G.win) rows.push(['최고 기록', clock(best ? Math.min(best, G.t) : G.t)]); $('stats').innerHTML = rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join(''); $('cont').hidden = !!G.win; $('cont').textContent = `${PLACES[G.check]}부터 이어서`; $('again').classList.toggle('go', !!G.win); $('again').textContent = G.win ? '다시 출격' : '처음부터'; show('over'); }
 function show(p) { $('hud').classList.remove('scoped'); if (G) G.scoped = false; if (port) setThermal(false); armory.open = p === 'armory'; $('menu').classList.toggle('arm', p === 'armory'); const ck = store.get('check', ''); $('resumeRun').hidden = !PLACES[ck] || ck === 'port'; $('resumeRun').textContent = `${PLACES[ck]}부터 이어서`; running = false; touch.release(); fireHeld = aimHeld = false; for (const k in keys) keys[k] = false; if (document.pointerLockElement) document.exitPointerLock(); for (const n of ['title', 'paused', 'over', 'armory']) $(n).hidden = n !== p; $('menu').hidden = false; $('menu').classList.toggle('clear', p !== 'title' && p !== 'armory'); $('hud').hidden = p !== 'paused'; $('touch').hidden = true; if (audio.music) audio.music.gain.value = .14; }
-let portraitOk = false;
-const askTurn = () => { const ask = isTouch && !portraitOk && innerHeight > innerWidth; $('turn').hidden = !ask; return ask; };
-function play() { $('menu').hidden = true; $('hud').hidden = false; $('touch').hidden = !isTouch; running = !askTurn(); last = performance.now(); if (audio.music) audio.music.gain.value = .28; if (!isTouch) try { const r = $('view').requestPointerLock(); r && r.catch && r.catch(() => {}); } catch {} }
+function play() { $('menu').hidden = true; $('hud').hidden = false; $('touch').hidden = !isTouch; running = true; last = performance.now(); if (audio.music) audio.music.gain.value = .28; if (!isTouch) try { const r = $('view').requestPointerLock(); r && r.catch && r.catch(() => {}); } catch {} }
 const start = (mode, from) => { initAudio(); armory.open = false; $('menu').classList.remove('arm'); $('fade').classList.remove('on'); store.set('mode', mode); reset(mode, from); play(); };
 
 /* ───────── HUD ───────── */
@@ -740,7 +738,7 @@ const armory = {
     $('armList').querySelectorAll('button').forEach(b => b.onclick = () => { a.sel = +b.dataset.w; a.spin = 0; a.draw(); }); $('armMods').querySelectorAll('button').forEach(b => b.onclick = () => { store.set('mod.' + w.id, b.dataset.m); sfx('reload', .6, 1.4); a.draw(); });
     a.guns.forEach((g, i) => g.visible = i === a.sel);
   },
-  render(now) { const a = armory, g = a.guns[a.sel], t = now / 1000, asp = innerWidth / innerHeight; a.spin = damp(a.spin, 1, 3, .016); g.rotation.set(Math.sin(t * .5) * .07, Math.sin(t * .45) * .55 + (1 - a.spin) * 1.6, 0); g.position.y = Math.sin(t * 1.1) * .02 + (asp < 1 ? .55 : .16); a.cam.aspect = asp; a.cam.position.set(0, .1, asp < 1 ? 6.4 / Math.max(.6, asp * 1.5) : 5.4 / Math.min(1, asp / 1.7)); a.cam.lookAt(0, .1, 0); a.cam.updateProjectionMatrix(); renderer.toneMappingExposure = 1.2; renderer.setRenderTarget(null); renderer.render(a.scene, a.cam); renderer.toneMappingExposure = envNow.exp; },
+  render(now) { const a = armory, g = a.guns[a.sel], t = now / 1000, asp = VIEW.w / VIEW.h; a.spin = damp(a.spin, 1, 3, .016); g.rotation.set(Math.sin(t * .5) * .07, Math.sin(t * .45) * .55 + (1 - a.spin) * 1.6, 0); g.position.y = Math.sin(t * 1.1) * .02 + (asp < 1 ? .55 : .16); a.cam.aspect = asp; a.cam.position.set(0, .1, asp < 1 ? 6.4 / Math.max(.6, asp * 1.5) : 5.4 / Math.min(1, asp / 1.7)); a.cam.lookAt(0, .1, 0); a.cam.updateProjectionMatrix(); renderer.toneMappingExposure = 1.2; renderer.setRenderTarget(null); renderer.render(a.scene, a.cam); renderer.toneMappingExposure = envNow.exp; },
 };
 
 /* ───────── 입력 ───────── */
@@ -759,16 +757,16 @@ addEventListener('blur', () => { if (running && !debug) show('paused'); }); docu
 if (isTouch) {
   document.body.classList.add('touch'); const stick = $('stick'), nub = stick.firstElementChild, drag = new Map(), R = 56; let mover = null, ox = 0, oy = 0;
   // 왼쪽 아래는 어디를 눌러도 그 자리가 이동 스틱이 되고, 나머지는 밀어서 조준
-  const move = e => { let x = (e.clientX - ox) / R, y = (e.clientY - oy) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } touchMove.x = x; touchMove.y = y; nub.style.transform = `translate(${x * 40}px,${y * 40}px)`; };
+  const move = e => { const p = VIEW.at(e); let x = (p[0] - ox) / R, y = (p[1] - oy) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } touchMove.x = x; touchMove.y = y; nub.style.transform = `translate(${x * 40}px,${y * 40}px)`; };
   const stop = () => { mover = null; touchMove.x = touchMove.y = 0; nub.style.transform = stick.style.transform = ''; };
   touch.release = () => { stop(); drag.clear(); };
   const drags = el => {
     el.addEventListener('pointerdown', e => {
       if (!running) return; try { el.setPointerCapture(e.pointerId); } catch {}
-      if (el === $('view') && mover === null && e.clientX < innerWidth * .42 && e.clientY > innerHeight * .3) { mover = e.pointerId; ox = e.clientX; oy = e.clientY; const r = stick.getBoundingClientRect(); stick.style.transform = `translate(${ox - r.left - r.width / 2}px,${oy - r.top - r.height / 2}px)`; move(e); }
-      else drag.set(e.pointerId, [e.clientX, e.clientY]);
+      const p = VIEW.at(e); if (el === $('view') && mover === null && p[0] < VIEW.w * .42 && p[1] > VIEW.h * .3) { mover = e.pointerId; [ox, oy] = p; stick.style.transform = `translate(${ox - stick.offsetLeft - stick.offsetWidth / 2}px,${oy - stick.offsetTop - stick.offsetHeight / 2}px)`; move(e); }
+      else drag.set(e.pointerId, p);
     });
-    el.addEventListener('pointermove', e => { if (e.pointerId === mover) return move(e); const d = drag.get(e.pointerId); if (!d || !running) return; const x = e.clientX - d[0], y = e.clientY - d[1]; touch.flick += Math.hypot(x, y) * 10; look(x, y, touch.target && touch.target.a < .08 ? 1.8 : 2.6); d[0] = e.clientX; d[1] = e.clientY; });
+    el.addEventListener('pointermove', e => { if (e.pointerId === mover) return move(e); const d = drag.get(e.pointerId); if (!d || !running) return; const p = VIEW.at(e), x = p[0] - d[0], y = p[1] - d[1]; touch.flick += Math.hypot(x, y) * 10; look(x, y, touch.target && touch.target.a < .08 ? 1.8 : 2.6); drag.set(e.pointerId, p); });
     for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, e => { if (e.pointerId === mover) stop(); drag.delete(e.pointerId); });
   };
   const hold = (id, on, off) => { $(id).addEventListener('pointerdown', () => running && on()); for (const t of ['pointerup', 'pointercancel']) $(id).addEventListener(t, off); };
@@ -777,8 +775,7 @@ if (isTouch) {
   $('tSwap').addEventListener('pointerdown', () => running && swap()); $('tUlt').addEventListener('pointerdown', () => running && ult()); $('gun').addEventListener('pointerdown', () => running && cycle(1)); $('tPause').addEventListener('click', () => show('paused'));
   const setAuto = v => { touch.auto = v; store.set('auto', v ? '1' : '0'); document.body.classList.toggle('manual', !v); fireHeld = false; };
   $('autoFire').checked = touch.auto; $('autoFire').onchange = e => setAuto(e.target.checked); setAuto(touch.auto);
-  $('turnSkip').onclick = () => { portraitOk = true; play(); };
-  addEventListener('resize', () => { touch.release(); keys.Space = fireHeld = false; if (!$('menu').hidden || !G) return; if (running) { if (askTurn()) running = false; } else if (!$('turn').hidden && !askTurn()) play(); });
+  addEventListener('resize', () => { touch.release(); keys.Space = fireHeld = false; });
 }
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => start(b.dataset.mode));
 $('resume').onclick = () => { initAudio(); play(); }; $('again').onclick = () => start(G.mode); $('cont').onclick = () => start(G.mode, G.check); $('resumeRun').onclick = () => start(store.get('mode', 'normal'), store.get('check', 'port')); $('openArm').onclick = () => { armory.show(); show('armory'); }; $('armBack').onclick = () => show('title'); $('armGo').onclick = () => start(store.get('mode', 'normal')); $('quit').onclick = $('home').onclick = () => show('title');
