@@ -10,16 +10,25 @@
 <script>
 // 화면 크기 기준. 휴대폰을 세로로 들면 게임을 90도 눕혀 그려서 항상 가로로 보이게 한다 (아이폰은 웹에서 회전을 고정할 수 없음)
 const VIEW = { w: 0, h: 0, rot: false, at: e => VIEW.rot ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY] };
+// 실제로 보이는 세로 길이. 아이폰 사파리는 도구 막대가 접히면 위쪽 상태 표시줄까지 더한 길이를 알려 줄 때가 있어, 그대로 쓰면 끝이 잘린다
+VIEW.tall = () => {
+  const v = window.visualViewport, H = Math.round(Math.min(innerHeight, v ? v.height * v.scale : innerHeight)), full = screen.height;
+  const app = navigator.standalone || document.fullscreenElement || matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches;
+  return /iPhone/.test(navigator.userAgent) && !app && innerWidth < full && H > full - 20 ? full - (full >= 852 ? 59 : full >= 812 ? 50 : 20) : H;
+};
 VIEW.fit = () => {
-  const c = document.documentElement, W = innerWidth, H = innerHeight; VIEW.rot = matchMedia('(pointer:coarse)').matches && H > W;
+  const c = document.documentElement, W = innerWidth, coarse = matchMedia('(pointer:coarse)').matches, H = coarse && innerHeight > W ? VIEW.tall() : innerHeight; VIEW.seen = W + 'x' + H; VIEW.rot = coarse && H > W;
   VIEW.w = VIEW.rot ? H : W; VIEW.h = VIEW.rot ? W : H;
   for (const [k, v] of [['rot', VIEW.rot], ['wide', VIEW.w > 700], ['narrow', VIEW.w <= 700], ['short', VIEW.h <= 460], ['tall', VIEW.w <= 760 && VIEW.h > 460]]) c.classList.toggle(k, v);
   c.style.setProperty('--vw', VIEW.w / 100 + 'px'); c.style.setProperty('--vh', VIEW.h / 100 + 'px');
 };
 VIEW.fit(); addEventListener('resize', VIEW.fit);
+// 도구 막대가 접히거나 펴질 때 알림이 오지 않는 경우가 있어 크기를 가끔 다시 확인한다
+VIEW.check = () => { if (matchMedia('(pointer:coarse)').matches && innerHeight > innerWidth && VIEW.seen !== innerWidth + 'x' + VIEW.tall()) dispatchEvent(new Event('resize')); };
+if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check); setInterval(VIEW.check, 1000);
 </script>
 <!-- 고쳐서 올릴 때마다 v 숫자를 올린다(game.js 맨 위 import 3개도). 안 올리면 예전 파일이 섞여 보인다 -->
-<link rel="stylesheet" href="style.css?v=17">
+<link rel="stylesheet" href="style.css?v=18">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -107,6 +116,6 @@ VIEW.fit(); addEventListener('resize', VIEW.fit);
   <button id="introSkip">건너뛰기</button>
 </div>
 <div id="wait" hidden><span id="waitText">다음 무대를 불러오는 중</span></div>
-<script type="module" src="game.js?v=17"></script>
+<script type="module" src="game.js?v=18"></script>
 </body>
 </html>
