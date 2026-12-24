@@ -210,3 +210,22 @@ input[type=range]{width:220px;accent-color:var(--orange)}
 #touch #tAim.ready{display:block;box-shadow:inset 0 0 0 2px var(--orange)}#touch #tAim.on{background:var(--orange);color:#230c04}
 :where(.narrow) .touch #gun{width:215px}
 .touch #notice{top:33%}
+/* 마무리 저격: 큰 안내, 저격경 속 코어, 방향 화살표 */
+#cores[hidden],#cores [hidden],#corePtr[hidden],#finish[hidden]{display:none}
+#cores,#corePtr{position:absolute;left:50%;top:50%}
+#cores i{position:absolute;left:0;top:0;border-radius:50%;background:radial-gradient(circle,#fff 0 12%,#ffd23c 26%,rgba(255,96,24,.8) 48%,rgba(255,60,20,.2) 64%,transparent 70%)}
+#cores i::after{content:'';position:absolute;inset:-14%;border:2px solid #ffd23c;border-radius:50%;animation:core .8s ease-in-out infinite alternate}
+@keyframes core{to{transform:scale(1.18);opacity:.45}}
+#corePtr::before{content:'';position:absolute;left:-11px;top:-13px;border:13px solid transparent;border-left:22px solid #ffd23c;border-right:0}
+#finish{position:absolute;left:50%;top:max(78px,calc(var(--st) + 62px));transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:7px 14px;background:var(--dark);white-space:nowrap}
+#finish b{font-size:17px;font-weight:900;color:#ffd23c}#finish p{display:none;margin:0}#finish span{font-size:15px;font-weight:700}
+#finish.big{top:calc(var(--vh)*24);flex-direction:column;gap:8px;padding:18px 34px 20px;border-top:4px solid #ffd23c;border-bottom:4px solid #ffd23c;animation:slamIn .35s cubic-bezier(.2,1.3,.4,1)}
+#finish.big b{font-size:clamp(38px,calc(var(--vw)*6),76px);line-height:1.1;letter-spacing:-.02em}#finish.big p{display:block;font-size:clamp(17px,calc(var(--vw)*2.3),28px);font-weight:800}#finish.big span{color:#ffd0a8}
+@keyframes slamIn{from{transform:translateX(-50%) scale(1.5);opacity:0}}
+.touch #finish:not(.big){top:max(58px,calc(var(--st) + 46px))}
+#touch #tAim.call{animation:call .55s ease-in-out infinite alternate;background:#ffd23c;color:#230c04}
+@keyframes call{to{transform:scale(1.2);box-shadow:0 0 0 9px rgba(255,210,60,.35)}}
+@media(prefers-reduced-motion:reduce){#cores i::after,#finish.big,#touch #tAim.call{animation:none}}
+.cine #finish{visibility:hidden}
+#hud.fin #notice{top:68%;font-size:clamp(20px,calc(var(--vw)*2.6),32px)}#hud.fin #goal,#hud.fin #radio{visibility:hidden}
+#hud.fin #scope span{display:none}

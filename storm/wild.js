@@ -140,7 +140,7 @@ export function makeWild(K) {
     T.boss = (C, D, on) => {
       Object.assign(C, { alive: false, active: false, dying: 0, hp: 1, maxHp: 1, lag: 1, core: V3(), stun: 0, hot: 0, rage: false });
       C.init = () => { C.maxHp = C.hp = G().mode === 'easy' ? D.hpEasy : D.hp; C.active = true; C.rage = false; C.lag = 1; foes.push(C.foe); };
-      C.take = (n, crit) => { if (!C.alive || C.dying) return; C.hp -= n; if (crit) C.hot = 1; if (!C.rage && C.hp < C.maxHp * .5) { C.rage = true; notice(on.rage, 2.2); radio('rage'); sfx('roar', 1.6, 1); shake(.7); FX.flash = .15; } if (C.hp <= 0) C.die(); };
+      C.take = (n, crit) => { if (!C.alive || C.dying || K.isFin(C)) return; C.hp -= n; if (crit) C.hot = 1; if (!C.rage && C.hp < C.maxHp * .5) { C.rage = true; notice(on.rage, 2.2); radio('rage'); sfx('roar', 1.6, 1); shake(.7); FX.flash = .15; } if (C.hp <= 0) { T.showCover(player.pos, 0); C.stun = 0; K.startFinale(C); } };
       C.die = () => { K.safe(99); C.hp = 0; C.dying = .001; C.foe.safe = true; G().kills++; FX.slow = .3; after(.5, () => FX.slow = 1); sfx('roar', 1.8, .5); T.showCover(player.pos, 0); for (const e of [...foes]) if (e.counted) damage(e, 9999, false); on.die(); };
       C.foe = { type: 'chief', r: on.r, c: V3(), hp: Infinity, safe: true, die() {}, onHit: (n, crit) => C.take(n * (C.stun > 0 ? 1.5 : 1), crit), hit: on.hit, update: dt => { C.hot = Math.max(0, C.hot - dt * 5); C.stun -= dt; if (C.dying) C.dying += dt; C.move(dt); C.foe.c.copy(C.core); } };
       return C;
@@ -206,10 +206,12 @@ export function makeWild(K) {
     cent.reset = () => { Object.assign(cent, { alive: false, active: false, dying: 0, rage: false, stun: 0 }); cent.foe.safe = true; st = 'off'; head.visible = mark.visible = false; segs.forEach(g => { g.visible = false; }); };
     cent.rise = () => { cent.init(); radio('centi'); trail.length = 0; p.set(0, -14, -RING); n = seq = 0; ang = Math.PI; head.visible = true; segs.forEach(g => { g.visible = true; }); for (let i = 0; i < 14; i++) after(i * .2, () => { shake(.16); J.dirt(V3(rand(-5, 5), 0, -RING), 2, 5); }); after(2.2, () => { set('intro'); sfx('roar', 1.6, 1.15); }); after(4.2, () => { cent.alive = true; cent.foe.safe = false; K.bossBar(cent); notice('거대 왕지네 출현', 2.6); shake(.8); }); after(7, () => radio('centi2')); };
     const spit = c => { for (let i = 0; i < c; i++) after(i * .12, () => cent.alive && !cent.dying && launch(p.clone().add(V3(0, 1.5, 0)), i, 0x4f8a1c)); sfx('screech', .7, .6, p); };
+    cent.fin = { title: '마지막 한 발!', text: '저격총으로 왕지네의 머리 코어를 맞히세요', wait: 2.6, spots: [{ r: 2.8, at: () => cent.core }], begin() { ang = Math.atan2(p.x, p.z); if (Math.hypot(Math.sin(ang) * RING - player.pos.x, Math.cos(ang) * RING - player.pos.z) < 24) ang = Math.atan2(-player.pos.x, -player.pos.z); set('fin'); } };
     cent.move = dt => {
       const D = WILD.centipede, q = dt * PACE * (cent.rage ? 1.2 : 1), py = p.y; t += cent.stun > 0 ? 0 : q; mark.visible = false; let look = null;
       if (cent.dying) { p.y = damp(p.y, 1, 2, dt); head.rotation.z += dt * .5; }
       else if (st === 'off') { p.y = -14; }
+      else if (st === 'fin') { p.y = damp(p.y, t < 1.1 ? -9 : 7.4 + Math.sin(t * 1.6) * .25, t < 1.1 ? 5 : 3, dt); if (t > .4) { p.x = damp(p.x, Math.sin(ang) * RING, 5, dt); p.z = damp(p.z, Math.cos(ang) * RING, 5, dt); } look = player.pos; if (t < 2 && rand() < dt * 30) J.dirt(p, 2, 3); if (rand() < dt * 6) spark(p, 8, 0xffb050, 7, .12, .6); }
       else if (st === 'intro') { p.set(Math.sin(t * 2) * 1.5, lerp(-14, 7, 1 - (1 - Math.min(1, t / 1.4)) ** 3), -RING); look = player.pos; if (t > 3) set('crawl', () => { spat = 0; }); }
       else if (st === 'crawl') { const dA = q * 13 / RING; ang += dA; const k = Math.min(1, t * 1.2); p.x = damp(p.x, Math.sin(ang) * RING, 5, dt); p.z = damp(p.z, Math.cos(ang) * RING, 5, dt); p.y = damp(p.y, 1.9 + Math.sin(t * 3) * .7, 3, dt); if (t > 1.3 + spat * 1.7 && spat < 2) { spat++; radio('spit'); spit(cent.rage ? 6 : 4); } if (t > 4.6 && k >= 1) { const c = seq++ % 3; if (c === 1) { set('rear'); radio('nova2'); } else { n = cent.rage ? 4 : 3; if (J.foes.filter(e => e.counted).length < 3) for (let i = 0; i < J.few(2); i++) after(i * .4, () => cent.alive && !cent.dying && (i % 2 ? J.bee() : J.ant(false))); set('dive'); } } }
       else if (st === 'dive') { ang += q * .35; p.set(Math.sin(ang) * RING, lerp(2, -7, Math.min(1, t / .8)), Math.cos(ang) * RING); if (rand() < dt * 20) J.dirt(p, 1, 3); if (t > 1.1) { set('under'); radio('burrow'); } }
@@ -226,7 +228,7 @@ export function makeWild(K) {
       if (st !== 'rear') wait = 0;
       push(); const want = tmp.copy(look ? tmp2.set(look.x, look.y + 1, look.z) : trail.length > 6 ? tmp2.copy(p).multiplyScalar(2).sub(trail[5]) : player.pos); if (want.distanceTo(p) > .2) { const m = tmpQ.copy(head.quaternion); head.lookAt(want); head.quaternion.slerp(m, Math.exp(-8 * dt)); }
       segs.forEach((g, i) => { const f = (i + 1) * GAP / STEP, a = trail[Math.min(trail.length - 1, f | 0)], b = trail[Math.max(0, Math.min(trail.length - 1, (f | 0) - 3))]; if (!a) return; g.position.copy(a); if (a.distanceTo(b) > .05) g.lookAt(b); });
-      cent.core.set(0, .4, 1.1).applyQuaternion(head.quaternion).add(p); eye.scale.setScalar(3.4 + Math.sin(time.value * 5) * .3 + cent.hot * 2 + (st === 'rear' && t < D.charge ? t * 2.4 : 0));
+      cent.core.set(0, .4, 1.1).applyQuaternion(head.quaternion).add(p); eye.scale.setScalar(st === 'fin' ? 0 : 3.4 + Math.sin(time.value * 5) * .3 + cent.hot * 2 + (st === 'rear' && t < D.charge ? t * 2.4 : 0));
     };
   }
   // 범위공격이 퍼지는 동안: 엄폐물 뒤가 아니면 계속 다친다
@@ -281,11 +283,14 @@ export function makeWild(K) {
       drag.init(); radio('dragon'); seq = 0; cd = 2; for (let i = 0; i < 24; i++) after(i * .17, () => { shake(.2); erupt = Math.min(1, erupt + .09); if (i % 5 === 0) sfx('boom', .8, .5); }); after(2.6, () => { FX.flash = .5; erupt = 1; sfx('boom', 1.7, .45); });
       after(3, () => { o.visible = true; set('rise'); p.set(CRATER.x, 0, CRATER.z); sfx('roar', 1.8, .7); }); after(5.6, () => { drag.alive = true; drag.foe.safe = false; K.bossBar(drag); notice('거대 레드 드래곤 강림', 2.8); sfx('roar', 1.8, .85); shake(.9); set('hover'); }); after(8.4, () => radio('dragon2'));
     };
+    const wing = s => { const v = V3(), e = body.matrixWorld.elements, k = Math.max(0, .27 * A.size.z - .1) * .42 * S; return () => { const f = Math.sin(time.value * 3.2 + e[12] * .6 + e[14] * .5); return v.copy(at(.27 * s, .15, 0)).add(tmp.set(-s * k * Math.abs(f) * .3, k * f, 0)).applyMatrix4(o.matrixWorld); }; };
+    drag.fin = { title: '마지막 두 발!', text: '저격총으로 드래곤의 양 날개 코어를 한 발씩 맞히세요', wait: 2, spots: [{ r: 2.8, at: wing(-1) }, { r: 2.8, at: wing(1) }], begin() { set('fin'); } };
     const fire = c => { for (let i = 0; i < c; i++) after(i * .16, () => drag.alive && !drag.dying && launch(lips.clone(), i, 0xff5a18)); };
     drag.move = dt => {
       const D = WILD.dragon, T0 = time.value, q = dt * PACE; if (drag.stun <= 0) t += q; lane.visible = false; let look = player.pos, pitch = 0, roll = Math.sin(T0 * .8) * .05;
       if (drag.dying) { p.y -= dt * (drag.dying > 2.5 ? 2.4 : .4); roll = Math.sin(drag.dying * 6) * .2; pitch = .3; }
       else if (st === 'rise') { const k = Math.min(1, t / 2.4); p.set(0, lerp(2, 24, 1 - (1 - k) ** 2), lerp(CRATER.z, -48, k * k)); pitch = -.5 * (1 - k); }
+      else if (st === 'fin') { p.lerp(home.set(0, 13, -38), 1 - Math.exp(-2.2 * dt)); pitch = .12; roll = 0; if (rand() < dt * 9) { const v = tmp3.set(rand(-9, 9), rand(-3, 5), rand(-3, 3)).add(p); spark(v, 8, 0xffb050, 8, .14, .6); puff(v, 2.6, 1.4, 0x2a1b17, 0, V3(0, 4, 0), 2.2, .5); } look = player.pos; }
       else if (st === 'hover') {
         home.set(Math.sin(T0 * .33) * 19 + player.pos.x * .3, 13 + Math.sin(T0 * .9) * 1.6, -40 + Math.cos(T0 * .41) * 4); p.lerp(home, 1 - Math.exp(-1.5 * dt)); cd -= q;
         if (cd < 0 && !G().over) { const c = ['fire', 'swoop', 'breath', 'call', 'swoop'][seq++ % 5]; if (c === 'fire') { set('fire'); radio('lava'); } else if (c === 'breath') { set('breath'); radio('nova3'); notice('범위공격! 초록 원, 바위 뒤로 숨으세요', D.charge); sfx('laser', 1.2, .6); } else if (c === 'swoop') { set('aim'); radio('swoop'); sfx('roar', .9, 1.2, p); } else { cd = 2.4; const m = M.foes.filter(e => e.counted).length; if (m < 4) { for (let i = 0; i < M.few(2); i++) after(i * .5, () => drag.alive && !drag.dying && M.wyvern()); after(1, () => drag.alive && !drag.dying && M.tiger()); } fire(drag.rage ? 6 : 4); } }
@@ -306,9 +311,9 @@ export function makeWild(K) {
         else if (t < D.charge + d) { if (!n) { n = 1; FX.flash = .3; shake(1); sfx('boom', 1.5, .6); sfx('roar', 1.5, .8); radio('novaHit'); } M.showCover(drag.core, 1); for (let i = 0; i < (isTouch ? 1 : 2); i++) { const a = rand(-.75, .75), v = V3(Math.sin(a), rand(-.36, -.2), Math.cos(a)).multiplyScalar(rand(34, 46)); puff(lips.clone(), 5, rand(.7, 1), i ? 0xff5a18 : 0xffa040, 1, v, 3, 1); } blastTick(M, drag, dt, 0xff6a20, D.nova); }
         else { M.showCover(drag.core, 0); if (t > D.charge + d + .8) { set('hover'); cd = drag.rage ? 1.4 : 2.3; } }
       }
-      if (drag.rage && !drag.dying && rand() < dt * .9) { erupt = Math.max(erupt, .6); launch(V3(CRATER.x + rand(-5, 5), 18, CRATER.z), 1 + (rand(9) | 0), 0xff5a18); }
+      if (drag.rage && !drag.dying && st !== 'fin' && rand() < dt * .9) { erupt = Math.max(erupt, .6); launch(V3(CRATER.x + rand(-5, 5), 18, CRATER.z), 1 + (rand(9) | 0), 0xff5a18); }
       const a = angle(Math.atan2(look.x - p.x, look.z - p.z) - o.rotation.y); o.rotation.order = 'YXZ'; o.rotation.y += a * (1 - Math.exp(-(st === 'swoop' ? 12 : 3) * dt)); o.rotation.x = damp(o.rotation.x, pitch + (st === 'hover' ? .2 : 0), st === 'swoop' ? 7 : 3, dt); o.rotation.z = damp(o.rotation.z, roll, 3, dt); o.updateMatrixWorld(true);
-      drag.core.copy(core.position).applyMatrix4(o.matrixWorld); lips.copy(mouth.position).applyMatrix4(o.matrixWorld); core.scale.setScalar(5.4 + Math.sin(T0 * 4) * .5 + drag.hot * 2.5); mouth.scale.setScalar(st === 'breath' ? 3 + Math.min(D.charge, t) * 3 : 2);
+      drag.core.copy(core.position).applyMatrix4(o.matrixWorld); lips.copy(mouth.position).applyMatrix4(o.matrixWorld); core.scale.setScalar(st === 'fin' ? 0 : 5.4 + Math.sin(T0 * 4) * .5 + drag.hot * 2.5); mouth.scale.setScalar(st === 'breath' ? 3 + Math.min(D.charge, t) * 3 : 2);
     };
   }
   M.WAVES = [
