@@ -10,7 +10,7 @@ export const WILD = {
   wyvern: { hp: 180, dmg: 12 },
   // nova는 숨어야 하는 범위공격의 초당 피해, charge는 숨을 수 있는 시간(초)
   centipede: { hp: 13000, hpEasy: 8000, burst: 26, nova: 48, charge: 3 },
-  dragon: { hp: 24000, hpEasy: 14500, swoop: 30, nova: 100, charge: 2.8, breath: 46, burn: 15, chase: 6, chaseRage: 7.2 },   // breath: 불길, burn: 불타는 바닥(초당), chase: 불길이 쫓는 속도
+  dragon: { hp: 24000, hpEasy: 14500, pc: .5, swoop: 30, nova: 100, charge: 2.8, breath: 46, burn: 15, chase: 6, chaseRage: 7.2 },   // pc: PC에서 체력에 곱하는 값, breath: 불길, burn: 불타는 바닥(초당), chase: 불길이 쫓는 속도
 };
 
 export function makeWild(K) {
@@ -139,7 +139,7 @@ export function makeWild(K) {
     // 왕 공통: 체력, 폭주, 쓰러짐
     T.boss = (C, D, on) => {
       Object.assign(C, { alive: false, active: false, dying: 0, hp: 1, maxHp: 1, lag: 1, core: V3(), stun: 0, hot: 0, rage: false });
-      C.init = () => { C.maxHp = C.hp = G().mode === 'easy' ? D.hpEasy : D.hp; C.active = true; C.rage = false; C.lag = 1; foes.push(C.foe); };
+      C.init = () => { C.maxHp = C.hp = (G().mode === 'easy' ? D.hpEasy : D.hp) * (isTouch ? 1 : D.pc || 1); C.active = true; C.rage = false; C.lag = 1; foes.push(C.foe); };
       C.take = (n, crit) => { if (!C.alive || C.dying || K.isFin(C)) return; C.hp -= n; if (crit) C.hot = 1; if (!C.rage && C.hp < C.maxHp * .5) { C.rage = true; notice(on.rage, 2.2); radio('rage'); sfx('roar', 1.6, 1); shake(.7); FX.flash = .15; } if (C.hp <= 0) { T.showCover(player.pos, 0); C.stun = 0; K.startFinale(C); } };
       C.die = () => { K.safe(99); C.hp = 0; C.dying = .001; C.foe.safe = true; G().kills++; FX.slow = .3; after(.5, () => FX.slow = 1); sfx('roar', 1.8, .5); T.showCover(player.pos, 0); for (const e of [...foes]) if (e.counted) damage(e, 9999, false); on.die(); };
       C.foe = { type: 'chief', r: on.r, c: V3(), hp: Infinity, safe: true, die() {}, onHit: (n, crit) => C.take(n * (C.stun > 0 ? 1.5 : 1), crit), hit: on.hit, update: dt => { C.hot = Math.max(0, C.hot - dt * 5); C.stun -= dt; if (C.dying) C.dying += dt; C.move(dt); C.foe.c.copy(C.core); } };
