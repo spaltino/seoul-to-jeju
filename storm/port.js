@@ -301,5 +301,5 @@ export function makePort(K) {
   prepare(); buildQuay(); buildCargo(); buildCranes(); buildSea(); buildTown(); buildSmoke(); kraken.build(); foes.length = 0; kraken.reset();
   const saved = new Map(); let hot = false;
   function thermal(on) { on = !!on; if (on === hot) return; hot = on; jellyHot.value = on ? 1 : 0; for (const m of thermals) { if (on) { saved.set(m, [m.emissive.clone(), m.emissiveIntensity, m.emissiveMap]); m.emissive.set(0xffffff); m.emissiveIntensity = 6; m.emissiveMap = null; } else { const s = saved.get(m); m.emissive.copy(s[0]); m.emissiveIntensity = s[1]; m.emissiveMap = s[2]; } m.needsUpdate = true; } }
-  return { group, boxes, foes, arena, sea: SEA, kraken, S, damage, reset, start, update, ambience, thermal, alive, WAVES, next, spawn: { crab, jelly, trooper, ship } };
+  return { group, boxes, foes, orbs, arena, sea: SEA, kraken, S, damage, reset, start, update, ambience, thermal, alive, WAVES, next, spawn: { crab, jelly, trooper, ship } };
 }
