@@ -1,8 +1,8 @@
 // 도령로 159(실제 드라이브스루 매장 자리)의 '해달버거': 가게, 주문판, 음식 모형, 주문하고 받는 순서
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { clamp, lerp, sm } from './map.js?v=54';
-import * as X from './tex.js?v=54';
+import { clamp, lerp, sm } from './map.js?v=55';
+import * as X from './tex.js?v=55';
 
 export const MENU = [ // id, 이름, 값, 설명
   { id: 'pork', name: '흑돼지버거', won: 7900, note: '두툼한 흑돼지 패티' }, { id: 'shrimp', name: '딱새우버거', won: 8500, note: '바삭한 딱새우 튀김' },
