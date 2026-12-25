@@ -1,6 +1,9 @@
 // 2판 곶자왈과 3판 한라산. 공통 도구 → 적 → 2판 무대·지네장로 → 3판 무대·레드 드래곤 순서로 적혀 있습니다.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from './vendor/utils/BufferGeometryUtils.js';
+import { makeTrail } from './trail.js?v=29';
+import { makeRail } from './rail.js?v=29';
+import { makeMagma } from './magma.js?v=29';
 
 /* ───────── 밸런스: 숫자만 바꾸면 난이도가 달라집니다 ───────── */
 export const WILD = {
@@ -28,9 +31,9 @@ export function makeWild(K) {
   const thermals = [];
   // 휴대폰: 색 그림 하나만 남겨 메모리를 아끼고, 거울처럼 어둡게 비치지 않게 한다
   const lite = x => { if (!isTouch) return; for (const k of ['normalMap', 'roughnessMap', 'metalnessMap']) { if (x[k]) x[k].dispose(); x[k] = null; } x.metalness = .1; x.roughness = .75; };
-  function rig(name, code, glowK = .3, rim = [1, .42, .14], head = '', pose = null) {
+  function rig(name, code, glowK = .3, rim = [1, .42, .14], head = '', pose = null, frag = '') {
     // rim: 몸 가장자리를 밝혀서 어두운 배경에서도 적의 윤곽이 보이게 한다
-    const wire = (x, own) => { x.customProgramCacheKey = () => 'wild-' + name; x.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(${rim.map(v => v.toFixed(3))})*pow(1.-min(1.,abs(dot(normal,normalize(vViewPosition)))),2.2)*.9;`); if (!code) return; q.uniforms.t = time; q.uniforms.fl = flap; Object.assign(q.uniforms, own); q.vertexShader = 'uniform float t,fl;\n' + head + q.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n{vec3 p=position;float ph=modelMatrix[3].x*.6+modelMatrix[3].z*.5;${code}}`); }; };
+    const wire = (x, own) => { x.customProgramCacheKey = () => 'wild-' + name; x.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vec3(${rim.map(v => v.toFixed(3))})*pow(1.-min(1.,abs(dot(normal,normalize(vViewPosition)))),2.2)*.9;${frag}`); if (frag) q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform float heat;'); if (!code) return; q.uniforms.t = time; q.uniforms.fl = flap; Object.assign(q.uniforms, own); q.vertexShader = 'uniform float t,fl;\n' + head + q.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n{vec3 p=position;float ph=modelMatrix[3].x*.6+modelMatrix[3].z*.5;${code}}`); }; };
     const s = models[name].scene; s.traverse(m => { if (!m.isMesh) return; m.castShadow = true; m.frustumCulled = false; const x = m.material; x.side = THREE.DoubleSide; x.emissive = new THREE.Color(0xffffff); x.emissiveMap = x.map; x.emissiveIntensity = glowK; thermals.push(x); lite(x); wire(x, pose && pose()); });
     // 혼자만의 자세를 가진 복제본
     const own = u => { const c = s.clone(); c.traverse(m => { if (m.isMesh) { m.material = m.material.clone(); wire(m.material, u); thermals.push(m.material); } }); return c; };
@@ -52,17 +55,17 @@ export function makeWild(K) {
     const remove = T.remove = e => { e.dead = true; const i = foes.indexOf(e); if (i >= 0) foes.splice(i, 1); if (e.o) group.remove(e.o); if (e.gone) e.gone(); };
     const face = T.face = (o, x, z, k) => { o.rotation.y += angle(Math.atan2(x - o.position.x, z - o.position.z) - o.rotation.y) * k; };
     const walk = T.walk = (e, dx, dz, sp, r, dt) => { const p = e.o.position, l = Math.hypot(dx, dz) || 1, a = e.turn > 0 ? e.side * 1.25 : 0, c = Math.cos(a), s = Math.sin(a), ux = dx / l, uz = dz / l, ox = p.x, oz = p.z; e.turn = (e.turn || 0) - dt; p.x += (ux * c - uz * s) * sp * dt; p.z += (ux * s + uz * c) * sp * dt; for (const f of foes) if (f !== e && f.ground) { const x = p.x - f.o.position.x, z = p.z - f.o.position.z, d = Math.hypot(x, z), m = (e.size + f.size) * .8; if (d < m && d > .01) { p.x += x / d * (m - d) * .3; p.z += z / d * (m - d) * .3; } } K.collide(p, r, 0); if (Math.hypot(p.x - ox, p.z - oz) < sp * dt * .35 && e.turn <= 0) { e.turn = rand(.5, 1.1); e.side = rand() < .5 ? -1 : 1; } };
-    const damage = T.damage = (e, n, mine, crit, dir) => { if (e.dead || e.safe) return; if (e.only && n < 9000 && !K.HIT[e.only]) { if (mine) e.deny(); return; } e.hp -= n; e.jolt = .14; if (mine) { K.hitMark(crit, e.hp <= 0); K.gainUlt(n); } if (e.onHit) e.onHit(n, crit); if (e.hp <= 0) { if (e.counted) G().kills++; e.die(mine); } };
+    const damage = T.damage = (e, n, mine, crit, dir) => { if (e.dead || e.safe) return; if (e.only && n < 9000 && !K.HIT[e.only]) { if (mine) e.deny(); return; } if (e.guard && n < 9000) n *= e.guard(dir, mine, n); e.hp -= n; e.jolt = .14; if (mine) { K.hitMark(crit, e.hp <= 0); K.gainUlt(n); } if (e.onHit) e.onHit(n, crit); if (e.hp <= 0) { if (e.counted) G().kills++; e.die(mine); } };
     // 플레이어 주변에서 엄폐물과 겹치지 않는 자리
     const spot = T.spot = (a, b) => { for (let i = 0; i < 20; i++) { const t = rand(6.28), d = rand(a, b), x = player.pos.x + Math.sin(t) * d, z = player.pos.z + Math.cos(t) * d; if (Math.abs(x) < R - 1 && Math.abs(z) < R - 1 && !boxes.some(q => x > q.min.x - 1.6 && x < q.max.x + 1.6 && z > q.min.z - 1.6 && z < q.max.z + 1.6)) return V3(x, 0, z); } return V3(rand(-4, 4), 0, -R + 3); };
     const dirt = T.dirt = (p, n = 5, s = 2, c = T.dust) => { for (let i = 0; i < n; i++) puff(V3(p.x + rand(-.5, .5) * s, .4, p.z + rand(-.5, .5) * s), s * rand(.5, .9), rand(.6, 1.1), c, 0, V3(rand(-2, 2), rand(2, 5), rand(-2, 2)), 2, .6); };
     const orb = T.orb = (p, v, color, dmg, home = 1) => { const o = glow(color, 1.5, 3.2); o.position.copy(p); group.add(o); orbs.push({ o, v, color, dmg, home, life: 5 }); };
     const steer = (e, to, max, k, dt) => { tmp.copy(to).sub(e.o.position); tmp.setLength(Math.min(tmp.length() * 1.4, max)); e.v.lerp(tmp, 1 - Math.exp(-k * dt)); e.o.position.addScaledVector(e.v, dt); for (const b of boxes) { tmp2.copy(e.o.position).clamp(b.min, b.max); const d = tmp2.distanceTo(e.o.position); if (d < 1.4) { tmp2.subVectors(e.o.position, tmp2).setY(0); if (tmp2.lengthSq() < .001) tmp2.set(rand(-1, 1), 0, rand(-1, 1)); e.o.position.addScaledVector(tmp2.normalize(), (1.4 - d) * .5); } } };
-    const sees = p => K.sees(p);
+    const sees = p => K.sees(p); T.steer = steer;
 
     /* 왕개미 로봇: 땅을 뚫고 나와 달려와 문다 */
-    T.ant = king => {
-      const D = king ? WILD.kingAnt : WILD.ant, A = art.ant, s = (king ? 5.2 : rand(2.4, 2.8)) / A.size.y, o = new THREE.Group(), m = A.s.clone(), h = A.size.y * s; m.scale.setScalar(s); m.rotation.y = A.yaw; m.position.y = -A.min.y * s; o.add(m); const p = o.position.copy(spot(king ? 16 : 11, king ? 22 : 24)); p.y = -h * 1.4; o.rotation.y = Math.atan2(player.pos.x - p.x, player.pos.z - p.z); group.add(o);
+    T.ant = (king, from) => {
+      const D = king ? WILD.kingAnt : WILD.ant, A = art.ant, s = (king ? 5.2 : rand(2.4, 2.8)) / A.size.y, o = new THREE.Group(), m = A.s.clone(), h = A.size.y * s; m.scale.setScalar(s); m.rotation.y = A.yaw; m.position.y = -A.min.y * s; o.add(m); const p = o.position.copy(from || spot(king ? 16 : 11, king ? 22 : 24)); p.y = -h * 1.4; o.rotation.y = Math.atan2(player.pos.x - p.x, player.pos.z - p.z); group.add(o);
       const size = king ? 2.1 : 1, e = add({ type: 'ant', o, king, hp: D.hp, r: king ? 2.2 : 1.15, size, ground: true, counted: true, climb: 0, cd: .6, wind: 0, stun: 0 }); dirt(p, 7, size * 2.2); sfx('step', .7, king ? .7 : 1.4, p);
       e.update = dt => {
         const dx = player.pos.x - p.x, dz = player.pos.z - p.z, d = Math.hypot(dx, dz); e.stun -= dt; e.jolt = Math.max(0, (e.jolt || 0) - dt); m.rotation.z = e.stun > 0 ? Math.sin(time.value * 50) * .1 : 0;
@@ -230,6 +233,15 @@ export function makeWild(K) {
     vec2 g=S[i].xy+rr(q-a,S[i].z);g=mix(S[i+1].xy+rr(q-b,S[i+1].z),g,smoothstep(b.y-.025,b.y+.025,q.y));g=mix(S[i+2].xy+rr(q-c,S[i+2].z),g,smoothstep(c.y-.02,c.y+.02,q.y));if(!fr)g=mix(S[i+3].xy+rr(q-d,S[i+3].z),g,smoothstep(d.y-.012,d.y+.012,q.y));
     float u=smoothstep(-.06,.05,q.y),m=fr?smoothstep(.09+.04*u,.112+.05*u,ax)*smoothstep(.27,.35,q.x)*(1.-smoothstep(.16,.27,q.y)):smoothstep(.05+.015*u,.08+.03*u,ax)*(1.-smoothstep(-.06,-.015,q.x))*(1.-smoothstep(.17,.27,q.y));
     w=mix(w,g,m);transformed=vec3(x,w.y,w.x);`, .34, [1, .36, .1], 'uniform vec3 S[16];uniform vec4 B,N;vec2 rr(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(v.x*c-v.y*s,v.x*s+v.y*c);}\n', catUniforms);
+  /* 용암 거인: 모델은 +x를 보고 있고 폭이 z다. A = [오른팔, 왼팔] 어깨 각도, F = 팔꿈치 각도, C = 몸통 [숙이기, 기울이기, 고개, 턱]. 색이 붉은 틈만 heat만큼 달아오른다 */
+  const magmaUniforms = () => ({ A: { value: new THREE.Vector4() }, C: { value: new THREE.Vector4() }, heat: { value: 1 } });
+  art.magma = rig('magma', `float az=abs(p.z);vec2 q=p.xy;float hd=smoothstep(.29,.34,p.y)*(1.-smoothstep(.09,.125,az));
+    q.y-=hd*C.w*.035*smoothstep(.372,.352,p.y)*smoothstep(.07,.12,p.x);q=mix(q,vec2(.05,.33)+rr(q-vec2(.05,.33),-C.z),hd);
+    float ed=mix(.2,.3,smoothstep(.07,-.05,p.y)),w=smoothstep(ed-.022,ed+.022,az);vec2 a=p.z>0.?A.xz:A.yw;
+    if(w>0.){vec2 e=vec2(-.03,.13),h=vec2(-.03,.3),u=mix(p.xy,e+rr(p.xy-e,a.y),smoothstep(.185,.085,p.y));u=h+rr(u-h,a.x);q=mix(q,u,w);}
+    float up=smoothstep(-.12,.1,p.y);up=max(up,w);q=mix(q,vec2(0.,-.03)+rr(q-vec2(0.,-.03),-C.x),up);float y=q.y,z=p.z,c=cos(C.y),s=sin(C.y);q.y=mix(q.y,(y+.03)*c-z*s-.03,up);z=mix(z,(y+.03)*s+z*c,up);
+    transformed=vec3(q,z);vec3 nn=normal;nn.xy=rr(nn.xy,(a.x+a.y*smoothstep(.185,.085,p.y))*w-C.z*hd-C.x*up);vNormal=normalize(normalMatrix*nn);`, .1, [.3, .07, .01], 'uniform vec4 A,C;vec2 rr(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(v.x*c-v.y*s,v.x*s+v.y*c);}\n', magmaUniforms, 'float lv=smoothstep(.06,.34,diffuseColor.r-diffuseColor.b*1.6);totalEmissiveRadiance+=diffuseColor.rgb*vec3(4.6,2.2,.8)*lv*heat;');
+  art.magma.s.traverse(m => { if (m.isMesh) Object.assign(m.material, { metalness: .35, roughness: 1, envMapIntensity: .22, metalnessMap: null }).color.setScalar(.72); });
   const cats = [];
   function tigerBody() {
     if (cats.length) return cats.pop();
@@ -282,12 +294,12 @@ export function makeWild(K) {
   const mist = (T, n, color, op, r) => { for (let i = 0; i < n; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: K.puffTex, color, transparent: true, depthWrite: false, opacity: op, rotation: rand(6) })), a = rand(6.28), d = rand(r * .5, r * 1.4), w = rand(12, 22); s.position.set(Math.sin(a) * d, rand(.6, 2.6), Math.cos(a) * d); s.scale.set(w, w * .45, 1); T.group.add(s); const x = s.position.x, q = rand(6); T.tick.push((dt, t) => s.position.x = x + Math.sin(t * .12 + q) * 5); } };
 
   /* ═════════ 2판 곶자왈 ═════════ */
-  const J = makeStage(31); J.dust = 0x4a4636;
+  const shared = {}, J = makeStage(31); J.dust = 0x4a4636;
   J.trees = [[-10, -9], [10.5, -7], [-19, 4], [19, 5], [-11, 15], [11.5, 17], [-22, -17], [22, -17], [-24, 21], [24, 22]];
   {
     ground(J, K.tex.moss, 0xb9c4ae, (x, z) => { const d = Math.max(Math.abs(x), Math.abs(z)); return d < 33 ? 0 : Math.min(1, (d - 33) / 14) * (2.2 + Math.sin(x * .21) * 1.6 + Math.cos(z * .27 + x * .1) * 1.6); });
     // 나무: 아래 줄기는 실제로 몸을 가려 주는 엄폐물
-    const src = models.tree.scene, tb = new THREE.Box3().setFromObject(src), th = tb.max.y - tb.min.y; let tg, tm; src.traverse(m => { if (m.isMesh) { m.updateWorldMatrix(true, false); tg = m.geometry.clone().applyMatrix4(m.matrixWorld); tm = m.material; } }); tm.side = THREE.DoubleSide; tm.emissive = new THREE.Color(0xffffff); tm.emissiveMap = tm.map; tm.emissiveIntensity = .3; lite(tm); tg.translate(-(tb.min.x + tb.max.x) / 2, -tb.min.y, -(tb.min.z + tb.max.z) / 2);
+    const src = models.tree.scene, tb = new THREE.Box3().setFromObject(src), th = tb.max.y - tb.min.y; let tg, tm; src.traverse(m => { if (m.isMesh) { m.updateWorldMatrix(true, false); tg = m.geometry.clone().applyMatrix4(m.matrixWorld); tm = m.material; } }); tm.side = THREE.DoubleSide; tm.emissive = new THREE.Color(0xffffff); tm.emissiveMap = tm.map; tm.emissiveIntensity = .3; lite(tm); tg.translate(-(tb.min.x + tb.max.x) / 2, -tb.min.y, -(tb.min.z + tb.max.z) / 2); shared.tree = { g: tg, m: tm, h: th };
     const far = Array.from({ length: isTouch ? 10 : 26 }, (_, i) => { const n = isTouch ? 10 : 26, a = i / n * 6.283 + rand(-.08, .08), d = rand(38, 50); return [Math.sin(a) * d, -.6, Math.cos(a) * d, 0, rand(6), 0, rand(17, 24) / th]; });
     J.many(tg, tm, far, false); J.many(tg, tm, J.trees.map(([x, z], i) => [x, -K.tree.sink, z, 0, i * 1.7, 0, K.tree.height / th]));
     for (const [x, z] of J.trees) J.cover(x, z, 3.1, 9);
@@ -295,8 +307,8 @@ export function makeWild(K) {
     const stone = std(0x8b9382, 1, 0, { map: K.tex.moss }), rocks = []; for (let i = 0; i < 46; i++) { const a = rand(6.28), d = rand(33, 46); rocks.push([Math.sin(a) * d, rand(0, .8), Math.cos(a) * d, rand(6), rand(6), 0, rand(.8, 2.6)]); } for (const [x, z, s] of [[-3, -8, .7], [15, -12, .9], [-14, -4, .8], [6, 10, .7], [-5, 20, .9], [25, -4, 1], [-27, 7, 1.1], [13, 24, .8]]) { rocks.push([x, .1, z, 0, rand(6), 0, s]); J.solid(x, 0, z, s * 1.6, s * .8, s * 1.6); } J.many(lump(1, 2, .8), stone, rocks);
     // 고사리와 덩굴
     const leaf = canvasTex(128, 256, g => { g.strokeStyle = '#7fb055'; g.lineWidth = 3; g.beginPath(); g.moveTo(64, 256); g.lineTo(64, 6); g.stroke(); for (let y = 238; y > 8; y -= 9) { const k = Math.sin(Math.min(1, (256 - y) / 256 * 1.05 + .06) * Math.PI) ** .6, L = 60 * k; for (const s of [-1, 1]) { g.fillStyle = `hsl(${92 + rand(16)},${38 + rand(14)}%,${30 + rand(20)}%)`; g.beginPath(); g.moveTo(64, y + 4); g.quadraticCurveTo(64 + s * L * .55, y - 7, 64 + s * L, y - 13 * k); g.quadraticCurveTo(64 + s * L * .5, y + 5, 64, y + 4); g.fill(); } } });
-    const frond = new THREE.PlaneGeometry(.52, 1.3, 1, 5).translate(0, .65, 0), F = frond.attributes.position; for (let i = 0; i < F.count; i++) { const v = F.getY(i) / 1.3; F.setY(i, Math.sin(v * 2.1) * .62); F.setZ(i, v * 1.05); } frond.computeVertexNormals(); const fern = mergeGeometries(Array.from({ length: 9 }, (_, i) => frond.clone().rotateY(i / 9 * 6.283 + i * .3)));
-    const ferns = []; for (let i = 0; i < (isTouch ? 110 : 420); i++) { const x = rand(-44, 44), z = rand(-44, 44); if (Math.hypot(x, z - 15) < 3) continue; ferns.push([x, Math.max(Math.abs(x), Math.abs(z)) > 34 ? 1 : 0, z, 0, rand(6), 0, rand(.6, 1.35)]); } J.many(fern, std(0xffffff, .85, 0, { map: leaf, alphaTest: .45, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: leaf, emissiveIntensity: .1 }), ferns, false);
+    const frond = new THREE.PlaneGeometry(.52, 1.3, 1, 5).translate(0, .65, 0), F = frond.attributes.position; for (let i = 0; i < F.count; i++) { const v = F.getY(i) / 1.3; F.setY(i, Math.sin(v * 2.1) * .62); F.setZ(i, v * 1.05); } frond.computeVertexNormals(); const fern = mergeGeometries(Array.from({ length: 9 }, (_, i) => frond.clone().rotateY(i / 9 * 6.283 + i * .3))), fernMat = std(0xffffff, .85, 0, { map: leaf, alphaTest: .45, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: leaf, emissiveIntensity: .1 }); Object.assign(shared, { fern, fernMat });
+    const ferns = []; for (let i = 0; i < (isTouch ? 110 : 420); i++) { const x = rand(-44, 44), z = rand(-44, 44); if (Math.hypot(x, z - 15) < 3) continue; ferns.push([x, Math.max(Math.abs(x), Math.abs(z)) > 34 ? 1 : 0, z, 0, rand(6), 0, rand(.6, 1.35)]); } J.many(fern, fernMat, ferns, false);
     const vines = []; for (const [x, z] of J.trees) for (let i = 0; i < 6; i++) { const a = rand(6.28), d = rand(2.2, 5); vines.push([x + Math.sin(a) * d, rand(9, 11), z + Math.cos(a) * d, rand(-.1, .1), 0, rand(-.1, .1), [1, rand(.5, 1.3), 1]]); } J.many(new THREE.CylinderGeometry(.035, .05, 5, 5), std(0x4c5a2c, 1), vines, false);
     // 점령당한 흔적: 붉게 빛나는 개미굴
     for (const [x, z] of [[-29, -27], [29, -28], [-37, 6], [38, 12], [3, -38]]) { J.put(lump(3.4, x, .6), std(0x3a2f28, 1), x, .2, z); const g = glow(0xff3a18, 6, 1.6); g.position.set(x * .93, 2.2, z * .93); J.group.add(g); J.tick.push((dt, t) => g.material.opacity = .6 + .3 * Math.sin(t * 2 + x)); }
@@ -404,7 +416,7 @@ export function makeWild(K) {
     { goal: '여왕을 지키는 거대 왕개미를 쓰러뜨리세요', title: '거대 왕개미 출현', run() { radio('king'); J.soon(1.6, () => J.ant(true)); for (let i = 0; i < J.few(4); i++) J.soon(3 + i, () => J.ant()); J.soon(6.5, () => { J.hive(); notice('꿀벌집이 또 나타났어요', 1.8); }); } },
     { goal: '', chief: true, run() { after(1.2, () => cent.rise()); } },
   ];
-  J.CHECK = { jungle: 0, jungle2: 3, centi: 4 }; J.done = () => K.travel('halla');
+  J.CHECK = { grove: 0, jungle2: 3, centi: 4 }; J.done = () => K.travel('halla');
 
   /* ═════════ 3판 한라산 ═════════ */
   const M = makeStage(32); M.dust = 0x6a5548; const CRATER = V3(0, 0, -76); let erupt = 0;
@@ -524,11 +536,15 @@ ground = true; stand(clamp(player.pos.x * .4, -9, 9), -40, dt); roll = 0; pitch 
   M.WAVES = [
     { goal: '산에서 내려오는 로봇 호랭이 군단을 막으세요', title: '로봇 호랭이 군단 출현', run() { radio('halla'); for (let i = 0; i < M.few(4); i++) M.soon(2.6 + i * 1.1, () => M.tiger()); } },
     { goal: '하늘에서 내려오는 드래곤 군단을 막으세요', title: '하늘에서 드래곤 군단 접근', run() { radio('wyvern'); for (let i = 0; i < M.few(5); i++) M.soon(1 + i * .8, () => M.wyvern()); for (let i = 0; i < M.few(2); i++) M.soon(5 + i * 1.4, () => M.tiger()); } },
+    { goal: '용암에서 태어난 용암 거인을 쓰러뜨리세요', title: '용암 거인 출현', run() { radio('magma'); for (let i = 0; i < M.few(2); i++) M.soon(1 + i * 5, () => M.magma()); for (let i = 0; i < M.few(2); i++) M.soon(7 + i * 1.6, () => M.tiger()); } },
     { goal: '해달의 감귤 유탄포로 장수말벌집을 부수세요', goal2: '남은 로봇을 모두 토벌하세요', title: '로봇 장수말벌 군단 출현', run() { M.soon(1, () => M.hive(M.rocks)); after(1.8, () => radio('nest')); for (let i = 0; i < M.few(2); i++) M.soon(11 + i * 2, () => M.tiger()); } },
-    { goal: '산과 하늘, 양쪽을 모두 막으세요', title: '로봇 호랭이 산군과 드래곤, 동시 습격', run() { radio('sangun'); M.soon(1.6, () => M.tiger(true)); for (let i = 0; i < M.few(3); i++) M.soon(4 + i * 1.4, () => M.tiger()); for (let i = 0; i < M.few(4); i++) M.soon(6 + i, () => M.wyvern()); } },
+    { goal: '산과 하늘, 양쪽을 모두 막으세요', title: '로봇 호랭이 산군과 드래곤, 동시 습격', run() { radio('sangun'); M.soon(1.6, () => M.tiger(true)); for (let i = 0; i < M.few(3); i++) M.soon(4 + i * 1.4, () => M.tiger()); for (let i = 0; i < M.few(4); i++) M.soon(6 + i, () => M.wyvern()); M.soon(9, () => M.magma()); } },
     { goal: '', chief: true, run() { after(1, () => drag.rise()); } },
   ];
-  M.CHECK = { halla: 0, halla2: 3, dragon: 4 }; M.done = () => K.ending();
-  J.spawn = { ant: J.ant, bee: J.bee, hive: J.hive, mini: J.mini }; M.spawn = { tiger: M.tiger, wyvern: M.wyvern, hive: () => M.hive(M.rocks) }; J.reset(); M.reset();
-  return { jungle: J, halla: M, art };
+  M.CHECK = { summit: 0, halla2: 4, dragon: 5 }; M.done = () => K.ending();
+  J.spawn = { ant: J.ant, bee: J.bee, hive: J.hive, mini: J.mini }; const magma = makeMagma(K, { time, std, art, magmaUniforms }), lavas = magma(M); M.flow = dt => lavas.update(dt); M.clean = () => lavas.clear();
+  M.spawn = { magma: () => M.magma(), tiger: M.tiger, wyvern: M.wyvern, hive: () => M.hive(M.rocks) }; J.reset(); M.reset();
+  const trail = makeTrail(K, { makeStage, art, std, lump, ground, motes, mist, time, ...shared });   // 2판 큰 무대로 올라가는 숲길
+  const rail = makeRail(K, { makeStage, art, std, lump, tigerBody, motes, time }, magma);   // 3판 정상으로 올라가는 모노레일
+  return { jungle: J, trail, rail, halla: M, art, kit: { makeStage, rig, lump, ground, motes, mist, std, angle, time, blastTick, weld: mergeVertices, merge: mergeGeometries, art } };   // kit: 추가 판이 같은 도구를 쓴다
 }

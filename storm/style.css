@@ -288,3 +288,5 @@ body.slay::before{top:0}body.slay::after{bottom:0}@keyframes bar{from{height:0}}
 :where(.short) #armLock{padding:10px;font-size:15px}:where(.short) #armory.vip #armDesc{font-size:14px;margin:6px 0 4px}
 #toast{position:fixed;z-index:12;left:50%;bottom:calc(12% + var(--sb));transform:translateX(-50%);max-width:86%;width:max-content;padding:12px 20px;font-size:17px;font-weight:700;text-align:center;word-break:keep-all;background:#ffd98a;color:#230c04;pointer-events:none}#toast[hidden]{display:none}
 #armList .vip img{width:58%;height:auto;top:auto;bottom:6px;right:6px;opacity:.75}#armList .vip.on img{opacity:.3}
+.tagVip{font-style:normal;font-weight:800;color:#ffcf5a}#armList .on .tagVip{color:#7a4a00}
+#armList button:has(.tagVip) img{width:56%;height:auto;top:auto;bottom:4px;right:4px}
