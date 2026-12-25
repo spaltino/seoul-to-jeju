@@ -6,9 +6,9 @@ import { RenderPass } from './vendor/postprocessing/RenderPass.js';
 import { ShaderPass } from './vendor/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from './vendor/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/postprocessing/OutputPass.js';
-import { buildGuns } from './guns.js?v=21';
-import { makePort } from './port.js?v=21';
-import { makeWild } from './wild.js?v=21';
+import { buildGuns } from './guns.js?v=22';
+import { makePort } from './port.js?v=22';
+import { makeWild } from './wild.js?v=22';
 
 /* ───────── 밸런스: 숫자만 바꾸면 난이도가 달라집니다 ───────── */
 const CFG = {
@@ -133,7 +133,7 @@ function loop(n, g, out) {
 }
 // 수달과 해달의 목소리. 첫 화면이 뜬 뒤 받아 두고, 늦게 도착한 대사는 틀지 않는다
 const VO = { raw: {}, src: null, id: 0, done: Promise.resolve() };
-const loadVoice = k => VO.raw[k] ||= fetch(`assets/voice/${k}.mp3?v=21`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
+const loadVoice = k => VO.raw[k] ||= fetch(`assets/voice/${k}.mp3?v=22`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
 function hush() { VO.id++; if (VO.src) { try { VO.src.stop(); } catch {} VO.src = null; } if (audio.duck) audio.duck.gain.setTargetAtTime(1, audio.ctx.currentTime, .15); }
 async function speak(k, got) {
   hush(); if (!audio.ctx) return; const id = VO.id, t = performance.now(); let buf;
@@ -358,11 +358,14 @@ const muzzleLight = new THREE.PointLight(0xffb060, 0, 16, 1.8);
 const muzzleFlash = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false }));
 const FUR = [0x5fb0d8, 0xb8637a];
 
+// 손에 든 총 모델을 끼우거나 바꿔 끼운다
+function holdGun(g, n) {
+  const gun = models[n].scene.clone(); gun.scale.setScalar(.37); gun.rotation.y = -Math.PI / 2; gun.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
+  if (g.userData.gun) g.remove(g.userData.gun); g.userData.gun = gun; g.add(gun);
+}
 function buildViewModels() {
   const fur = canvasTex(128, 128, (g) => { g.fillStyle = '#ddd'; g.fillRect(0, 0, 128, 128); for (let i = 0; i < 2600; i++) { const k = 170 + rand(85) | 0; g.strokeStyle = `rgba(${k},${k},${k},.6)`; const x = rand(128), y = rand(128); g.beginPath(); g.moveTo(x, y); g.lineTo(x + rand(-2, 2), y + rand(4, 9)); g.stroke(); } });
-  CFG.weapons.forEach((w, i) => { const n = w.id;
-    const g = new THREE.Group(), gun = models[n].scene.clone(); gun.scale.setScalar(.37); gun.rotation.y = -Math.PI / 2; g.add(gun);
-    gun.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; } });
+  CFG.weapons.forEach((w, i) => { const n = w.id, g = new THREE.Group(); holdGun(g, n);
     const mat = new THREE.MeshStandardMaterial({ color: FUR[i / 3 | 0], map: fur, bumpMap: fur, bumpScale: 2, roughness: .95 });
     const paw = (x, y, z, ax, ay, az) => {
       const p = new THREE.Group(); p.position.set(x, y, z);
@@ -977,7 +980,7 @@ const STORY = {
   halla: [['', '숲은 되찾았지만, 둘은 지칠 대로 지쳤습니다.'], ['수달', '조금만 더 가자. 내 손 꼭 잡아!'], ['', '불을 뿜는 한라산. 마지막 싸움이 시작됩니다.']],
 };
 // 예전 영상과 섞이지 않게 파일에도 버전을 붙인다. 받는 동안에는 까만 화면 대신 첫 장면을 보여 준다
-const introFile = (n, ext) => `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=21`;
+const introFile = (n, ext) => `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=22`;
 const introLoad = n => { const v = $('introV'); if (v.dataset.n !== n) { v.dataset.n = n; v.poster = introFile(n, 'jpg'); v.src = introFile(n, 'mp4'); v.preload = 'auto'; } return v; };
 let introOn = false;
 // 끝나거나 건너뛰면 풀린다. 영상을 못 틀면 바로 게임으로 넘어간다
@@ -1057,13 +1060,16 @@ function frame(now) {
 /* ───────── 무기고 ───────── */
 const armory = {
   open: false, sel: 0, thumbs: null, spin: 0,
-  init() { const a = armory; a.scene = new THREE.Scene(); a.scene.background = skyPort; a.scene.backgroundBlurriness = .55; a.scene.backgroundIntensity = .16; a.scene.environment = ENV.port.map; a.scene.environmentIntensity = 1.5; a.cam = new THREE.PerspectiveCamera(30, 1, .1, 60); const k = new THREE.DirectionalLight(0xffd9b0, 4); k.position.set(-3, 4, 4); const b = new THREE.DirectionalLight(0x5fb8ff, 5); b.position.set(4, 1, -4); a.scene.add(k, b); a.guns = CFG.weapons.map(w => { const g = new THREE.Group(), m = models[w.id].scene.clone(), c = new THREE.Box3().setFromObject(m), s = c.getSize(V3()); m.position.sub(c.getCenter(V3())); g.add(m); g.scale.setScalar(2 / s.x); a.scene.add(g); return g; }); },
+  stand(n) { const g = new THREE.Group(), m = models[n].scene.clone(), c = new THREE.Box3().setFromObject(m), s = c.getSize(V3()); m.position.sub(c.getCenter(V3())); g.add(m); g.scale.setScalar(2 / s.x); armory.scene.add(g); return g; },
+  // 늦게 받은 총 모델로 바꾼다
+  renew(n) { const a = armory; if (!a.scene) return; const i = CFG.weapons.findIndex(w => w.id === n); a.scene.remove(a.guns[i]); a.guns[i] = a.stand(n); a.thumbs = null; if (a.open) a.show(); },
+  init() { const a = armory; a.scene = new THREE.Scene(); a.scene.background = skyPort; a.scene.backgroundBlurriness = .55; a.scene.backgroundIntensity = .16; a.scene.environment = ENV.port.map; a.scene.environmentIntensity = 1.5; a.cam = new THREE.PerspectiveCamera(30, 1, .1, 60); const k = new THREE.DirectionalLight(0xffd9b0, 4); k.position.set(-3, 4, 4); const b = new THREE.DirectionalLight(0x5fb8ff, 5); b.position.set(4, 1, -4); a.scene.add(k, b); a.guns = CFG.weapons.map(w => a.stand(w.id)); },
   shoot() { const a = armory; a.thumbs = []; a.scene.background = null; renderer.setPixelRatio(1); renderer.setSize(300, 120, false); a.cam.aspect = 2.5; a.cam.position.set(0, 0, 1.75); a.cam.lookAt(0, 0, 0); a.cam.updateProjectionMatrix(); renderer.setClearColor(0x000000, 0); a.guns.forEach((g, i) => { a.guns.forEach((x, j) => x.visible = i === j); g.rotation.set(0, 0, 0); renderer.render(a.scene, a.cam); a.thumbs.push(renderer.domElement.toDataURL('image/png')); }); a.scene.background = skyPort; resize(); },
   show() { const a = armory; if (!a.scene) a.init(); if (!a.thumbs) a.shoot(); a.draw(); },
   draw() {
     const a = armory, w = CFG.weapons[a.sel], id = modOf(w.id), c = armed()[a.sel];
     $('armList').innerHTML = [0, 1].map(h => `<h3 style="--c:var(--${h ? 'pink' : 'blue'})">${h ? '해달' : '수달'}</h3>` + [0, 1, 2].map(i => { const k = h * 3 + i, x = CFG.weapons[k]; return `<button data-w="${k}" class="${k === a.sel ? 'on' : ''}" aria-pressed="${k === a.sel}"><span>${x.name}<small>${TYPES[x.type]}</small></span><img src="${a.thumbs[k]}" alt=""></button>`; }).join('')).join('');
-    $('armName').textContent = w.name; $('armDesc').textContent = w.desc; const n = w.pellets || 1, rows = [['종류', TYPES[w.type], null], ['피해', Math.round(c.dmg * n), c.dmg * n / 280], ['연사', Math.round(60 / c.rate) + '발/분', Math.min(1, .12 + .88 * 60 / c.rate / 640)], ['사거리', { 22: '짧음', 45: '보통', 60: '보통', 70: '김', 80: '김', 100: '아주 김' }[w.range], w.range / 100]];
+    $('armName').textContent = w.name; $('armDesc').textContent = w.desc; const n = w.pellets || 1, rows = [['종류', TYPES[w.type], null], ['피해', Math.round(c.dmg * n), c.dmg * n / 280], ['연사', Math.round(60 / c.rate) + '발/분', Math.min(1, .12 + .88 * 60 / c.rate / 640)], ['사거리', w.range < 40 ? '짧음' : w.range < 65 ? '보통' : w.range < 90 ? '김' : '아주 김', w.range / 100]];
     $('armStats').innerHTML = rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd>${r[2] === null ? '' : `<span><i style="transform:scaleX(${clamp(r[2], .04, 1)})"></i></span>`}</div>`).join('');
     $('armStage').textContent = STAGES[stagePick]; $('armMods').innerHTML = `<p>개조는 무기마다 따로 골라요. 지금은 ${w.name}에만 적용돼요.</p>` + Object.entries(CFG.mods).map(([k, m]) => `<button data-m="${k}" class="${k === id ? 'on' : ''}" aria-pressed="${k === id}"><b>${m.name}</b><small>${m.text}</small></button>`).join('');
     $('armList').querySelectorAll('button').forEach(b => b.onclick = () => { a.sel = +b.dataset.w; a.spin = 0; a.draw(); }); $('armMods').querySelectorAll('button').forEach(b => b.onclick = () => { store.set('mod.' + w.id, b.dataset.m); sfx('reload', .6, 1.4); a.draw(); });
@@ -1125,8 +1131,8 @@ $('sens').oninput = e => store.set('sens', opt.sens = +e.target.value); $('vol')
 
 /* ───────── 불러오기 ───────── */
 // 휴대폰은 그래픽 메모리가 작아서 큰 그림을 다 올리면 모델이 까맣게 나온다. 줄인 파일을 assets/m에서 받는다
-const LITE = new Set(['hornet', 'hive', 'ant', 'bee', 'head', 'seg', 'tree', 'tiger', 'wyvern', 'dragon', 'crab', 'kraken', 'ship', 'boat', 'rifle', 'cannon', 'robot', 'sky', 'sky_port']);
-const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=21`;
+const LITE = new Set(['hornet', 'hive', 'ant', 'bee', 'head', 'seg', 'tree', 'tiger', 'wyvern', 'dragon', 'crab', 'kraken', 'ship', 'boat', 'rifle', 'cannon', 'shotgun', 'sniper', 'harpoon', 'citrus', 'robot', 'sky', 'sky_port']);
+const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=22`;
 // 진행률 계산에 쓰는 파일 크기(KB). 어림값이면 충분하다
 const KB = { robot: 5000, sudal: 1200, haedal: 1250, cannon: 1250, rifle: 1060, drone: 450, kraken: 1045, crab: 710, ship: 745, boat: 750, harubang: 317 };
 let KIT = null;
@@ -1150,8 +1156,23 @@ async function load() {
   boss.o.visible = true; camera.position.set(0, 2, 10); boss.o.position.set(0, -10, -44); await warm0(); boss.reset(); $('loading').hidden = true; $('start').hidden = false; show('title'); requestAnimationFrame(frame);
   for (const n in STORY) new Image().src = introFile(n, 'jpg');
   for (const n of MUSIC) loadSound(n).then(() => startLoop(n));
-  loadVoices();
+  loadVoices(); loadGuns();
   fetchWild().catch(() => {});   // 2판과 3판은 첫 화면이 뜬 뒤에 조용히 받아 둔다
+}
+// 무기 4종은 첫 화면이 뜬 뒤에 받는다. 그전에는(못 받아도) guns.js가 코드로 만든 총을 쓴다.
+// 총구는 -x, 전체 길이는 len. yaw는 받은 모델을 돌리는 각도, tip은 총구 불꽃 자리[위, 앞], ads는 조준할 때 총 높이
+const GUN_FIT = { shotgun: { len: 1.9, yaw: Math.PI / 2, tip: [.035, .36] }, sniper: { len: 2.25, yaw: Math.PI / 2, tip: [.021, .42] }, harpoon: { len: 2.1, yaw: Math.PI / 2, tip: [.056, .39] }, citrus: { len: 1.8, yaw: Math.PI / 2, tip: [.034, .33], ads: -.125 } };
+function loadGuns() {
+  const gl = new GLTFLoader();
+  return Promise.all(Object.entries(GUN_FIT).map(([n, F]) => gl.loadAsync(asset(n, 'glb')).then(({ scene: m }) => {
+    const g = new THREE.Group(), hold = new THREE.Group(); m.rotation.y = F.yaw; hold.add(m); const box = new THREE.Box3().setFromObject(hold), k = F.len / (box.max.x - box.min.x), c = box.getCenter(V3()); hold.scale.setScalar(k); hold.position.copy(c).multiplyScalar(-k); g.add(hold);
+    m.traverse(o => { if (o.isMesh) { o.material.side = THREE.DoubleSide; for (const t of ['map', 'normalMap', 'roughnessMap']) if (o.material[t]) renderer.initTexture(o.material[t]); } });   // 처음 꺼내 들 때 멈칫하지 않게: 그림은 미리 올리고, 셰이더는 소총과 같은 것을 쓴다
+    const i = CFG.weapons.findIndex(w => w.id === n), v = views[i], put = () => {
+      if (running && v.visible) return setTimeout(put, 500);   // 쏘는 도중에 손에 든 총이 바뀌지 않게, 다른 총을 들 때까지 기다린다
+      models[n] = { scene: g }; holdGun(v, n); v.userData.muzzle.set(0, F.tip[0], -F.tip[1]); if (F.ads) CFG.weapons[i].adsY = F.ads; armory.renew(n);
+    };
+    put();
+  }).catch(() => {})));
 }
 let wildFiles = null, wildBuild = null; const wildTex = {};
 const fetchWild = () => wildFiles ||= (async () => {
