@@ -6,9 +6,9 @@ import { RenderPass } from './vendor/postprocessing/RenderPass.js';
 import { ShaderPass } from './vendor/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from './vendor/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/postprocessing/OutputPass.js';
-import { buildGuns } from './guns.js?v=22';
-import { makePort } from './port.js?v=22';
-import { makeWild } from './wild.js?v=22';
+import { buildGuns } from './guns.js?v=23';
+import { makePort } from './port.js?v=23';
+import { makeWild } from './wild.js?v=23';
 
 /* ───────── 밸런스: 숫자만 바꾸면 난이도가 달라집니다 ───────── */
 const CFG = {
@@ -133,7 +133,7 @@ function loop(n, g, out) {
 }
 // 수달과 해달의 목소리. 첫 화면이 뜬 뒤 받아 두고, 늦게 도착한 대사는 틀지 않는다
 const VO = { raw: {}, src: null, id: 0, done: Promise.resolve() };
-const loadVoice = k => VO.raw[k] ||= fetch(`assets/voice/${k}.mp3?v=22`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
+const loadVoice = k => VO.raw[k] ||= fetch(`assets/voice/${k}.mp3?v=23`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
 function hush() { VO.id++; if (VO.src) { try { VO.src.stop(); } catch {} VO.src = null; } if (audio.duck) audio.duck.gain.setTargetAtTime(1, audio.ctx.currentTime, .15); }
 async function speak(k, got) {
   hush(); if (!audio.ctx) return; const id = VO.id, t = performance.now(); let buf;
@@ -973,14 +973,15 @@ function relock() {
 }
 function play() { $('menu').hidden = true; $('hud').hidden = false; $('touch').hidden = !isTouch; running = true; last = performance.now(); if (audio.music) audio.music.gain.value = .28; relock(); }
 /* ───────── 판마다 나오는 인트로 ───────── */
-// 자막은 영상 길이를 장면 수로 나눠 맞추므로 영상 길이가 바뀌어도 어긋나지 않는다. 소리는 따로 틀어야 아이폰에서도 막히지 않는다. [말하는 이, 자막]
+// 자막은 영상 길이를 장면 길이의 비율로 나눠 맞추므로 영상 길이가 바뀌어도 어긋나지 않는다. 소리는 따로 틀어야 아이폰에서도 막히지 않는다. [말하는 이, 자막, 길이(초). 없으면 4.24]
 const STORY = {
   port: [['', '제주 바다는 오늘도 맑고 푸르렀습니다.'], ['', '그런데 갑자기, 바다가 붉게 물들기 시작했습니다.'], ['', '붉은 파도를 헤치고 로봇군단이 쳐들어왔습니다.'], ['', '섬의 동물들은 집을 잃고 달아났습니다.'], ['수달', '더는 물러설 수 없어. 우리가 지키자!'], ['해달', '제주항에서 꼭 막아 내자!']],
   jungle: [['', '섬 안쪽 곶자왈에서 수상한 기운이 피어오릅니다.'], ['해달', '쉿, 저기 봐. 거대한 로봇 지네야!'], ['수달', '숲을 되찾으러 가자. 내 옆에 꼭 붙어!']],
-  halla: [['', '숲은 되찾았지만, 둘은 지칠 대로 지쳤습니다.'], ['수달', '조금만 더 가자. 내 손 꼭 잡아!'], ['', '불을 뿜는 한라산. 마지막 싸움이 시작됩니다.']],
+  halla: [['', '숲은 되찾았지만, 둘은 지칠 대로 지쳤습니다.'], ['엄마와 아빠', '일어나라, 용사여!', 3.3], ['해달', '봐봐, 엄마와 아빠가 우리에게 힘을 보내 주고 있어!<br>다시 힘내 보자!', 3.82], ['수달', '조금만 더 가자. 내 손 꼭 잡아!'], ['', '불을 뿜는 한라산. 마지막 싸움이 시작됩니다.']],
 };
 // 예전 영상과 섞이지 않게 파일에도 버전을 붙인다. 받는 동안에는 까만 화면 대신 첫 장면을 보여 준다
-const introFile = (n, ext) => `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=22`;
+const sceneLen = s => s[2] || 4.24, sceneAt = (S, k) => { let t = k * S.reduce((a, s) => a + sceneLen(s), 0), i = 0; while (i < S.length - 1 && (t -= sceneLen(S[i])) >= 0) i++; return i; };
+const introFile = (n, ext) => `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=23`;
 const introLoad = n => { const v = $('introV'); if (v.dataset.n !== n) { v.dataset.n = n; v.poster = introFile(n, 'jpg'); v.src = introFile(n, 'mp4'); v.preload = 'auto'; } return v; };
 let introOn = false;
 // 끝나거나 건너뛰면 풀린다. 영상을 못 틀면 바로 게임으로 넘어간다
@@ -991,7 +992,7 @@ function intro(n) {
     const sound = () => { quiet(); if (!introOn || !buf || !audio.ctx || v.paused) return; src = audio.ctx.createBufferSource(); src.buffer = buf; src.connect(audio.duck); src.start(0, Math.min(v.currentTime, buf.duration)); };
     const wait = () => { clearTimeout(stall); stall = setTimeout(end, 9000); };
     const end = () => { if (!introOn) return; introOn = false; ac.abort(); clearTimeout(stall); clearInterval(tick); quiet(); hush(); v.pause(); box.hidden = true; done(); };
-    const caption = () => { const i = Math.min(STORY[n].length - 1, v.currentTime / ((v.duration || 1e9) / STORY[n].length) | 0); if (i === shown) return; shown = i; const [who, text] = STORY[n][i]; T.className = who === '수달' ? 'blue' : who === '해달' ? 'pink' : ''; T.innerHTML = (who ? `<b>${who}</b> ` : '') + text; if (who) speak(`intro_${n}${i + 1}`); else hush(); };
+    const caption = () => { const i = sceneAt(STORY[n], v.currentTime / (v.duration || 1e9)); if (i === shown) return; shown = i; const [who, text] = STORY[n][i]; T.className = who === '수달' ? 'blue' : who === '해달' ? 'pink' : who ? 'gold' : ''; T.innerHTML = (who ? `<b>${who}</b> ` : '') + text; if (who) speak(`intro_${n}${i + 1}`); else hush(); };
     const go = () => { $('introGo').hidden = true; wait(); const r = v.play(); if (r) r.catch(e => { if (!introOn || e.name === 'AbortError') return; if (e.name === 'NotAllowedError') { clearTimeout(stall); $('introGo').hidden = false; } else end(); }); };
     introOn = true; if (document.pointerLockElement) document.exitPointerLock(); T.textContent = ''; box.hidden = false; $('introSkip').textContent = isTouch ? '건너뛰기' : '건너뛰기 (Enter)'; if (audio.music) audio.music.gain.value = .12; const tick = setInterval(caption, 100);
     on(v, 'playing', () => { clearTimeout(stall); caption(); sound(); }); on(v, 'waiting', () => { quiet(); wait(); }); on(v, 'ended', end); on(v, 'error', end);
@@ -1132,7 +1133,7 @@ $('sens').oninput = e => store.set('sens', opt.sens = +e.target.value); $('vol')
 /* ───────── 불러오기 ───────── */
 // 휴대폰은 그래픽 메모리가 작아서 큰 그림을 다 올리면 모델이 까맣게 나온다. 줄인 파일을 assets/m에서 받는다
 const LITE = new Set(['hornet', 'hive', 'ant', 'bee', 'head', 'seg', 'tree', 'tiger', 'wyvern', 'dragon', 'crab', 'kraken', 'ship', 'boat', 'rifle', 'cannon', 'shotgun', 'sniper', 'harpoon', 'citrus', 'robot', 'sky', 'sky_port']);
-const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=22`;
+const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=23`;
 // 진행률 계산에 쓰는 파일 크기(KB). 어림값이면 충분하다
 const KB = { robot: 5000, sudal: 1200, haedal: 1250, cannon: 1250, rifle: 1060, drone: 450, kraken: 1045, crab: 710, ship: 745, boat: 750, harubang: 317 };
 let KIT = null;
