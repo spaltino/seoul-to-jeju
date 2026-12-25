@@ -1,12 +1,13 @@
 // 제주 섬 전체: 길 찾기는 섬 전체를 한 번에, 풍경은 차 둘레만 조각(168m)으로 만들고 멀어지면 지운다
 import * as T from 'three';
-import { MILLS } from './courses.js?v=74';
+import { MILLS } from './courses.js?v=78';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { Course, clamp, lerp, sm, rng } from './map.js?v=74';
-import { World, SUN, HAZE } from './world.js?v=74';
-import { Forest } from './forest.js?v=74';
-import * as X from './tex.js?v=74';
-import { PLACES, BEACHES, lift, inGapa, inBiya, inUdo, inBay } from './places.js?v=74';
+import { Course, clamp, lerp, sm, rng } from './map.js?v=78';
+import { World, SUN, HAZE } from './world.js?v=78';
+import { Forest } from './forest.js?v=78';
+import * as X from './tex.js?v=78';
+import { Bricks, mats, photo } from './build.js?v=78';
+import { PLACES, BEACHES, lift, inGapa, inBiya, inUdo, inBay } from './places.js?v=78';
 
 const CH = 168, NC = 32, HC = 12, SL = 8, AT = CH * SL, PX = 1024, hk = (i, j) => (i + 2000) * 4096 + j + 2000, ck = (i, j) => (i + 500) * 1000 + j + 500, mod = (a, n) => ((a % n) + n) % n;
 const FIELD = 1, WOOD = 2, GRASS = 3, TOWN = 4, ORANGE = 5, SCRUB = 6, BEACH = 7;
@@ -109,7 +110,7 @@ export class Island extends Forest {
     for (const n of ['palm', 'holly', 'broad', 'pine']) K[n].o = { far: 260 }; K.pole.o = { far: 300 }; K.wall0.o.cell = K.wall1.o.cell = 56;
     const arm = new T.TubeGeometry(new T.CatmullRomCurve3([[0, 0, 0], [0, 5.5, 0], [0, 7, -.3], [0, 7.4, -1.7]].map(p => new T.Vector3(...p))), 10, .075, 6), hd = new T.BoxGeometry(.3, .12, .8).translate(0, 7.38, -1.9); K.lamp = { p: [[mergeGeometries([arm, hd]), new T.MeshStandardMaterial({ color: 0x8d9696, roughness: .5, metalness: .4 })]], o: { far: 300 } };
     this.kit2(); this.keep = new Set(); for (const k in K) for (const q of [...K[k].p, K[k].far || [], [K[k].o?.low]]) if (q[0]) this.keep.add(q[0]);
-    const st = X.signs(); this.M = { rl: this.roadMat(1), ra: this.roadMat(2), rm: this.roadMat(4), w: this.paintMat(0xdedcd3), y: this.paintMat(0xe0a52a), walk: new T.MeshStandardMaterial({ color: 0xb9b2a6, map: this.tar[0], roughness: .95, envMapIntensity: .3, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), roof: new T.MeshStandardMaterial({ vertexColors: true, roughness: .8 }), shop: new T.MeshStandardMaterial({ map: X.shop(), roughness: .4 }), sign: new T.MeshStandardMaterial({ map: st, roughness: .5, emissive: 0xffffff, emissiveMap: st, emissiveIntensity: .22 }), wire: new T.LineBasicMaterial({ color: 0x15171a, transparent: true, opacity: .8 }) }; for (const k of ['apt', 'stucco', 'stone', 'glass']) this.M[k] = new T.MeshStandardMaterial({ map: X.facade(k), vertexColors: true, roughness: k == 'glass' ? .25 : .85, metalness: k == 'glass' ? .3 : 0 });
+    this.B = mats(this.lo); this.M = { rl: this.roadMat(1), ra: this.roadMat(2), rm: this.roadMat(4), w: this.paintMat(0xdedcd3), y: this.paintMat(0xe0a52a), walk: new T.MeshStandardMaterial({ color: 0xb9b2a6, map: this.tar[0], roughness: .95, envMapIntensity: .3, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), wire: new T.LineBasicMaterial({ color: 0x15171a, transparent: true, opacity: .8 }) };
   }
   // 길마다 다른 풍경에 쓰는 것들: 벚나무, 바닷가 돌난간, 색색 의자
   kit2() {
@@ -138,7 +139,7 @@ export class Island extends Forest {
   // 실사 소재로 바꾸거나 되돌린다. 만들어 둔 조각은 비우고 새로 채운다
   look(re) {
     const on = re ? 1 : 0; if (on == (this.isReal || 0)) return; const S = this.sets ||= [], P = ['K', 'M', 'gm', 'soil', 'turf', 'shM', 'tar', 'basalt'], save = i => S[i] = Object.fromEntries(P.map(k => [k, this[k]])); save(this.isReal || 0); this.isReal = on;
-    if (S[on]) Object.assign(this, S[on]); else { this.re = re; this.K = Object.fromEntries(Object.entries(this.K).map(([k, v]) => [k, { ...v, o: { ...v.o } }])); this.shM = null; this.groundReal(); this.tar = [re.tar, re.tarN]; this.M = { ...this.M, rl: this.roadMat(1), ra: this.roadMat(2), rm: this.roadMat(4), w: this.paintMat(0xd6d4cc), y: this.paintMat(0xc9912a) }; this.realKit(); this.placeKit(); for (const k in this.K) for (const q of [...this.K[k].p, this.K[k].far || [], [this.K[k].o?.low]]) if (q[0]) this.keep.add(q[0]); save(1); }
+    if (S[on]) Object.assign(this, S[on]); else { this.re = re; photo(re); this.K = Object.fromEntries(Object.entries(this.K).map(([k, v]) => [k, { ...v, o: { ...v.o } }])); this.shM = null; this.groundReal(); this.tar = [re.tar, re.tarN]; this.M = { ...this.M, rl: this.roadMat(1), ra: this.roadMat(2), rm: this.roadMat(4), w: this.paintMat(0xd6d4cc), y: this.paintMat(0xc9912a) }; this.realKit(); this.placeKit(); for (const k in this.K) for (const q of [...this.K[k].p, this.K[k].far || [], [this.K[k].o?.low]]) if (q[0]) this.keep.add(q[0]); save(1); }
     if (this.peak) this.peak.material = on ? this.peak1 ||= this.cliffMat('.36,.31,.25', 1) : this.peak0; (this.uRe ||= { value: 0 }).value = on; const u = this.wm.uniforms; u.re.value = on; u.h2.value = this.ht; u.b2.value = this.box; u.uF.value = this.uF.value; for (const [k, c] of [...this.ch]) this.drop(k, c); this.cur = null; this.pa = this.pb = null;
   }
   // 월정리와 평대리의 흰 모래 해변
@@ -225,15 +226,13 @@ export class Island extends Forest {
   }
   // 실제 자리의 건물
   *houses(bl, R, c, more = []) {
-    const C = this.C, Q = {}, roof = [], sh = [], sg = [], col = new T.Color(), cols = ['#ffffff', '#f3e9d8', '#e6ded2', '#dfe6e6', '#f0d9c4', '#d9dfd2'], q0 = () => [[], [], [], [], []], wall = (k, p, y0, y1, t) => { const [P, N, U, K, I] = Q[k] ||= q0(); col.set(t); for (let i = 0; i < 4; i++) { const a = p[(i + 1) % 4], b = p[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = Math.max(1, Math.round(L / 3.2)), v = Math.max(1, Math.round((y1 - y0) / 3)), q = P.length / 3, nx = -(b[1] - a[1]) / L, nz = (b[0] - a[0]) / L; P.push(a[0], y0, a[1], b[0], y0, b[1], b[0], y1, b[1], a[0], y1, a[1]); for (let e = 0; e < 4; e++) { N.push(nx, 0, nz); K.push(col.r, col.g, col.b); } U.push(0, 0, u, 0, u, v, 0, v); I.push(q, q + 1, q + 2, q, q + 2, q + 3); } }, tint = (g, h) => { col.set(h); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) col.toArray(a, i * 3); g.setAttribute('color', new T.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; }; let t = 0;
+    const C = this.C, Q = new Bricks(R, this.lo); let t = 0;
     for (const it of [...bl, ...more]) {
       const [b, k] = it.length ? [it, 0] : [C.bld, it]; let p = null; for (const m of [1, .82, .64]) { const e = this.rect(k, m, b); if (!this.over(e, b[k] / 2, b[k + 1] / 2)) { p = e; break; } } if (!p || b[k + 2] * b[k + 3] < 200) continue; const x = b[k] / 2, z = b[k + 1] / 2, w = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), d = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]), ar = w * d, y = Math.min(...p.map(v => C.land(v[0], v[1]))), town = C.cov(x, z) == TOWN; if (y < .6 || C.pads.some(e => e.clear && Math.hypot(x - e.x, z - e.z) < e.clear && (x - e.x) * e.lx + (z - e.z) * e.lz > 0)) continue; for (let i = 0; i < 4; i++) this.solids.push([...p[i], ...p[(i + 1) % 4]]);
-      const lv = b[k + 5], f = lv || (ar > 500 ? 2 : ar > 150 && town ? 2 + (R() * 3 | 0) : 1 + (R() * 1.6 | 0)); if (f < 2 && ar < 130) { wall(R() < .55 ? 'stone' : 'stucco', p, y - 1, y + 2.7, '#ffffff'); const L = w > d, a = Math.max(w, d) / 2 + .5, e = Math.min(w, d) / 2 + .5, h = 1.5, r = Math.max(.1, a - e * .8), V = [[-a, 0, e], [a, 0, e], [r, h, 0], [-r, h, 0], [a, 0, -e], [-a, 0, -e]], F = [[0, 1, 2], [0, 2, 3], [1, 4, 2], [4, 5, 3], [4, 3, 2], [5, 0, 3]], g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(F.flatMap(t => t.flatMap(i => V[i])), 3)); g.setAttribute('uv', new T.Float32BufferAttribute(new Array(36).fill(0), 2)); g.computeVertexNormals(); const an = Math.atan2(-(p[1][1] - p[0][1]), p[1][0] - p[0][0]) + (L ? 0 : Math.PI / 2); roof.push(tint(g.applyMatrix4(new T.Matrix4().makeRotationY(an).setPosition(x, y + 2.65, z)), ['#c8662f', '#3f6f96', '#4f8570', '#6b6660', '#a8452f'][R() * 5 | 0])); }
-      else { const H = f * 3, kd = f > 4 ? 'apt' : R() < .22 ? 'glass' : 'stucco'; wall(kd, p, y - 1.5, y + H, cols[R() * cols.length | 0]); const an = Math.atan2(-(p[1][1] - p[0][1]), p[1][0] - p[0][0]); roof.push(tint(new T.BoxGeometry(w + .3, .4, d + .3).applyMatrix4(new T.Matrix4().makeRotationY(an).setPosition(x, y + H, z)), R() < .4 ? '#7d9a86' : '#b9b7b0')); if (f > 2) roof.push(tint(new T.BoxGeometry(2.6, 2, 2.6).translate((R() - .5) * w * .5, 1, (R() - .5) * d * .5).applyMatrix4(new T.Matrix4().makeRotationY(an).setPosition(x, y + H, z)), '#c9c6be'));
-        // 길 쪽 벽에 가게
-        const n = town && f < 7 && C.near(x, z, 30); if (n && n.e < 20 && R() < .8) { let B = null; for (let i = 0; i < 4; i++) { const a = p[(i + 1) % 4], e = p[i], m = [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2], q = Math.hypot(m[0] - n.px, m[1] - n.pz); if (!B || q < B.q) B = { q, m, L: Math.hypot(a[0] - e[0], a[1] - e[1]), nx: -(e[1] - a[1]), nz: e[0] - a[0] }; } if (B.L > 4) { const s = Math.min(B.L * .94, 16), u = Math.round(s / 5) || 1, M = new T.Matrix4().makeRotationY(Math.atan2(B.nx, B.nz)).setPosition(B.m[0], y, B.m[1]), g = new T.BoxGeometry(s, 3, .3), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * u); sh.push(g.translate(0, 1.4, .1).applyMatrix4(M)); for (let e = 0, m = Math.max(1, Math.floor(s / 7)); e < m; e++) { const i = R() * 16 | 0, o = new T.PlaneGeometry(Math.min(s / m * .9, 6.2), 1.4), t = o.attributes.uv; for (let v = 0; v < 4; v++) t.setXY(v, (t.getX(v) + i % 2) / 2, 1 - ((i >> 1) + 1 - t.getY(v)) / 8); sg.push(o.translate((e - (m - 1) / 2) * s / m, 3.6, .3).applyMatrix4(M)); } roof.push(tint(new T.BoxGeometry(s, .12, 1.2).translate(0, 2.86, .7).applyMatrix4(M), ['#c94b3a', '#2f7d77', '#e0a030', '#445a78'][R() * 4 | 0])); } } } if (++t % 5 == 0) yield;
+      const lv = b[k + 5], f = lv || (ar > 500 ? 2 : ar > 150 && town ? 2 + (R() * 3 | 0) : 1 + (R() * 1.6 | 0)); if (f < 2 && ar < 130) Q.house(p, y);
+      else { const n = C.near(x, z, 34); let F = null; if (n) for (const e of Q.edges(p)) { const q = Math.hypot(e.mx - n.px, e.mz - n.pz); if (!F || q < F.q) F = { ...e, q }; } Q.block(p, y, f, F, town && f < 7 && n && n.e < 20 && R() < .8); } if (++t % 3 == 0) yield;
     }
-    for (const k in Q) { const [P, N, U, K, I] = Q[k], g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setAttribute('color', new T.Float32BufferAttribute(K, 3)); g.setIndex(I); this.add(g, this.M[k], { cast: 1 }); } if (roof.length) this.add(mergeGeometries(roof), this.M.roof, { cast: 1 }); yield; if (sh.length) this.add(mergeGeometries(sh), this.M.shop); if (sg.length) this.add(mergeGeometries(sg), this.M.sign, { recv: false }); yield;
+    yield; for (const [g, k] of Q.out()) { this.add(g, this.B[k], { cast: k != 'sign', recv: k != 'sign' }); yield; }
   }
   free(x, z, m) { if (this.pad(x, z)) return false; const n = this.C.near(x, z, 12); return !n || n.e > m; }
   // 길가: 가로수, 억새, 들꽃, 고사리, 가로등, 전봇대

@@ -1,16 +1,17 @@
 import * as T from 'three';
-import { Post } from './post.js?v=74';
+import { Post } from './post.js?v=78';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { Course, clamp, lerp, sm, rng } from './map.js?v=74';
-import { World, sky, SUN, HAZE, ZEN, SKY, DAY } from './world.js?v=74';
-import { PHOTO } from './sky.js?v=74';
-import { CARS, buildCar, buildBus } from './cars.js?v=74';
-import { loadCrew, POSE } from './crew.js?v=74';
-import { sound } from './audio.js?v=74';
-import { GS } from './airport.js?v=74';
-import { WAYS } from './ways.js?v=74';
-import { COURSES } from './courses.js?v=74'; const NC = COURSES.length, LIFT = { jeoji: 108, wimi: -28, jusang: 92, darang: -35, udo: -66, saebyeol: -84 }; // 이름표가 겹치지 않게 위아래로 비키는 정도
-import { MENU, PURSE, won, icon, meal, bag } from './burger.js?v=74';
+import { Course, clamp, lerp, sm, rng } from './map.js?v=78';
+import { World, sky, SUN, HAZE, ZEN, SKY, DAY } from './world.js?v=78';
+import { PHOTO } from './sky.js?v=78';
+import { SHOPS } from './tex.js?v=78';
+import { CARS, buildCar, buildBus } from './cars.js?v=78';
+import { loadCrew, POSE } from './crew.js?v=78';
+import { sound } from './audio.js?v=78';
+import { GS } from './airport.js?v=78';
+import { WAYS } from './ways.js?v=78';
+import { COURSES } from './courses.js?v=78'; const NC = COURSES.length, LIFT = { jeoji: 108, wimi: -28, jusang: 92, darang: -35, udo: -66, saebyeol: -84 }; // 이름표가 겹치지 않게 위아래로 비키는 정도
+import { MENU, PURSE, won, icon, meal, bag } from './burger.js?v=78';
 
 // ===== 난이도와 느낌은 여기서 조절 =====
 const CFG = { limit: 60, traffic: 13, trafficLow: 8, goalR: 11, power: .68 };
@@ -47,9 +48,9 @@ function use(n, k = 'coast') { swap(n); PHOTO.on.value = W.isReal && PHOTO.map.v
 function mist(k) { const w = C.isl && me ? sm(.3, 1, W.woody(me.x, me.z)) : 0; G.wd = lerp(G.wd || 0, w, k); post.U.fog.value = lerp(.00042, .0030, G.wd) * (C.isl && G.mode != 'title' && cs().fog || 1); post.U.ray.value = lerp(1, 2.1, G.wd); post.U.re.value = W.isReal || 0; const g = W.isReal && C.isl && DAY.n == 'coast' ? G.wd : 0; hemi.intensity = DAY.s * (1 + 1.9 * g); hemi.color.copy(DAY.sky).lerp(LEAFY, .45 * g); }
 const LEAFY = new T.Color('#d9e8c0'); // 자유 주행으로 숲에 들어서면 잎 사이로 드는 빛만큼 그늘을 밝힌다
 // 제주 전체 지도는 차를 고르는 동안 뒤에서 준비한다
-let islP; const island = () => islP ||= (async () => { const [{ Island, IslandMap, toIsl, toIho, isl }, L, B] = await Promise.all([import('./island.js?v=74'), fetch('data/isl-land.json?v=2').then(r => r.json()), fetch('data/isl-road.json?v=6').then(r => r.json())]), c = new IslandMap(L, B, DEST), w = new Island(S, c, lo); w.G.visible = false; await w.build(t => { $('hwhat').textContent = t; }); const st = { C: c, W: w }; tour(st); IM = { C: c, W: w, toIsl, toIho, isl }; whole(); IM.outs = outs(); stages.isl = st; if (G.mode == 'pick' || G.mode == 'title') route(G.sea); return st; })().catch(e => { islP = null; throw e; });
+let islP; const island = () => islP ||= (async () => { const [{ Island, IslandMap, toIsl, toIho, isl }, L, B] = await Promise.all([import('./island.js?v=78'), fetch('data/isl-land.json?v=2').then(r => r.json()), fetch('data/isl-road.json?v=6').then(r => r.json())]), c = new IslandMap(L, B, DEST), w = new Island(S, c, lo); w.G.visible = false; await w.build(t => { $('hwhat').textContent = t; }); const st = { C: c, W: w }; tour(st); IM = { C: c, W: w, toIsl, toIho, isl }; whole(); IM.outs = outs(); stages.isl = st; if (G.mode == 'pick' || G.mode == 'title') route(G.sea); return st; })().catch(e => { islP = null; throw e; });
 // 실사 코스를 고를 때만 사진 소재를 내려받는다. 못 받으면 원래 모습으로 달린다
-const real = async () => { try { const M = await import('./real.js?v=74'); $('hwhat').textContent = '실사 숲과 바다를 불러오는 중'; const a = await M.assets(lo); for (const w of [IM.W, stages.iho.W]) if (!w.groundReal) Object.assign(w, M.REAL, { gl: R }); return a; } catch (e) { console.warn('실사 소재를 받지 못했어요', e); return null; } };
+const real = async () => { try { const M = await import('./real.js?v=78'); $('hwhat').textContent = '실사 숲과 바다를 불러오는 중'; const a = await M.assets(lo); for (const w of [IM.W, stages.iho.W]) if (!w.groundReal) Object.assign(w, M.REAL, { gl: R }); return a; } catch (e) { console.warn('실사 소재를 받지 못했어요', e); return null; } };
 // 공항 지도 가장자리에서 섬 지도로 이어지는 길
 function outs() { const A = stages.iho.C, o = []; for (const r of A.roads) if (r.t != 'lane' && !r.nl && !r.dt) for (const e of [0, 1]) { const q = A.at(r, e ? r.len : 0); if (A.inside(q.x, q.z, 12)) continue; const [x, z] = IM.toIsl(q.x, q.z), n = IM.C.near(x, z, 16, t => t.t != 'lane'); if (n && n.d < 8 && Math.abs(n.dx * q.dx + n.dz * q.dz) > .85) o.push({ k: r.o + (e ? r.n - 1 : 0), n, h: e ? [q.dx, q.dz] : [-q.dx, -q.dz] }); } return o; }
 function aim(x, z, name) { G.goal = { x, z, y: C.road(x, z), name }; W.goalRing.position.set(x, G.goal.y + 1.2, z); }
@@ -81,7 +82,7 @@ const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 // ===== 준비 =====
 async function boot() {
   const bar = (k, t) => { $('bar').style.transform = `scaleX(${k})`; if (t) $('what').textContent = t; }; bar(.05, '제주 지도를 받는 중');
-  await Promise.race([Promise.all(['700 40px "IBM Plex Sans KR"', '600 40px "IBM Plex Sans KR"', '40px "Black Han Sans"'].map(f => document.fonts.load(f, '제주 렌터카'))), new Promise(r => setTimeout(r, 3500))]).catch(() => { });
+  await Promise.race([Promise.all(['700 40px "IBM Plex Sans KR"', '600 40px "IBM Plex Sans KR"', '40px "Black Han Sans"'].map(f => document.fonts.load(f, '제주 렌터카' + SHOPS.map(q => q[0]).join('')))), new Promise(r => setTimeout(r, 3500))]).catch(() => { });
   const crew = loadCrew('', lo).catch(e => (console.warn('캐릭터를 불러오지 못함', e), null)), d = await (await fetch('data/course.json?v=2')).json(); C = G.C = new Course(d); W = G.W = new World(S, C, lo); C.gate.seg = [[0, '공항 1층 도착장'], [GS.west - 8, '공항 순환로'], [GS.link, '공항로']];
   let n = 0; await W.build(t => bar(.15 + .07 * n++, t)); bar(.94, '렌터카를 세차하는 중'); await new Promise(r => setTimeout(r));
   fleet = CARS.map((c, i) => { const g = buildCar(c, 0), h = W.lot.car(i); g.position.set(h[0], h[1], h[2]); g.rotation.y = h[3]; g.userData.home = h; S.add(g); return g; });
