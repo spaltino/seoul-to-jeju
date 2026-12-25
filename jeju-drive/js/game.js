@@ -1,16 +1,16 @@
 import * as T from 'three';
-import { Post } from './post.js?v=57';
+import { Post } from './post.js?v=60';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { Course, clamp, lerp, sm, rng } from './map.js?v=57';
-import { World, sky, SUN, HAZE, ZEN, SKY, DAY } from './world.js?v=57';
-import { PHOTO } from './sky.js?v=57';
-import { CARS, buildCar, buildBus } from './cars.js?v=57';
-import { loadCrew, POSE } from './crew.js?v=57';
-import { sound } from './audio.js?v=57';
-import { GS } from './airport.js?v=57';
-import { WAYS } from './ways.js?v=57';
-import { COURSES } from './courses.js?v=57';
-import { MENU, PURSE, won, icon, meal, bag } from './burger.js?v=57';
+import { Course, clamp, lerp, sm, rng } from './map.js?v=60';
+import { World, sky, SUN, HAZE, ZEN, SKY, DAY } from './world.js?v=60';
+import { PHOTO } from './sky.js?v=60';
+import { CARS, buildCar, buildBus } from './cars.js?v=60';
+import { loadCrew, POSE } from './crew.js?v=60';
+import { sound } from './audio.js?v=60';
+import { GS } from './airport.js?v=60';
+import { WAYS } from './ways.js?v=60';
+import { COURSES } from './courses.js?v=60';
+import { MENU, PURSE, won, icon, meal, bag } from './burger.js?v=60';
 
 // ===== 난이도와 느낌은 여기서 조절 =====
 const CFG = { limit: 60, traffic: 13, trafficLow: 8, goalR: 11, power: .68 };
@@ -33,6 +33,7 @@ function view() { G.vo = shift(); slide(1); }
 function slide(k) { const t = G.vt ||= shift(); if (k == 1) G.vo = [...(G.vt = shift())]; else for (let i = 0; i < 2; i++) G.vo[i] = lerp(G.vo[i], t[i], k); if (Math.abs(G.vo[0]) + Math.abs(G.vo[1]) > .5) cam.setViewOffset(V.w, V.h, G.vo[0], G.vo[1], V.w, V.h); else if (cam.view?.enabled) cam.clearViewOffset(); cam.updateProjectionMatrix(); }
 
 // ===== 상태 =====
+document.getElementById('ver').textContent = 'v.1.' + (new URL(import.meta.url).searchParams.get('v') || '0'); // 실제로 불러온 파일의 번호라서, 옛 파일이 떠 있으면 옛 번호가 보인다
 const G = window.DRIVE = { mode: 'load', car: 0, course: 'iho', dest: store.get('go') || 'iho', col: [0, 0, 0, 0], sea: store.get('sea') ?? true, t: 0, time: 0, got: 0, safe: 100, camN: 0, auto: Q.has('auto') };
 const inp = { gas: 0, brake: 0, steer: 0, hand: 0 }, keys = {}; let C, W, me, K, fleet = [], traffic = [], fruit, chev, dust, toastT = 0;
 // 목적지마다 다른 말과 숫자. 출발은 언제나 제주공항 1층 도착장. 좌표는 실제 위도와 경도
@@ -46,9 +47,9 @@ function use(n, k = 'coast') { swap(n); PHOTO.on.value = W.isReal && PHOTO.map.v
 function mist(k) { const w = C.isl && me ? sm(.3, 1, W.woody(me.x, me.z)) : 0; G.wd = lerp(G.wd || 0, w, k); post.U.fog.value = lerp(.00042, .0030, G.wd) * (C.isl && G.mode != 'title' && cs().fog || 1); post.U.ray.value = lerp(1, 2.1, G.wd); post.U.re.value = W.isReal || 0; const g = W.isReal && C.isl && DAY.n == 'coast' ? G.wd : 0; hemi.intensity = DAY.s * (1 + 1.9 * g); hemi.color.copy(DAY.sky).lerp(LEAFY, .45 * g); }
 const LEAFY = new T.Color('#d9e8c0'); // 자유 주행으로 숲에 들어서면 잎 사이로 드는 빛만큼 그늘을 밝힌다
 // 제주 전체 지도는 차를 고르는 동안 뒤에서 준비한다
-let islP; const island = () => islP ||= (async () => { const [{ Island, IslandMap, toIsl, toIho, isl }, L, B] = await Promise.all([import('./island.js?v=57'), fetch('data/isl-land.json?v=2').then(r => r.json()), fetch('data/isl-road.json?v=2').then(r => r.json())]), c = new IslandMap(L, B, DEST), w = new Island(S, c, lo); w.G.visible = false; await w.build(t => { $('hwhat').textContent = t; }); const st = { C: c, W: w }; tour(st); IM = { C: c, W: w, toIsl, toIho, isl }; whole(); IM.outs = outs(); stages.isl = st; if (G.mode == 'pick' || G.mode == 'title') route(G.sea); return st; })().catch(e => { islP = null; throw e; });
+let islP; const island = () => islP ||= (async () => { const [{ Island, IslandMap, toIsl, toIho, isl }, L, B] = await Promise.all([import('./island.js?v=60'), fetch('data/isl-land.json?v=2').then(r => r.json()), fetch('data/isl-road.json?v=2').then(r => r.json())]), c = new IslandMap(L, B, DEST), w = new Island(S, c, lo); w.G.visible = false; await w.build(t => { $('hwhat').textContent = t; }); const st = { C: c, W: w }; tour(st); IM = { C: c, W: w, toIsl, toIho, isl }; whole(); IM.outs = outs(); stages.isl = st; if (G.mode == 'pick' || G.mode == 'title') route(G.sea); return st; })().catch(e => { islP = null; throw e; });
 // 실사 코스를 고를 때만 사진 소재를 내려받는다. 못 받으면 원래 모습으로 달린다
-const real = async () => { try { const M = await import('./real.js?v=57'); $('hwhat').textContent = '실사 숲과 바다를 불러오는 중'; const a = await M.assets(lo); for (const w of [IM.W, stages.iho.W]) if (!w.groundReal) Object.assign(w, M.REAL, { gl: R }); return a; } catch (e) { console.warn('실사 소재를 받지 못했어요', e); return null; } };
+const real = async () => { try { const M = await import('./real.js?v=60'); $('hwhat').textContent = '실사 숲과 바다를 불러오는 중'; const a = await M.assets(lo); for (const w of [IM.W, stages.iho.W]) if (!w.groundReal) Object.assign(w, M.REAL, { gl: R }); return a; } catch (e) { console.warn('실사 소재를 받지 못했어요', e); return null; } };
 // 공항 지도 가장자리에서 섬 지도로 이어지는 길
 function outs() { const A = stages.iho.C, o = []; for (const r of A.roads) if (r.t != 'lane' && !r.nl && !r.dt) for (const e of [0, 1]) { const q = A.at(r, e ? r.len : 0); if (A.inside(q.x, q.z, 12)) continue; const [x, z] = IM.toIsl(q.x, q.z), n = IM.C.near(x, z, 16, t => t.t != 'lane'); if (n && n.d < 8 && Math.abs(n.dx * q.dx + n.dz * q.dz) > .85) o.push({ k: r.o + (e ? r.n - 1 : 0), n, h: e ? [q.dx, q.dz] : [-q.dx, -q.dz] }); } return o; }
 function aim(x, z, name) { G.goal = { x, z, y: C.road(x, z), name }; W.goalRing.position.set(x, G.goal.y + 1.2, z); }
@@ -220,7 +221,7 @@ function camera(dt) {
   if (!me) return; const c = me.c, v = Math.abs(me.v);
   if (G.mode == 'order') { if (G.o.st == 'yum' && !CARS[G.car].open) cutaway(true); const o = G.o, P = o.st == 'menu' ? [-3.6, 2.1, -c.L / 2 - 2.6, 1.7, 1.25, 3.2] : o.st == 'yum' ? [-.1 + Math.sin(o.t * .5) * .08, c.seat.y + 1.34, c.seat.z + 1.62, 0, c.seat.y + .66, c.seat.z + .05] : [-2.9, 1.95, c.L / 2 + 1.5, 1.5, 1.25, -.1]; const a = me.g.localToWorld(new T.Vector3(...P.slice(0, 3))), b = me.g.localToWorld(new T.Vector3(...P.slice(3))), t = [a.x, a.y, a.z, b.x, b.y, b.z]; if (o.cs != o.st) { if (o.st != 'roll' && o.cs) o.cp = null; o.cp ||= o.st == 'menu' ? [...cam.position.toArray(), me.x + Math.sin(me.yaw) * 3, me.y + 1, me.z + Math.cos(me.yaw) * 3] : t; o.cs = o.st; } o.cp = o.st == 'yum' ? t : o.cp.map((v, i) => lerp(v, t[i], 1 - Math.exp(-dt * 3.2))); cam.position.set(o.cp[0], o.cp[1], o.cp[2]); cam.lookAt(L.set(o.cp[3], o.cp[4], o.cp[5])); fov(wide(44, 60)); focus(me.x, me.y, me.z); return; }
   if (G.mode == 'done') { G.da = (G.da ?? 0) + dt * .16; for (const t of traffic) { const p = t.g.position; if (Math.hypot(p.x - cam.position.x, p.z - cam.position.z) < 15 || Math.hypot(p.x - me.x, p.z - me.z) < 9) t.g.visible = false; } const a = G.da0 + Math.sin(G.da) * .16, d = G.dd || 9.5; const x = me.x + Math.sin(a) * d, z = me.z + Math.cos(a) * d, y = Math.max(me.y + 1.7, C.land(x, z) + 1); cam.position.lerp(L.set(x, y, z), 1 - Math.exp(-dt * 2.2)); G.dl = (G.dl || new T.Vector3(me.x, me.y + 1, me.z)).lerp(new T.Vector3(me.x - Math.sin(G.da0) * 9, me.y + 3.1 + (cs().up || 0), me.z - Math.cos(G.da0) * 9), 1 - Math.exp(-dt * 2)); fov(52); cam.lookAt(G.dl); focus(me.x, me.y, me.z); return; }
-  G.cy += angle(me.yaw + clamp(me.lat * .02, -.25, .25) - G.cy) * (1 - Math.exp(-dt * (3.2 + v * .11))); const M = [c.id == 'oreum' ? [c.L * .5 + 6, 3.05, 1.2] : [c.L * .5 + 4.3, 1.66, 1.16], c.id == 'oreum' ? [c.L * .5 + 4.5, 2.7, 1.25] : [(c.L * .5 + 2.5) * 1.2, 1.3, 1.02], null, [15, 11, 0]][G.camN], sx = Math.sin(G.cy), sz = Math.cos(G.cy);
+  G.cy += angle(me.yaw + clamp(me.lat * .02, -.25, .25) - G.cy) * (1 - Math.exp(-dt * (3.2 + v * .11))); const M = [c.id == 'oreum' ? [c.L * .5 + 6.2, 4.5, 1] : [c.L * .5 + 4.3, 1.66, 1.16], c.id == 'oreum' ? [c.L * .5 + 4.5, 2.7, 1.25] : [(c.L * .5 + 2.5) * 1.2, 1.3, 1.02], null, [15, 11, 0]][G.camN], sx = Math.sin(G.cy), sz = Math.cos(G.cy);
   if (!M) { const s = Math.sin(me.yaw), k = Math.cos(me.yaw), q = c.seat, e = K ? q.z - .1 : .12, y = K ? q.y + 1.06 * q.s : 1.25, x = K ? q.x * .82 : 0; L.set(x, y, e).applyEuler(me.g.rotation); cam.position.copy(me.g.position).add(L); L.set(x * .5, y - (K ? .75 : .16), e + 6).applyEuler(me.g.rotation).add(me.g.position); fov(62 + v * .2); cam.lookAt(L); cam.rotateZ(-me.br * .5); }
   else { if (G.intro > 0) G.intro = Math.max(0, G.intro - dt / 2.2); const i = G.intro > 0 ? sm(0, 1, G.intro) : 0, d = M[0] + v * .012 + i * 3, a = G.cy + i * 2.4, x = me.x - Math.sin(a) * d, z = me.z - Math.cos(a) * d, y = Math.max(me.y + M[1] + i * .8, C.ground(x, z) + .7); G.cp = G.cp === null ? y : lerp(G.cp, y, 1 - Math.exp(-dt * 9)); cam.position.set(x, G.cp, z); L.set(me.x + sx * 2.2 * (1 - i), me.y + M[2], me.z + sz * 2.2 * (1 - i)); fov(48 + clamp(v - 6, 0, 34) * .5); if (G.shake > 0) { G.shake -= dt * 2.4; cam.position.x += Math.sin(G.t * 71) * .12 * G.shake; cam.position.y += Math.sin(G.t * 93) * .1 * G.shake; } cam.lookAt(L); } focus(me.x + sx * (lo ? 18 : 34), me.y, me.z + sz * (lo ? 18 : 34));
 }

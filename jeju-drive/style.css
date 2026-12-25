@@ -96,3 +96,5 @@ dl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0}dt{font-si
 .tall[data-mode=pick][data-step=trip] #credit{left:var(--l);right:var(--r);max-width:none;font-size:9px}
 .short #trip #via2 small{display:none}.tall #trip h2{font-size:22px;word-break:keep-all}
 .tall #tpic{aspect-ratio:21/9}[data-course=iho].tall #tpic,.tall[data-course=iho] #tpic{aspect-ratio:3/1}
+/* 버전: 지도 바로 위 좁은 틈에 작게 */
+#ver{position:absolute;right:calc(var(--r) + 2px);top:calc(var(--t) - 18px);margin:0;font-size:13px;line-height:15px;font-weight:600;color:#fff;text-shadow:0 0 3px #000c,0 1px 2px #000a;opacity:.9;z-index:9;pointer-events:none}
