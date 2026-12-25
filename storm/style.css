@@ -261,3 +261,12 @@ body.slay::before{top:0}body.slay::after{bottom:0}@keyframes bar{from{height:0}}
 /* 무기 정비 화면에서 바로 고르는 난이도 */
 #armModes{display:flex;gap:8px;margin-top:12px}#armModes[hidden]{display:none}#armModes button{flex:1 1 0;min-width:0;padding:17px 6px;font-size:19px;font-weight:900;background:#e2a93b;color:#1d1405}#armModes button:hover{filter:brightness(1.12)}#armModes #armModeBack{flex:.7 1 0;background:rgba(8,12,14,.6);color:#fff;box-shadow:inset 0 0 0 1px rgba(246,236,230,.35)}
 :where(.tall) #armModes button{padding:14px 4px}:where(.short) #armModes{margin-top:4px}:where(.short) #armModes button{padding:10px 4px}
+/* 시작 화면 제목: 넓으면 두 줄, 낮은 화면(휴대폰 가로)은 한 줄 */
+.name small{display:block;font-size:.5em;letter-spacing:-.02em;margin-bottom:.1em}.name span{white-space:nowrap}
+:where(.short) .name small{display:inline;font-size:.62em}
+:where(.narrow) h1.name{font-size:calc(var(--vw)*11)}
+/* 난이도 버튼: 쉬움 파랑, 어려움 빨강 */
+#menu [data-mode]{color:#fff;line-height:1.15;text-align:center}#menu [data-mode=easy]{background:#1f6fd1}#menu [data-mode=normal]{background:#cf2a1e}
+[data-mode] small{display:block;font-size:.72em;font-weight:700;margin-top:3px}
+#modeBtns{align-items:stretch}#modeBtns [data-mode]{min-width:120px;padding-top:9px;padding-bottom:9px}
+#armModes [data-mode]{padding-top:9px!important;padding-bottom:9px!important}:where(.short) #armModes [data-mode]{padding-top:5px!important;padding-bottom:5px!important}
