@@ -6,9 +6,9 @@ import { RenderPass } from './vendor/postprocessing/RenderPass.js';
 import { ShaderPass } from './vendor/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from './vendor/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/postprocessing/OutputPass.js';
-import { buildGuns } from './guns.js?v=24';
-import { makePort } from './port.js?v=24';
-import { makeWild } from './wild.js?v=24';
+import { buildGuns } from './guns.js?v=25';
+import { makePort } from './port.js?v=25';
+import { makeWild } from './wild.js?v=25';
 
 /* ───────── 밸런스: 숫자만 바꾸면 난이도가 달라집니다 ───────── */
 const CFG = {
@@ -133,7 +133,7 @@ function loop(n, g, out) {
 }
 // 수달과 해달의 목소리. 첫 화면이 뜬 뒤 받아 두고, 늦게 도착한 대사는 틀지 않는다
 const VO = { raw: {}, src: null, id: 0, done: Promise.resolve() };
-const loadVoice = k => VO.raw[k] ||= fetch(`assets/voice/${k}.mp3?v=24`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
+const loadVoice = k => VO.raw[k] ||= fetch(`assets/voice/${k}.mp3?v=25`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
 function hush() { VO.id++; if (VO.src) { try { VO.src.stop(); } catch {} VO.src = null; } if (audio.duck) audio.duck.gain.setTargetAtTime(1, audio.ctx.currentTime, .15); }
 async function speak(k, got) {
   hush(); if (!audio.ctx) return; const id = VO.id, t = performance.now(); let buf;
@@ -813,9 +813,48 @@ function updateDrones(dt) {
   }
   for (let i = bolts.length; i--;) { const b = bolts[i]; b.o.position.addScaledVector(b.v, dt * PACE); b.life -= dt * PACE; const p = b.o.position; let dead = b.life < 0 || p.y < 0; if (p.distanceTo(tmp.copy(player.pos).setY(player.pos.y + 1)) < .85) { hurt(b.dmg || CFG.dmg.bolt, p.clone().sub(b.v)); dead = true; } else if (boxes.some(q => q.containsPoint(p))) dead = true; if (dead) { spark(p, 8, 0xff5020, 5, .07, .3); scene.remove(b.o); bolts.splice(i, 1); } }
 }
-const shellGeo = new THREE.SphereGeometry(.38, 20, 12).scale(1, .45, .8);
-function drop(p) { const o = new THREE.Group(), m = new THREE.Mesh(shellGeo, new THREE.MeshStandardMaterial({ color: 0x7ff0d8, metalness: .8, roughness: .2, emissive: 0x1f8f80 })); o.add(m, glow(0x3fe8c8, 1.8, 1.1)); o.position.set(clamp(p.x, arena.x0 + 3, arena.x1 - 3), Math.max(1, p.y), clamp(p.z, arena.z0 + 3, arena.z1 - 3)); scene.add(o); pickups.push({ o, life: 22 }); }
-function updatePickups(dt) { for (let i = pickups.length; i--;) { const e = pickups[i], p = e.o.position; e.life -= dt; p.y = Math.max(groundAt(p.x, p.z, p.y) + .7, p.y - 7 * dt); e.o.rotation.y += dt * 2; const got = p.distanceTo(tmp.copy(player.pos).setY(player.pos.y + .7)) < 1.8; if (got) { for (const h of G.heroes) if (!h.down) h.hp = Math.min(100, h.hp + 30); notice('전복을 먹고 체력을 회복했어요', 1.2); spark(p, 16, 0x5fffe0, 5, .08, .5); sfx('reload', .6, 1.9); } if (got || e.life < 0) { scene.remove(e.o); pickups.splice(i, 1); } } }
+/* 회복 아이템. 전복은 해달이, 고등어는 수달이 먹으면 체력이 가득 찬다. 짝이 아니면 둘 다 30씩만 회복 */
+// who는 짝이 맞는 캐릭터(0 수달, 1 해달), len은 게임 속 길이(m). 모델은 loadItems가 채우고, 그전에는 코드로 만든 모양을 쓴다
+const ITEMS = {
+  abalone: { who: 1, len: .95, glow: 0xff8fc0, spark: 0xff9fd0, full: '해달이 좋아하는 전복! 체력 전부 회복!', less: '전복은 해달이 먹으면 회복 효과가 훨씬 커!' },
+  mackerel: { who: 0, len: 1.35, glow: 0x4fb0ff, spark: 0x6fc8ff, full: '수달이 좋아하는 고등어! 체력 전부 회복!', less: '고등어는 수달이 먹으면 회복 효과가 훨씬 커!' },
+};
+// 고등어는 몸통을 좌우로 휘어 파닥거린다. 길이는 x축이고, bend는 휘는 정도
+function flexible(m, bend, half) {
+  m.onBeforeCompile = s => { s.uniforms.bend = bend; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float bend;').replace('#include <begin_vertex>', `#include <begin_vertex>\n{ float q = transformed.x / ${half.toFixed(4)}; transformed.z += bend * q * q * ${half.toFixed(4)}; }`); };
+  m.customProgramCacheKey = () => 'flex' + half.toFixed(4); return m;
+}
+const plainItem = {
+  abalone: () => { const g = new THREE.Group(), a = new THREE.Mesh(new THREE.SphereGeometry(.47, 20, 10, 0, 7, Math.PI / 2, 1.6).scale(1, .42, .74), new THREE.MeshStandardMaterial({ color: 0x6b4636, roughness: .8, side: THREE.DoubleSide })), b = new THREE.Mesh(new THREE.SphereGeometry(.38, 20, 10).scale(1, .34, .72), new THREE.MeshStandardMaterial({ color: 0xd9b98a, roughness: .45 })); g.add(a, b); return g; },
+  mackerel: () => { const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x3f7f98, metalness: .5, roughness: .3 }), t = new THREE.Mesh(new THREE.ConeGeometry(.2, .3, 4).rotateZ(-Math.PI / 2).scale(1, 1, .2), m); t.position.x = .56; g.add(new THREE.Mesh(new THREE.SphereGeometry(.5, 18, 12).scale(1, .3, .2), m), t); return g; },
+};
+const haloGeo = new THREE.PlaneGeometry(2.6, 2.6).rotateX(-Math.PI / 2);   // 아이템 아래 바닥에 깔리는 빛
+function drop(p) {
+  const kind = Math.random() < .5 ? 'abalone' : 'mackerel', I = ITEMS[kind], o = new THREE.Group(), body = I.make ? I.make() : { o: plainItem[kind]() };
+  const halo = new THREE.Mesh(haloGeo, new THREE.MeshBasicMaterial({ map: glowTex, color: I.glow, transparent: true, opacity: .75, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); o.add(body.o, halo); o.position.set(clamp(p.x, arena.x0 + 3, arena.x1 - 3), Math.max(1, p.y), clamp(p.z, arena.z0 + 3, arena.z1 - 3)); o.rotation.y = rand(6.28); scene.add(o);
+  pickups.push({ o, kind, body, halo, life: 22, y: o.position.y, hop: 0, vy: 0, wait: rand(.3), turn: 0, t: rand(6) });
+}
+function updatePickups(dt) {
+  for (let i = pickups.length; i--;) {
+    const e = pickups[i], p = e.o.position, I = ITEMS[e.kind], b = e.body.o; e.life -= dt; e.t += dt;
+    if (e.kind === 'mackerel') {   // 옆으로 누워 있다가 몸을 튕겨 뛰어오르고, 떨어지면 잠깐 쉬었다 다시 뛴다
+      e.y = Math.max(groundAt(p.x, p.z, e.y) + .2, e.y - 7 * dt);
+      if (e.hop > 0 || e.vy > 0) { e.hop += e.vy * dt; e.vy -= 13 * dt; e.o.rotation.y += e.turn * dt; if (e.hop <= 0) { e.hop = e.vy = 0; e.wait = Math.random() < .7 ? rand(.05, .2) : rand(.45, .8); } }
+      else if ((e.wait -= dt) <= 0) { e.vy = rand(2.6, 4.2); e.turn = rand(-5, 5); e.roll = rand(-.5, .5); }
+      p.y = e.y + e.hop; const air = Math.min(1, e.hop * 4); b.rotation.x = Math.PI / 2 + Math.sin(e.t * 17) * .22 * air + (e.roll || 0) * air; b.rotation.z = Math.sin(e.t * 13) * .28 * air;
+      if (e.body.bend) e.body.bend.value = Math.sin(e.t * 24) * (.12 + .5 * air);
+    } else {   // 전복은 살과 자개빛이 보이도록 플레이어 쪽으로 기울여 세우고 천천히 흔든다
+      e.y = Math.max(groundAt(p.x, p.z, e.y) + .6, e.y - 7 * dt); p.y = e.y + Math.sin(e.t * 2.2) * .07; e.o.rotation.y = Math.atan2(player.pos.x - p.x, player.pos.z - p.z) + Math.sin(e.t * 1.3) * .45; b.rotation.x = .85;
+    }
+    e.halo.position.y = groundAt(p.x, p.z, e.y) + .04 - p.y; e.halo.material.opacity = (.6 + Math.sin(e.t * 4) * .15) * Math.min(1, e.life / 3);
+    const got = p.distanceTo(tmp.copy(player.pos).setY(player.pos.y + .7)) < 1.8;
+    if (got) {
+      const right = G.cur === I.who; G.heroes.forEach((h, n) => { if (!h.down) h.hp = right && n === G.cur ? 100 : Math.min(100, h.hp + 30); });
+      notice(right ? I.full : I.less, right ? 1.8 : 2.6); spark(p, right ? 34 : 16, I.spark, right ? 7 : 5, .08, right ? .8 : .5); if (right) ring(p, 3, .5, I.glow); sfx('reload', .6, right ? 1.5 : 1.9);
+    }
+    if (got || e.life < 0) { scene.remove(e.o); pickups.splice(i, 1); }
+  }
+}
 
 /* ───────── 거대 로봇 ───────── */
 function makeBoss() {
@@ -989,7 +1028,7 @@ const STORY = {
 };
 // 예전 영상과 섞이지 않게 파일에도 버전을 붙인다. 받는 동안에는 까만 화면 대신 첫 장면을 보여 준다
 const sceneLen = s => s[2] || 4.24, sceneAt = (S, k) => { let t = k * S.reduce((a, s) => a + sceneLen(s), 0), i = 0; while (i < S.length - 1 && (t -= sceneLen(S[i])) >= 0) i++; return i; };
-const introFile = (n, ext) => `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=24`;
+const introFile = (n, ext) => `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=25`;
 const introLoad = n => { const v = $('introV'); if (v.dataset.n !== n) { v.dataset.n = n; v.poster = introFile(n, 'jpg'); v.src = introFile(n, 'mp4'); v.preload = 'auto'; } return v; };
 let introOn = false;
 // 끝나거나 건너뛰면 풀린다. 영상을 못 틀면 바로 게임으로 넘어간다
@@ -1140,8 +1179,8 @@ $('sens').oninput = e => store.set('sens', opt.sens = +e.target.value); $('vol')
 
 /* ───────── 불러오기 ───────── */
 // 휴대폰은 그래픽 메모리가 작아서 큰 그림을 다 올리면 모델이 까맣게 나온다. 줄인 파일을 assets/m에서 받는다
-const LITE = new Set(['hornet', 'hive', 'ant', 'bee', 'head', 'seg', 'tree', 'tiger', 'wyvern', 'dragon', 'crab', 'kraken', 'ship', 'boat', 'rifle', 'cannon', 'shotgun', 'sniper', 'harpoon', 'citrus', 'robot', 'sky', 'sky_port']);
-const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=24`;
+const LITE = new Set(['hornet', 'hive', 'ant', 'bee', 'head', 'seg', 'tree', 'tiger', 'wyvern', 'dragon', 'crab', 'kraken', 'ship', 'boat', 'rifle', 'cannon', 'shotgun', 'sniper', 'harpoon', 'citrus', 'abalone', 'mackerel', 'robot', 'sky', 'sky_port']);
+const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=25`;
 // 진행률 계산에 쓰는 파일 크기(KB). 어림값이면 충분하다
 const KB = { robot: 5000, sudal: 1200, haedal: 1250, cannon: 1250, rifle: 1060, drone: 450, kraken: 1045, crab: 710, ship: 745, boat: 750, harubang: 317 };
 let KIT = null;
@@ -1165,7 +1204,7 @@ async function load() {
   boss.o.visible = true; camera.position.set(0, 2, 10); boss.o.position.set(0, -10, -44); await warm0(); boss.reset(); $('loading').hidden = true; $('start').hidden = false; show('title'); requestAnimationFrame(frame);
   for (const n in STORY) new Image().src = introFile(n, 'jpg');
   for (const n of MUSIC) loadSound(n).then(() => startLoop(n));
-  loadVoices(); loadGuns();
+  loadVoices(); loadGuns(); loadItems();
   fetchWild().catch(() => {});   // 2판과 3판은 첫 화면이 뜬 뒤에 조용히 받아 둔다
 }
 // 무기 4종은 첫 화면이 뜬 뒤에 받는다. 그전에는(못 받아도) guns.js가 코드로 만든 총을 쓴다.
@@ -1182,6 +1221,18 @@ function loadGuns() {
     };
     put();
   }).catch(() => {})));
+}
+// 전복과 고등어도 첫 화면 뒤에 받는다. 못 받으면 코드로 만든 모양이 나온다. 가장 긴 쪽을 x축으로 눕혀 길이를 맞춘다
+const ITEM_FIT = { abalone: { yaw: Math.PI / 2, tilt: 0 }, mackerel: { yaw: Math.PI / 2, tilt: 0 } };
+function loadItems() {
+  const gl = new GLTFLoader();
+  return Promise.all(Object.entries(ITEM_FIT).map(([n, F]) => gl.loadAsync(asset(n, 'glb')).then(({ scene: s }) => {
+    s.rotation.set(F.tilt, F.yaw, 0, 'YXZ'); s.updateMatrixWorld(true); const src = []; s.traverse(o => { if (o.isMesh) { const q = o.geometry.clone(); for (const k of ['position', 'normal']) { const a = q.attributes[k]; if (a && a.normalized) { const f = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) f.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3); q.setAttribute(k, new THREE.BufferAttribute(f, 3)); } } q.applyMatrix4(o.matrixWorld); src.push([q, o.material]); } });
+    const box = new THREE.Box3(); for (const [q] of src) { q.computeBoundingBox(); box.union(q.boundingBox); } const c = box.getCenter(V3()), k = ITEMS[n].len / (box.max.x - box.min.x);
+    for (const [q, m] of src) { q.translate(-c.x, -c.y, -c.z).scale(k, k, k); for (const t of ['map', 'normalMap', 'roughnessMap']) if (m[t]) renderer.initTexture(m[t]); }
+    const bend = { value: 0 }, mats = src.map(([, m]) => { m.emissive = new THREE.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = .22; return n === 'mackerel' ? flexible(m, bend, ITEMS[n].len / 2) : m; });
+    ITEMS[n].make = () => { const g = new THREE.Group(); src.forEach(([q], i) => { const m = new THREE.Mesh(q, mats[i]); m.frustumCulled = false; g.add(m); }); return { o: g, bend: n === 'mackerel' ? bend : null }; };
+  }).catch(e => console.warn(n, e))));
 }
 let wildFiles = null, wildBuild = null; const wildTex = {};
 const fetchWild = () => wildFiles ||= (async () => {
@@ -1204,4 +1255,4 @@ function step0() { upload(); ambience(.016); inBuffer(() => renderer.compile(sce
 async function warm0() { upload(); await breath(); ambience(.016); await inBuffer(() => renderer.compileAsync(scene, camera)); composer.render(); await breath(); }
 const breath = () => new Promise(r => setTimeout(r, 0));
 load().catch(e => { console.error(e); $('loadText').textContent = '게임을 불러오지 못했어요. 새로고침해 주세요. 계속 안 되면 크롬이나 사파리 최신 버전으로 열어 주세요.'; });
-if (debug) window.D = { THREE, CFG, player, FX, keys, scene, camera, start, step, swap, fire, ult, radio, hurt, get G() { return G; }, get boss() { return boss; }, get mate() { return mate; }, get drones() { return drones; }, get port() { return port; }, setWorld, pick, armory, acts, readyWild, travel, auto, QUALITY, setQuality, resize, composer, bloom, stepUlt, endUlt, art: WILD_ART, get world() { return world; }, get sun() { return sunLight; }, nearest, surfs, setAim, startFinale, isFin, reset, toBoss, gunPivot, show, store, nextStage, touch, render: () => { ambience(.016); composer.render(); }, hold: v => fireHeld = v, aim: v => aimHeld = v, run: v => running = v, trace, damageDrone, renderer };
+if (debug) window.D = { THREE, CFG, player, FX, keys, scene, camera, start, step, swap, fire, ult, radio, hurt, get G() { return G; }, get boss() { return boss; }, get mate() { return mate; }, get drones() { return drones; }, get port() { return port; }, setWorld, pick, armory, acts, readyWild, travel, auto, QUALITY, setQuality, resize, composer, bloom, stepUlt, endUlt, art: WILD_ART, get world() { return world; }, get sun() { return sunLight; }, nearest, surfs, setAim, drop, get pickups() { return pickups; }, ITEMS, startFinale, isFin, reset, toBoss, gunPivot, show, store, nextStage, touch, render: () => { ambience(.016); composer.render(); }, hold: v => fireHeld = v, aim: v => aimHeld = v, run: v => running = v, trace, damageDrone, renderer };
