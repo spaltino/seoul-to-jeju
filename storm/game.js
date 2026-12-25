@@ -6,9 +6,12 @@ import { RenderPass } from './vendor/postprocessing/RenderPass.js';
 import { ShaderPass } from './vendor/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from './vendor/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/postprocessing/OutputPass.js';
-import { buildGuns } from './guns.js?v=26';
-import { makePort } from './port.js?v=26';
-import { makeWild } from './wild.js?v=26';
+import { buildGuns } from './guns.js?v=27';
+import { makePort } from './port.js?v=27';
+import { makeWild } from './wild.js?v=27';
+
+// 오른쪽 위 버전 표시. 지금 실행 중인 이 파일 주소의 v 숫자를 그대로 쓴다 (27 → v.2.7)
+document.getElementById('ver').textContent = 'v.' + ((new URL(import.meta.url).searchParams.get('v') || 0) / 10).toFixed(1);
 
 /* ───────── 밸런스: 숫자만 바꾸면 난이도가 달라집니다 ───────── */
 const CFG = {
@@ -133,7 +136,7 @@ function loop(n, g, out) {
 }
 // 수달과 해달의 목소리. 첫 화면이 뜬 뒤 받아 두고, 늦게 도착한 대사는 틀지 않는다
 const VO = { raw: {}, src: null, id: 0, done: Promise.resolve() };
-const loadVoice = k => VO.raw[k] ||= fetch(`assets/voice/${k}.mp3?v=26`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
+const loadVoice = k => VO.raw[k] ||= fetch(`assets/voice/${k}.mp3?v=27`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
 function hush() { VO.id++; if (VO.src) { try { VO.src.stop(); } catch {} VO.src = null; } if (audio.duck) audio.duck.gain.setTargetAtTime(1, audio.ctx.currentTime, .15); }
 async function speak(k, got) {
   hush(); if (!audio.ctx) return; const id = VO.id, t = performance.now(); let buf;
@@ -1028,7 +1031,7 @@ const STORY = {
 };
 // 예전 영상과 섞이지 않게 파일에도 버전을 붙인다. 받는 동안에는 까만 화면 대신 첫 장면을 보여 준다
 const sceneLen = s => s[2] || 4.24, sceneAt = (S, k) => { let t = k * S.reduce((a, s) => a + sceneLen(s), 0), i = 0; while (i < S.length - 1 && (t -= sceneLen(S[i])) >= 0) i++; return i; };
-const introFile = (n, ext) => `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=26`;
+const introFile = (n, ext) => `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=27`;
 const introLoad = n => { const v = $('introV'); if (v.dataset.n !== n) { v.dataset.n = n; v.poster = introFile(n, 'jpg'); v.src = introFile(n, 'mp4'); v.preload = 'auto'; } return v; };
 let introOn = false;
 // 끝나거나 건너뛰면 풀린다. 영상을 못 틀면 바로 게임으로 넘어간다
@@ -1180,7 +1183,7 @@ $('sens').oninput = e => store.set('sens', opt.sens = +e.target.value); $('vol')
 /* ───────── 불러오기 ───────── */
 // 휴대폰은 그래픽 메모리가 작아서 큰 그림을 다 올리면 모델이 까맣게 나온다. 줄인 파일을 assets/m에서 받는다
 const LITE = new Set(['hornet', 'hive', 'ant', 'bee', 'head', 'seg', 'tree', 'tiger', 'wyvern', 'dragon', 'crab', 'kraken', 'ship', 'boat', 'rifle', 'cannon', 'shotgun', 'sniper', 'harpoon', 'citrus', 'abalone', 'mackerel', 'robot', 'sky', 'sky_port']);
-const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=26`;
+const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=27`;
 // 진행률 계산에 쓰는 파일 크기(KB). 어림값이면 충분하다
 const KB = { robot: 5000, sudal: 1200, haedal: 1250, cannon: 1250, rifle: 1060, drone: 450, kraken: 1045, crab: 710, ship: 745, boat: 750, harubang: 317 };
 let KIT = null;

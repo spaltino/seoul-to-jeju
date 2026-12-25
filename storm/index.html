@@ -28,7 +28,7 @@ VIEW.check = () => { if (matchMedia('(pointer:coarse)').matches && innerHeight >
 if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check); setInterval(VIEW.check, 1000);
 </script>
 <!-- 고쳐서 올릴 때마다 v 숫자를 올린다(game.js 맨 위 import 3개도). 안 올리면 예전 파일이 섞여 보인다 -->
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -67,6 +67,8 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
 <div id="speed" hidden></div>
 <div id="slain" role="status" hidden><b>격파!</b><span id="slainName"></span></div>
 <div id="fade"></div>
+
+<div id="ver" aria-hidden="true"></div>
 
 <main id="menu">
   <div class="panel" id="title">
@@ -116,6 +118,6 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
   <button id="introSkip">건너뛰기</button>
 </div>
 <div id="wait" hidden><span id="waitText">다음 무대를 불러오는 중</span></div>
-<script type="module" src="game.js?v=26"></script>
+<script type="module" src="game.js?v=27"></script>
 </body>
 </html>

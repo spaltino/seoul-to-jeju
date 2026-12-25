@@ -276,3 +276,5 @@ body.slay::before{top:0}body.slay::after{bottom:0}@keyframes bar{from{height:0}}
 .hero em{font-style:normal;font-weight:800;color:#b6ff6a;margin-left:8px;font-variant-numeric:tabular-nums}#team .hero.tox .bar i{background:#8fdc3a}
 #touch #tJump.call{animation:call .28s ease-in-out infinite alternate;background:#ffd23c;color:#230c04}
 @media(prefers-reduced-motion:reduce){#touch #tJump.call{animation:none}}
+#ver{position:fixed;z-index:9;top:max(8px,var(--st));right:calc(14px + var(--sr));font-size:12px;line-height:12px;font-weight:600;color:#f6ece6;opacity:.65;text-shadow:0 1px 3px #000;pointer-events:none;font-variant-numeric:tabular-nums}
+.touch #ver{top:0;font-size:11px;right:calc(26px + var(--sr))}
