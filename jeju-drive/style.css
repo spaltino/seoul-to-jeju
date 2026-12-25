@@ -98,3 +98,4 @@ dl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0}dt{font-si
 .tall #tpic{aspect-ratio:21/9}[data-course=iho].tall #tpic,.tall[data-course=iho] #tpic{aspect-ratio:3/1}
 /* 버전: 지도 바로 위 좁은 틈에 작게 */
 #ver{position:absolute;right:calc(var(--r) + 2px);top:calc(var(--t) - 18px);margin:0;font-size:13px;line-height:15px;font-weight:600;color:#fff;text-shadow:0 0 3px #000c,0 1px 2px #000a;opacity:.9;z-index:9;pointer-events:none}
+#trips button{translate:0 var(--dy,0)}.tall #trips button{translate:0 calc(var(--dy,0%)*.5)}

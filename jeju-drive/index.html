@@ -27,7 +27,7 @@ VIEW.check = () => { if (matchMedia('(pointer:coarse)').matches && innerHeight >
 if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check); setInterval(VIEW.check, 1000);
 </script>
 <!-- 고쳐서 올릴 때마다 v 숫자를 올린다. 안 올리면 예전 파일이 섞여 보인다 -->
-<link rel="stylesheet" href="style.css?v=60">
+<link rel="stylesheet" href="style.css?v=74">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -48,7 +48,7 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
 
 <section id="trip">
   <header><button type="button" id="tback" aria-label="차 고르기로 돌아가기"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg></button><h2>지도에서 달릴 길을 골라 주세요</h2></header>
-  <div id="isle"><div id="art"><img src="assets/isle.webp?v=1" alt="제주도 전체 지도" draggable="false"><svg id="ways" viewBox="0 0 1600 900" aria-hidden="true"></svg><div id="trips" role="group" aria-label="코스 고르기"></div></div></div>
+  <div id="isle"><div id="art"><img src="assets/isle.webp?v=3" alt="제주도 전체 지도" draggable="false"><svg id="ways" viewBox="0 0 1600 900" aria-hidden="true"></svg><div id="trips" role="group" aria-label="코스 고르기"></div></div></div>
   <aside id="tcard"><div id="tpic"></div><h3 id="tname"></h3><p id="via"></p><div id="routes"><button type="button" id="rSea"><b>바다 길</b><small></small></button><button type="button" id="rFast"><b>빠른 길</b><small></small></button></div><button type="button" id="via2" aria-pressed="true"><i></i><span><b>해달버거 들르기</b><small>도령로 159 드라이브스루</small></span></button><button type="button" id="depart">출발</button></aside>
 </section>
 
@@ -74,6 +74,6 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
 <div id="say" aria-hidden="true"></div><button type="button" id="skip">건너뛰기</button><div id="toast" role="status"></div><div id="flash"></div><div id="fade"></div>
 <p id="credit">도로·건물 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) · 지형 Terrain Tiles (SRTM, USGS) · 실사 소재 Poly Haven (CC0) · 실제 지도를 줄여 만든 게임이라 거리와 모양이 다릅니다</p>
 <p id="ver" aria-label="게임 버전"></p>
-<script type="module" src="js/game.js?v=60"></script>
+<script type="module" src="js/game.js?v=74"></script>
 </body>
 </html>

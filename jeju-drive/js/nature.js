@@ -1,9 +1,9 @@
 // 제주 땅의 고화질 재질: 땅, 젖은 도로, 갓길, 현무암 돌담, 나무, 풀, 억새, 전봇대
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { clamp, lerp, sm, rng } from './map.js?v=60';
-import { NOISE } from './sky.js?v=60';
-import * as X from './tex.js?v=60';
+import { clamp, lerp, sm, rng } from './map.js?v=74';
+import { NOISE } from './sky.js?v=74';
+import * as X from './tex.js?v=74';
 
 const BUMP = 'vec3 bmp(vec3 p,vec3 n,float h,float k){vec3 sx=dFdx(p),sy=dFdy(p),r1=cross(sy,n),r2=cross(n,sx);float d=dot(sx,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(d)*n-k*g);}';
 const BACK = k => `{float bk=pow(max(dot(normalize(vViewPosition),-directLight.direction),0.),3.);outgoingLight+=diffuseColor.rgb*vec3(1.15,1.12,.5)*directLight.color*(bk*${k}+.05);}\n#include <opaque_fragment>`;
@@ -113,7 +113,7 @@ rP=smoothstep(.60,.70,vn(q*.21+31.)*.62+n1*.20+n2*.2+wt*.05)*smoothstep(.0,.5,e)
     const b = mk(), B = this.patch(this.blades(lo ? 4 : 5, 2, .02, 7), b, lo ? 5200 : 21000, lo ? 110 : 168, .40, 'step(of.w*.94+.02,D.r)*smoothstep(10.,22.,cd)', body('.045'), 7); wrap(b, vn2); this.gr = B; this.gr0 = A;
     // 유채꽃
     const FN = lo ? 256 : 512, F = X.tx(X.cv(FN, FN, (g, n) => { const R = rng(3), k = n / 512; g.lineCap = 'round'; for (let i = 0; i < 26; i++) { const x = (70 + R() * 372) * k, y = (30 + R() * 190) * k, v = R(), bx = n / 2 + (x - n / 2) * .45, mx = n / 2 + (x - n / 2) * .7, H = (70 + R() * 50) * k; g.strokeStyle = `rgb(${58 + v * 34},${88 + v * 34},38)`; g.lineWidth = 3.2 * k; g.beginPath(); g.moveTo(bx, n); g.quadraticCurveTo(mx, n * .62, x, y); g.stroke(); for (let q = 0; q < 5; q++) { const t = .15 + R() * .6, lx = lerp(bx, x, t), ly = lerp(n, y, t), a = (R() - .5) * 2.4 - 1.57; g.fillStyle = `rgb(${50 + R() * 34},${82 + R() * 36},34)`; g.beginPath(); g.ellipse(lx + Math.cos(a) * 15 * k, ly + Math.sin(a) * 15 * k, 17 * k, 4.6 * k, a, 0, 7); g.fill(); } for (let q = 0; q < 24; q++) { const t = q / 24, w = (5 + 21 * Math.sin(Math.min(1, t * 1.5) * 1.57)) * k, px = x + (R() - .5) * 2 * w, py = y + t * H, l = 206 + R() * 46, s = (2.4 + 2.6 * Math.min(1, t * 2)) * k; g.fillStyle = `rgb(${l},${l * (.76 + R() * .08)},${14 + R() * 26})`; for (let e = 0; e < 4; e++) { g.beginPath(); g.ellipse(px + Math.cos(e * 1.57 + t * 9) * s, py + Math.sin(e * 1.57 + t * 9) * s, s * .95, s * .72, e * 1.57 + t * 9, 0, 6.29); g.fill(); } } } })), cg = new T.InstancedBufferGeometry(), P = [], U = [], I = [], K = []; for (let i = 0; i < 3; i++) { const t = i * 1.047, x = Math.cos(t) * .42, z = Math.sin(t) * .42, k = i * 4; P.push(-x, 0, -z, x, 0, z, x, 1, z, -x, 1, -z); U.push(0, 0, 1, 0, 1, 1, 0, 1); K.push(0, 0, 1, 1); I.push(k, k + 1, k + 2, k, k + 2, k + 3); } cg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); cg.setAttribute('normal', new T.Float32BufferAttribute(new Array(12).fill([0, 1, 0]).flat(), 3)); cg.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); cg.setAttribute('tp', new T.Float32BufferAttribute(K, 1)); cg.setIndex(I);
-    this.patch(cg, new T.MeshLambertMaterial({ map: F, alphaTest: .4, alphaToCoverage: true, side: T.DoubleSide }), lo ? 5000 : 15000, lo ? 80 : 120, .38, 'step(.4,D.b)', 'q.xz=mat2(c,s2,-s2,c)*q.xz*(1.+.5*rn);q.y*=.78+.42*rn;q.xz+=vec2(.8,-.35)*wd*tp*.10;vec3 transformed=vec3(g.x,hy-.04,g.y)+q*k;gc=vec3(1.)*mix(.62,1.05,tp)*(.86+.22*rn);', 8);
+    this.patch(cg, this.flM = new T.MeshLambertMaterial({ map: F, alphaTest: .4, alphaToCoverage: true, side: T.DoubleSide }), lo ? 5000 : 15000, lo ? 80 : 120, .38, 'step(.4,D.b)', 'q.xz=mat2(c,s2,-s2,c)*q.xz*(1.+.5*rn);q.y*=.78+.42*rn;q.xz+=vec2(.8,-.35)*wd*tp*.10;vec3 transformed=vec3(g.x,hy-.04,g.y)+q*k;gc=vec3(1.)*mix(.62,1.05,tp)*(.86+.22*rn);', 8);
   },
   // ---------- 길섶: 억새, 들꽃, 돌멩이, 전봇대 ----------
   verge() {
