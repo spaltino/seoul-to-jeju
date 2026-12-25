@@ -28,7 +28,7 @@ VIEW.check = () => { if (matchMedia('(pointer:coarse)').matches && innerHeight >
 if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check); setInterval(VIEW.check, 1000);
 </script>
 <!-- 고쳐서 올릴 때마다 v 숫자를 올린다(game.js 맨 위 import 3개도). 안 올리면 예전 파일이 섞여 보인다 -->
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -38,7 +38,7 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
   <div id="scope"><i></i><i></i><span>열상 T</span></div>
   <div id="cores" hidden><i></i><i></i></div><div id="corePtr" hidden></div>
   <div id="finish" class="big" role="status" hidden><b id="finTitle"></b><p id="finText"></p><span id="finHint"></span></div>
-  <div id="hurt"></div>
+  <div id="hurt"></div><div id="tox"></div>
   <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
   <div id="hit"></div>
   <div id="threat"></div>
@@ -52,8 +52,8 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
   <div id="notice"></div>
 
   <div id="team">
-    <div class="hero" id="h0"><img src="../img/sudal.png" alt=""><div><b>수달</b><div class="bar"><i></i></div></div></div>
-    <div class="hero" id="h1"><img src="../img/haedal.png" alt=""><div><b>해달</b><div class="bar"><i></i></div></div></div>
+    <div class="hero" id="h0"><img src="../img/sudal.png" alt=""><div><b>수달<em></em></b><div class="bar"><i></i></div></div></div>
+    <div class="hero" id="h1"><img src="../img/haedal.png" alt=""><div><b>해달<em></em></b><div class="bar"><i></i></div></div></div>
   </div>
   <div id="gun"><p id="gunTip" class="touchOnly" hidden>눌러서 무기 바꾸기</p><div id="slots"></div><em id="gunName">돌격 소총</em><small id="gunType">속사형</small><span id="gunSwap" class="touchOnly"><span id="dots"></span>바꾸기</span><div class="bar" id="coolBar"><i id="cool"></i></div><div id="ult"><i></i><span>합동 포격</span></div></div>
 </div>
@@ -116,6 +116,6 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
   <button id="introSkip">건너뛰기</button>
 </div>
 <div id="wait" hidden><span id="waitText">다음 무대를 불러오는 중</span></div>
-<script type="module" src="game.js?v=20"></script>
+<script type="module" src="game.js?v=21"></script>
 </body>
 </html>

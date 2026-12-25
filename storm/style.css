@@ -270,3 +270,9 @@ body.slay::before{top:0}body.slay::after{bottom:0}@keyframes bar{from{height:0}}
 [data-mode] small{display:block;font-size:.72em;font-weight:700;margin-top:3px}
 #modeBtns{align-items:stretch}#modeBtns [data-mode]{min-width:120px;padding-top:9px;padding-bottom:9px}
 #armModes [data-mode]{padding-top:9px!important;padding-bottom:9px!important}:where(.short) #armModes [data-mode]{padding-top:5px!important;padding-bottom:5px!important}
+
+/* 중독: 지네의 무지개 독에 맞은 5초 동안 */
+#tox{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 58%,rgba(120,40,190,.34) 86%,rgba(40,170,60,.5))}
+.hero em{font-style:normal;font-weight:800;color:#b6ff6a;margin-left:8px;font-variant-numeric:tabular-nums}#team .hero.tox .bar i{background:#8fdc3a}
+#touch #tJump.call{animation:call .28s ease-in-out infinite alternate;background:#ffd23c;color:#230c04}
+@media(prefers-reduced-motion:reduce){#touch #tJump.call{animation:none}}
