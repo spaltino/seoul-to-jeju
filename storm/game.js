@@ -6,9 +6,9 @@ import { RenderPass } from './vendor/postprocessing/RenderPass.js';
 import { ShaderPass } from './vendor/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from './vendor/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/postprocessing/OutputPass.js';
-import { buildGuns } from './guns.js?v=27';
-import { makePort } from './port.js?v=27';
-import { makeWild } from './wild.js?v=27';
+import { buildGuns } from './guns.js?v=28';
+import { makePort } from './port.js?v=28';
+import { makeWild } from './wild.js?v=28';
 
 // 오른쪽 위 버전 표시. 지금 실행 중인 이 파일 주소의 v 숫자를 그대로 쓴다 (27 → v.2.7)
 document.getElementById('ver').textContent = 'v.' + ((new URL(import.meta.url).searchParams.get('v') || 0) / 10).toFixed(1);
@@ -136,7 +136,7 @@ function loop(n, g, out) {
 }
 // 수달과 해달의 목소리. 첫 화면이 뜬 뒤 받아 두고, 늦게 도착한 대사는 틀지 않는다
 const VO = { raw: {}, src: null, id: 0, done: Promise.resolve() };
-const loadVoice = k => VO.raw[k] ||= fetch(`assets/voice/${k}.mp3?v=27`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
+const loadVoice = k => VO.raw[k] ||= fetch(`assets/voice/${k}.mp3?v=28`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
 function hush() { VO.id++; if (VO.src) { try { VO.src.stop(); } catch {} VO.src = null; } if (audio.duck) audio.duck.gain.setTargetAtTime(1, audio.ctx.currentTime, .15); }
 async function speak(k, got) {
   hush(); if (!audio.ctx) return; const id = VO.id, t = performance.now(); let buf;
@@ -1014,7 +1014,7 @@ function win() { store.set('check', ''); finish('제주도를 되찾았어요', 
 function lose() { G.over = true; FX.slow = .3; goal(''); after(.7, () => { FX.slow = 1; finish('작전 실패', G.world === 'jungle' ? (act.chief.active ? '지네장로가 몸을 세우면 초록 원이 보이는 나무 뒤로 숨으세요. 땅속으로 들어가면 붉은 원이 멈춘 순간 옆으로 뛰면 됩니다.' : '꿀벌은 벌집을 부숴야 그만 나옵니다. 지네가 몸을 세우면 무지개 독이 오니 점프로 넘으세요. 개미는 물기 전에 몸을 젖히니 그때 뒤로 물러나세요.') : G.world === 'halla' ? (act.chief.active ? '용암대왕이 불을 모으면 초록 원이 보이는 바위 뒤로 숨고, 바닥에 붉은 길이나 주황 길이 보이면 옆으로 비키세요. 주위를 돌며 불을 뿜을 때는 안전한 쪽이 계속 바뀌니 함께 움직이세요. 약점은 빛나는 머리입니다.' : '장수말벌집은 해달의 감귤 유탄포로만 부서집니다. 로봇 호랭이가 웅크리면 옆으로 피하고, 하늘의 드래곤은 돌격 소총이나 저격총으로 잡으세요.') : G.world === 'port' ? (port.kraken.active ? '촉수가 솟으면 바닥의 붉은 띠에서 벗어나세요. 촉수를 둘 자르면 문어가 휘청거려 눈을 노리기 쉽습니다.' : '게는 산탄총, 뭉친 적은 조개 대포나 전기 작살, 먼 적은 저격총이 잘 듣습니다. 기름통을 쏘면 주변이 함께 터져요.' + (isTouch ? ' 무기는 오른쪽 아래를 눌러 바꿉니다.' : '')) : boss.active ? '오늘은 물러나지만 바다를 되찾으러 다시 옵니다. 광선은 컨테이너 뒤에서 피하고, 바닥 충격파는 점프로 넘어 보세요.' : '아직 포기하긴 일러요. 드론의 붉은 탄은 옆으로 움직이면 피할 수 있어요. 체력이 줄면 ' + (isTouch ? '교대 버튼을 눌러' : 'Q로 교대해') + ' 보세요.'); }); }
 const clock = s => `${s / 60 | 0}분 ${String(s % 60 | 0).padStart(2, '0')}초`;
 function finish(t, s) { const best = +store.get('best3.' + G.mode, 0); $('overTitle').textContent = t; $('overText').textContent = s; const rows = [['시간', clock(G.t)], ['명중률', Math.min(100, Math.round(G.hits / Math.max(1, G.shots) * 100)) + '%'], ['쓰러뜨린 적', G.kills]]; if (G.win && (best || G.from === 'port')) rows.push(['최고 기록', clock(!best ? G.t : G.from === 'port' ? Math.min(best, G.t) : best)]); $('stats').innerHTML = rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join(''); $('cont').hidden = !!G.win; $('cont').textContent = `${PLACES[G.check]}부터 이어서`; $('again').classList.toggle('go', !!G.win); $('again').textContent = G.win ? '다시 출격' : '처음부터'; show('over'); }
-function show(p) { if (!(p === 'over' && G && G.win)) hush(); pickMode(false); armMode(false); $('hud').classList.remove('scoped'); if (G) G.scoped = false; if (port) setThermal(false); armory.open = p === 'armory'; $('menu').classList.toggle('arm', p === 'armory'); const ck = store.get('check', ''); const canResume = PLACES[ck] && ck !== 'port'; $('resumeRun').hidden = !canResume; if (canResume) $('resumeRun').textContent = `${PLACES[ck]}부터 이어서`; running = false; touch.release(); fireHeld = aimHeld = false; if (isTouch) setAim(false); for (const k in keys) keys[k] = false; if (document.pointerLockElement) document.exitPointerLock(); for (const n of ['title', 'paused', 'over', 'armory']) $(n).hidden = n !== p; $('menu').hidden = false; $('menu').classList.toggle('clear', p !== 'title' && p !== 'armory'); $('hud').hidden = p !== 'paused'; $('touch').hidden = true; if (audio.music) audio.music.gain.value = .14; }
+function show(p) { if (!(p === 'over' && G && G.win)) hush(); $('toast').hidden = true; pickMode(false); armMode(false); $('hud').classList.remove('scoped'); if (G) G.scoped = false; if (port) setThermal(false); armory.open = p === 'armory'; $('menu').classList.toggle('arm', p === 'armory'); const ck = store.get('check', ''); const canResume = PLACES[ck] && ck !== 'port'; $('resumeRun').hidden = !canResume; if (canResume) $('resumeRun').textContent = `${PLACES[ck]}부터 이어서`; running = false; touch.release(); fireHeld = aimHeld = false; if (isTouch) setAim(false); for (const k in keys) keys[k] = false; if (document.pointerLockElement) document.exitPointerLock(); for (const n of ['title', 'paused', 'over', 'armory']) $(n).hidden = n !== p; $('menu').hidden = false; $('menu').classList.toggle('clear', p !== 'title' && p !== 'armory'); $('hud').hidden = p !== 'paused'; $('touch').hidden = true; if (audio.music) audio.music.gain.value = .14; }
 // 마우스를 게임 화면에 잠근다. 클릭한 지 오래돼 브라우저가 거절하면 클릭하라고 알려 준다
 function relock() {
   if (isTouch || locked()) return; try { const r = $('view').requestPointerLock(); r && r.catch && r.catch(() => {}); } catch {}
@@ -1031,7 +1031,7 @@ const STORY = {
 };
 // 예전 영상과 섞이지 않게 파일에도 버전을 붙인다. 받는 동안에는 까만 화면 대신 첫 장면을 보여 준다
 const sceneLen = s => s[2] || 4.24, sceneAt = (S, k) => { let t = k * S.reduce((a, s) => a + sceneLen(s), 0), i = 0; while (i < S.length - 1 && (t -= sceneLen(S[i])) >= 0) i++; return i; };
-const introFile = (n, ext) => `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=27`;
+const introFile = (n, ext) => `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=28`;
 const introLoad = n => { const v = $('introV'); if (v.dataset.n !== n) { v.dataset.n = n; v.poster = introFile(n, 'jpg'); v.src = introFile(n, 'mp4'); v.preload = 'auto'; } return v; };
 let introOn = false;
 // 끝나거나 건너뛰면 풀린다. 영상을 못 틀면 바로 게임으로 넘어간다
@@ -1108,23 +1108,38 @@ function frame(now) {
   requestAnimationFrame(frame); if (!running) { if (armory.open) armory.render(now); return; } const raw = Math.min(.05, (now - last) / 1000); last = now; if (raw <= 0) return; tune(raw); step(raw); ambience(raw); composer.render();   // 해상도를 바꾸면 화면이 지워지므로 tune은 그리기 전에
 }
 
+/* ───────── VIP 회원 전용(아직 준비 중) ───────── */
+// 4·5판과 히든 스페셜 무기는 자리만 잡아 두었다. 후원과 코드 입력은 내용이 다 만들어진 뒤에 붙인다
+const VIP = [{ name: '히든 스페셜 무기', desc: '수달만 쓸 수 있는 VIP 회원 전용 무기예요. 어떤 무기일까요?' }, { name: '히든 스페셜 무기', desc: '해달만 쓸 수 있는 VIP 회원 전용 무기예요. 어떤 무기일까요?' }];
+let toastT = 0; const toast = s => { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 2600); };
+// 정비 화면에 세워 둘 검은 그림자 모양
+function shadowGun(h) {
+  const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x030405, roughness: .5, metalness: .3 }), put = (geo, x, y, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, 0); o.rotation.z = rz; g.add(o); }, C = (a, b, l) => new THREE.CylinderGeometry(a, b, l, 28), B = (x, y, z) => new THREE.BoxGeometry(x, y, z), q = Math.PI / 2;
+  put(B(1.1, .34, .3), 0, 0); put(B(.18, .5, .2), .3, -.36, .25); put(B(.6, .2, .2), .8, -.06, .12); put(B(.12, .42, .22), 1.08, -.1);
+  if (h) { put(C(.24, .24, 1.1), -.95, .02, q); put(C(.31, .31, .16), -1.45, .02, q); put(C(.31, .31, .12), -.7, .02, q); put(new THREE.SphereGeometry(.3, 24, 16), -.1, -.3); put(C(.1, .1, .7), -.1, .28, q); }
+  else { put(C(.15, .15, .9), -.8, .02, q); put(C(.16, .4, .5), -1.4, .02, -q); for (const x of [-.55, -.75, -.95]) put(new THREE.TorusGeometry(.24, .05, 10, 28).rotateY(q), x, .02); put(B(.5, .14, .1), 0, .28); }
+  return g;
+}
+
 /* ───────── 무기고 ───────── */
 const armory = {
   open: false, sel: 0, thumbs: null, spin: 0,
   stand(n) { const g = new THREE.Group(), m = models[n].scene.clone(), c = new THREE.Box3().setFromObject(m), s = c.getSize(V3()); m.position.sub(c.getCenter(V3())); g.add(m); g.scale.setScalar(2 / s.x); armory.scene.add(g); return g; },
   // 늦게 받은 총 모델로 바꾼다
   renew(n) { const a = armory; if (!a.scene) return; const i = CFG.weapons.findIndex(w => w.id === n); a.scene.remove(a.guns[i]); a.guns[i] = a.stand(n); a.thumbs = null; if (a.open) a.show(); },
-  init() { const a = armory; a.scene = new THREE.Scene(); a.scene.background = skyPort; a.scene.backgroundBlurriness = .55; a.scene.backgroundIntensity = .16; a.scene.environment = ENV.port.map; a.scene.environmentIntensity = 1.5; a.cam = new THREE.PerspectiveCamera(30, 1, .1, 60); const k = new THREE.DirectionalLight(0xffd9b0, 4); k.position.set(-3, 4, 4); const b = new THREE.DirectionalLight(0x5fb8ff, 5); b.position.set(4, 1, -4); a.scene.add(k, b); a.guns = CFG.weapons.map(w => a.stand(w.id)); },
+  init() { const a = armory; a.scene = new THREE.Scene(); a.scene.background = skyPort; a.scene.backgroundBlurriness = .55; a.scene.backgroundIntensity = .16; a.scene.environment = ENV.port.map; a.scene.environmentIntensity = 1.5; a.cam = new THREE.PerspectiveCamera(30, 1, .1, 60); const k = new THREE.DirectionalLight(0xffd9b0, 4); k.position.set(-3, 4, 4); const b = new THREE.DirectionalLight(0x5fb8ff, 5); b.position.set(4, 1, -4); a.scene.add(k, b); VIP.forEach((v, h) => models['vip' + h] = { scene: shadowGun(h) }); a.guns = [...CFG.weapons.map(w => w.id), 'vip0', 'vip1'].map(n => a.stand(n)); },
   shoot() { const a = armory; a.thumbs = []; a.scene.background = null; renderer.setPixelRatio(1); renderer.setSize(300, 120, false); a.cam.aspect = 2.5; a.cam.position.set(0, 0, 1.75); a.cam.lookAt(0, 0, 0); a.cam.updateProjectionMatrix(); renderer.setClearColor(0x000000, 0); a.guns.forEach((g, i) => { a.guns.forEach((x, j) => x.visible = i === j); g.rotation.set(0, 0, 0); renderer.render(a.scene, a.cam); a.thumbs.push(renderer.domElement.toDataURL('image/png')); }); a.scene.background = skyPort; resize(); },
   show() { const a = armory; if (!a.scene) a.init(); if (!a.thumbs) a.shoot(); a.draw(); },
   draw() {
-    const a = armory, w = CFG.weapons[a.sel], id = modOf(w.id), c = armed()[a.sel];
-    $('armList').innerHTML = [0, 1].map(h => `<h3 style="--c:var(--${h ? 'pink' : 'blue'})">${h ? '해달' : '수달'}</h3>` + [0, 1, 2].map(i => { const k = h * 3 + i, x = CFG.weapons[k]; return `<button data-w="${k}" class="${k === a.sel ? 'on' : ''}" aria-pressed="${k === a.sel}"><span>${x.name}<small>${TYPES[x.type]}</small></span><img src="${a.thumbs[k]}" alt=""></button>`; }).join('')).join('');
+    const a = armory, lock = VIP[a.sel - 6]; $('armory').classList.toggle('vip', !!lock);
+    $('armList').innerHTML = [0, 1].map(h => `<h3 style="--c:var(--${h ? 'pink' : 'blue'})">${h ? '해달' : '수달'}</h3>` + [0, 1, 2].map(i => { const k = h * 3 + i, x = CFG.weapons[k]; return `<button data-w="${k}" class="${k === a.sel ? 'on' : ''}" aria-pressed="${k === a.sel}"><span>${x.name}<small>${TYPES[x.type]}</small></span><img src="${a.thumbs[k]}" alt=""></button>`; }).join('') + `<button data-w="${6 + h}" class="vip ${6 + h === a.sel ? 'on' : ''}" aria-pressed="${6 + h === a.sel}"><span>${VIP[h].name}<small>VIP 회원 전용</small></span><img src="${a.thumbs[6 + h]}" alt=""></button>`).join('');
+    $('armList').querySelectorAll('button').forEach(b => b.onclick = () => { a.sel = +b.dataset.w; a.spin = 0; armMode(false); a.draw(); }); a.guns.forEach((g, i) => g.visible = i === a.sel);
+    if (lock) { $('armName').textContent = lock.name; $('armDesc').textContent = lock.desc; $('armStats').innerHTML = $('armMods').innerHTML = ''; return; }
+    const w = CFG.weapons[a.sel], id = modOf(w.id), c = armed()[a.sel];
     $('armName').textContent = w.name; $('armDesc').textContent = w.desc; const n = w.pellets || 1, rows = [['종류', TYPES[w.type], null], ['피해', Math.round(c.dmg * n), c.dmg * n / 280], ['연사', Math.round(60 / c.rate) + '발/분', Math.min(1, .12 + .88 * 60 / c.rate / 640)], ['사거리', w.range < 40 ? '짧음' : w.range < 65 ? '보통' : w.range < 90 ? '김' : '아주 김', w.range / 100]];
     $('armStats').innerHTML = rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd>${r[2] === null ? '' : `<span><i style="transform:scaleX(${clamp(r[2], .04, 1)})"></i></span>`}</div>`).join('');
     $('armStage').textContent = STAGES[stagePick]; $('armMods').innerHTML = `<p>개조는 무기마다 따로 골라요. 지금은 ${w.name}에만 적용돼요.</p>` + Object.entries(CFG.mods).map(([k, m]) => `<button data-m="${k}" class="${k === id ? 'on' : ''}" aria-pressed="${k === id}"><b>${m.name}</b><small>${m.text}</small></button>`).join('');
-    $('armList').querySelectorAll('button').forEach(b => b.onclick = () => { a.sel = +b.dataset.w; a.spin = 0; a.draw(); }); $('armMods').querySelectorAll('button').forEach(b => b.onclick = () => { store.set('mod.' + w.id, b.dataset.m); sfx('reload', .6, 1.4); a.draw(); });
-    a.guns.forEach((g, i) => g.visible = i === a.sel);
+    $('armMods').querySelectorAll('button').forEach(b => b.onclick = () => { store.set('mod.' + w.id, b.dataset.m); sfx('reload', .6, 1.4); a.draw(); });
   },
   render(now) { const a = armory, g = a.guns[a.sel], t = now / 1000, asp = VIEW.w / VIEW.h; a.spin = damp(a.spin, 1, 3, .016); g.rotation.set(Math.sin(t * .5) * .07, Math.sin(t * .45) * .55 + (1 - a.spin) * 1.6, 0); g.position.y = Math.sin(t * 1.1) * .02 + (asp < 1 ? .55 : .16); a.cam.aspect = asp; a.cam.position.set(0, .1, asp < 1 ? 6.4 / Math.max(.6, asp * 1.5) : 5.4 / Math.min(1, asp / 1.7)); a.cam.lookAt(0, .1, 0); a.cam.updateProjectionMatrix(); renderer.toneMappingExposure = 1.2; renderer.setRenderTarget(null); renderer.render(a.scene, a.cam); renderer.toneMappingExposure = envNow.exp; },
 };
@@ -1176,6 +1191,7 @@ const pickMode = on => { $('mainBtns').hidden = on; $('modeBtns').hidden = !on; 
 $('sortie').onclick = () => { pickMode(true); introLoad(stagePick); }; $('modeBack').onclick = () => pickMode(false);
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => start(b.dataset.mode, stagePick, true));
 document.querySelectorAll('[data-stage]').forEach(b => b.onclick = () => { stagePick = b.dataset.stage; document.querySelectorAll('[data-stage]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+document.querySelectorAll('[data-vip]').forEach(b => b.onclick = () => toast(`${b.dataset.vip}판은 VIP 회원 전용이에요. 열심히 준비 중이에요!`));
 $('resume').onclick = () => { initAudio(); play(); }; $('again').onclick = () => start(G.mode, stagePick); $('cont').onclick = () => start(G.mode, G.check); $('resumeRun').onclick = () => start(store.get('mode', 'normal'), store.get('check', 'port')); $('openArm').onclick = () => { armory.show(); show('armory'); }; $('armBack').onclick = () => show('title'); $('armGo').onclick = () => { armMode(true); introLoad(stagePick); }; $('armModeBack').onclick = () => armMode(false); $('quit').onclick = $('home').onclick = () => show('title');
 $('sens').value = opt.sens; $('vol').value = opt.vol; $('shakeAmt').value = opt.shake;
 $('sens').oninput = e => store.set('sens', opt.sens = +e.target.value); $('vol').oninput = e => { store.set('vol', opt.vol = +e.target.value); if (audio.master) audio.master.gain.value = opt.vol; }; $('shakeAmt').oninput = e => store.set('shake', opt.shake = +e.target.value);
@@ -1183,7 +1199,7 @@ $('sens').oninput = e => store.set('sens', opt.sens = +e.target.value); $('vol')
 /* ───────── 불러오기 ───────── */
 // 휴대폰은 그래픽 메모리가 작아서 큰 그림을 다 올리면 모델이 까맣게 나온다. 줄인 파일을 assets/m에서 받는다
 const LITE = new Set(['hornet', 'hive', 'ant', 'bee', 'head', 'seg', 'tree', 'tiger', 'wyvern', 'dragon', 'crab', 'kraken', 'ship', 'boat', 'rifle', 'cannon', 'shotgun', 'sniper', 'harpoon', 'citrus', 'abalone', 'mackerel', 'robot', 'sky', 'sky_port']);
-const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=27`;
+const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=28`;
 // 진행률 계산에 쓰는 파일 크기(KB). 어림값이면 충분하다
 const KB = { robot: 5000, sudal: 1200, haedal: 1250, cannon: 1250, rifle: 1060, drone: 450, kraken: 1045, crab: 710, ship: 745, boat: 750, harubang: 317 };
 let KIT = null;
