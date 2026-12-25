@@ -27,7 +27,7 @@ VIEW.check = () => { if (matchMedia('(pointer:coarse)').matches && innerHeight >
 if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check); setInterval(VIEW.check, 1000);
 </script>
 <!-- 고쳐서 올릴 때마다 v 숫자를 올린다. 안 올리면 예전 파일이 섞여 보인다 -->
-<link rel="stylesheet" href="style.css?v=55">
+<link rel="stylesheet" href="style.css?v=57">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -73,6 +73,6 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
 <section id="hop"><div><p class="brand" id="hopS">제주의 큰길</p><h2 id="hopT">제주 섬</h2><div class="track"><i id="hbar"></i></div><p id="hwhat">큰길 지도를 준비하는 중</p></div></section>
 <div id="say" aria-hidden="true"></div><button type="button" id="skip">건너뛰기</button><div id="toast" role="status"></div><div id="flash"></div><div id="fade"></div>
 <p id="credit">도로·건물 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) · 지형 Terrain Tiles (SRTM, USGS) · 실사 소재 Poly Haven (CC0) · 실제 지도를 줄여 만든 게임이라 거리와 모양이 다릅니다</p>
-<script type="module" src="js/game.js?v=55"></script>
+<script type="module" src="js/game.js?v=57"></script>
 </body>
 </html>

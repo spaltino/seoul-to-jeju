@@ -1,9 +1,9 @@
 // 실사 소재(Poly Haven, CC0)로 만드는 숲과 바다: 사진 질감의 땅과 도로, 삼나무, 고사리, 스캔한 바위
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { clamp, lerp, sm, rng } from './map.js?v=55';
-import { NOISE, PHOTO } from './sky.js?v=55';
-import * as X from './tex.js?v=55';
+import { clamp, lerp, sm, rng } from './map.js?v=57';
+import { NOISE, PHOTO } from './sky.js?v=57';
+import * as X from './tex.js?v=57';
 
 const DIR = 'assets/real/', load = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(n)); i.src = DIR + n + '.webp?v=1'; });
 const wrap = (t, srgb) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; };
