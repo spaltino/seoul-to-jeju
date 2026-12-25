@@ -1,12 +1,12 @@
 // 제주 풍경: 하늘, 바다, 땅, 도로, 나무, 돌담, 건물, 공항, 목마등대
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { clamp, lerp, sm, rng } from './map.js?v=33';
-import * as X from './tex.js?v=33';
-import { SUN, HAZE, ZEN, NOISE, SKY, DAY, sky } from './sky.js?v=33';
-import { NATURE } from './nature.js?v=33';
-import { AIRPORT, AP, GS } from './airport.js?v=33';
-import { BURGER } from './burger.js?v=33';
+import { clamp, lerp, sm, rng } from './map.js?v=52';
+import * as X from './tex.js?v=52';
+import { SUN, HAZE, ZEN, NOISE, SKY, DAY, sky } from './sky.js?v=52';
+import { NATURE } from './nature.js?v=52';
+import { AIRPORT, AP, GS } from './airport.js?v=52';
+import { BURGER } from './burger.js?v=52';
 export { SUN, HAZE, ZEN, SKY, DAY, sky };
 
 export class World {
@@ -60,15 +60,33 @@ export class World {
     const hd = new Uint16Array(nx * nz); for (let k = 0; k < hd.length; k++) hd[k] = T.DataUtils.toHalfFloat(C.h[k]); const ht = this.ht = new T.DataTexture(hd, nx, nz, T.RedFormat, T.HalfFloatType); ht.magFilter = ht.minFilter = T.LinearFilter; ht.needsUpdate = true;
     this.box = new T.Vector4(C.x0 - c / 2, C.z0 - c / 2, nx * c, nz * c); this.pbox = new T.Vector4(C.x0, C.z0, W, H);
   }
+  // 실사 소재로 바꾸거나 되돌린다. 나무와 바위는 섬 지도(src)가 만들어 둔 것을 함께 쓴다
+  look(re, src) {
+    const on = re ? 1 : 0; if (on == (this.isReal || 0)) return; const P = ['gm', 'soil', 'turf', 'tar', 'shM', 'pat', 'gr', 'gr0'], S = this.sets ||= [], save = i => S[i] = Object.fromEntries(P.map(k => [k, this[k]])); save(1 - on); this.isReal = on; (this.uRe ||= { value: 0 }).value = on;
+    if (S[on]) Object.assign(this, S[on]); else { this.re = re; this.twin = src; this.uF = { value: new T.Vector2(1e6, 1e6) }; this.groundReal(); this.tar = [re.tar, re.tarN]; const M = new Map([[S[0].gm, this.gm]]), mk = (o, [k, v]) => k == 'road' ? this.roadMat(v) : k == 'paint' ? this.paintMat(v == 0xe0a52a ? 0xc9912a : 0xd6d4cc) : k == 'sh' ? this.shoulderMat() : this.wallReal(o), L = this.swaps = [];
+      this.G.traverse(e => { if (!e.isMesh) return; const m = e.material, t = e.userData.t, k = m.userData?.rk; if (k && !M.has(m)) M.set(m, mk(m, k)); const q = M.has(m) ? [e.geometry, M.get(m)] : t && src.K[t[0]]?.p[t[1]]; if (q) L.push([e, [e.geometry, m], q]); }); this.pat = []; this.grass(); save(1); }
+    for (const [e, a, b] of this.swaps) { const q = on ? b : a, g = e.geometry != q[0]; e.geometry = q[0]; e.material = q[1]; if (g && e.isInstancedMesh) e.computeBoundingSphere(); } for (const i of [0, 1]) for (const p of S[i].pat) p.e.visible = i == on;
+    this.basalt.color.set(on ? 0x8f8d90 : 0xffffff); const u = this.wm.uniforms; u.re.value = on; u.h2.value = this.ht; u.b2.value = this.box; u.uF.value = this.uF.value;
+  }
   // ---------- 바다 ----------
   water() {
-    const m = this.wm = new T.ShaderMaterial({ transparent: true, uniforms: { t: this.uT, viv: { value: 0 }, ht: { value: this.ht }, bx: { value: this.box }, nm: { value: X.waves() }, sun: { value: SUN }, haze: { value: HAZE }, zen: { value: ZEN } },
+    const m = this.wm = new T.ShaderMaterial({ transparent: true, uniforms: { t: this.uT, viv: { value: 0 }, re: { value: 0 }, h2: { value: null }, b2: { value: new T.Vector4(0, 0, 1, 1) }, uF: { value: new T.Vector2() }, ht: { value: this.ht }, bx: { value: this.box }, nm: { value: X.waves() }, sun: { value: SUN }, haze: { value: HAZE }, zen: { value: ZEN } },
       vertexShader: 'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-      fragmentShader: `varying vec3 w;uniform float t,viv;uniform sampler2D ht,nm;uniform vec4 bx;uniform vec3 sun,haze,zen;${NOISE}${SKY}void main(){vec2 u=(w.xz-bx.xy)/bx.zw;float dp=9.;if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){dp=-texture2D(ht,u).r;float e=min(min(u.x,1.-u.x)*20.,u.y*14.);dp=mix(9.,dp,clamp(e,0.,1.));}
+      fragmentShader: `varying vec3 w;uniform float t,viv,re;uniform sampler2D ht,nm,h2;uniform vec4 bx,b2;uniform vec2 uF;uniform vec3 sun,haze,zen;${NOISE}${SKY}void main(){vec2 u=(w.xz-bx.xy)/bx.zw;float dp=9.;if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){dp=-texture2D(ht,u).r;float e=min(min(u.x,1.-u.x)*20.,u.y*14.);dp=mix(9.,dp,clamp(e,0.,1.));}if(re>.5){vec2 q=abs(w.xz-uF);dp=mix(-texture2D(h2,fract((w.xz-b2.xy)/b2.zw)).r,dp,smoothstep(330.,400.,max(q.x,q.y)));}
 vec3 V=cameraPosition-w;float D=length(V);V/=D;float f=1./(1.+D*.012);vec3 a=texture2D(nm,w.xz*.045+vec2(t*.012,t*.008)).xyz*2.-1.,b=texture2D(nm,w.zx*.013-vec2(t*.006,-t*.004)).xyz*2.-1.;vec3 n=normalize(vec3((a.x*.34+b.x*.4)*(f*.8+.12),1.,(a.y*.34+b.y*.4)*(f*.8+.12)));
 vec3 c=mix(mix(vec3(.30,.80,.72),vec3(.22,.95,.84),viv),mix(vec3(.035,.40,.50),vec3(.0,.60,.68),viv),smoothstep(.2,3.2,dp));c=mix(c,mix(vec3(.012,.13,.27),vec3(.01,.25,.46),viv),smoothstep(2.6,8.5+viv*5.,dp));c*=.62+.38*max(dot(n,sun),0.)*1.6;float fr=.02+.98*pow(1.-max(dot(n,V),0.),5.);vec3 r=reflect(-V,n);r.y=abs(r.y);c=mix(c,skyCol(normalize(r),sun,haze,zen),clamp(fr*(1.-viv*.62),0.,.82));
 vec3 hv=normalize(V+sun);c+=vec3(1.,.86,.62)*pow(max(dot(n,hv),0.),420.)*2.6;float wv=sin(dp*7.-t*1.3+vn(w.xz*.12)*6.)*.5+.5;float fo=smoothstep(.75,.0,dp)*smoothstep(.45,.95,wv*.6+vn(w.xz*.9+t*.25)*.62)+smoothstep(.22,.0,dp)*.7*vn(w.xz*1.6-t*.2);c=mix(c,vec3(.95,.97,.96),clamp(fo,0.,.9));
-float al=mix(.45,1.,smoothstep(.0,1.6,dp));al=max(al,clamp(fr+fo,0.,1.));c=mix(c,haze,1.-exp(-D/5200.));gl_FragColor=vec4(c,al);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
+float al=mix(.45,1.,smoothstep(.0,1.6,dp));al=max(al,clamp(fr+fo,0.,1.));
+if(re>.5){vec2 p=w.xz;float k=1./(1.+D*.007),dq=dp*(.72+.56*vn(p*.021)),ph=dp*2.1+t*.62+vn(p*.026)*4.2+vn(p*.11)*.8,sw=smoothstep(.12,.5,dp)*smoothstep(4.6,1.4,dp),cr=pow(.5+.5*sin(ph),7.)*sw*smoothstep(.30,.62,vn(p*.017+t*.015));
+vec2 s=(texture2D(nm,p*.13+t*vec2(.031,.022)).xy*2.-1.)*.8*k+(texture2D(nm,p.yx*.041-t*vec2(.015,.011)).xy*2.-1.)*.75*(k*.75+.25)+(texture2D(nm,p*.0083+t*.0035).xy*2.-1.)*.5;vec3 n=normalize(vec3(s.x*.34,1.,s.y*.34));
+vec3 sd=vec3(.46,.60,.48),aq=vec3(.055,.40,.37),tq=vec3(.004,.20,.27),nv=vec3(.002,.045,.13);c=mix(sd,aq,smoothstep(.0,1.1,dq));c=mix(c,tq,smoothstep(1.0,4.2,dq));c=mix(c,nv,smoothstep(3.6,9.5,dq));
+float rf=smoothstep(.50,.66,fbm(p*.016+3.))*smoothstep(.8,2.2,dp)*smoothstep(13.,6.,dp);c=mix(c,c*vec3(.22,.36,.46),rf*.8);
+float ca=pow(1.-abs(vn(p*.55+s*1.5+t*.22)*2.-1.),5.)*smoothstep(3.2,.4,dp)*k;c+=vec3(.16,.24,.19)*ca;c*=.70+.42*clamp(dot(n,sun)*1.15,0.,1.3);c+=aq*.30*cr;
+float F=.02+.98*pow(1.-max(dot(n,V),0.),5.);vec3 r=reflect(-V,n);r.y=abs(r.y)+.02;vec3 sk=skyCol(normalize(r),sun,haze,zen);c=mix(c,sk*vec3(.80,.92,1.),clamp(F*.62,0.,.46));
+c+=vec3(1.,.95,.84)*(pow(max(dot(n,hv),0.),900.)*7.+pow(max(dot(n,hv),0.),120.)*.22);
+float a1=vn(p*1.5+t*.16),a2=vn(p*3.7-t*.22),lc=smoothstep(.30,.02,abs(a1-.5)+abs(a2-.5)*.6),bk=pow(.5+.5*sin(ph-.95),2.2)*sw,ed=smoothstep(.55,.0,dp+.22*sin(t*.62+vn(p*.05)*6.)-.12);
+float f2=clamp(cr*(.25+.5*a2+.8*lc)*1.15+bk*lc*.42+ed*(.30+.8*lc),0.,1.);f2*=mix(1.,.5,smoothstep(200.,900.,D));c=mix(c,vec3(.97,1.,1.)*(.82+.22*a2),f2);
+al=max(mix(.30,1.,smoothstep(.0,1.3,dp)),clamp(F+f2,0.,1.));}c=mix(c,haze,1.-exp(-D/5200.));gl_FragColor=vec4(c,al);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
     const g = new T.RingGeometry(1, 15000, 64, 1).rotateX(-Math.PI / 2); const o = this.add(g, m, { recv: false }); o.position.y = .02; o.renderOrder = 2; o.frustumCulled = false;
   }
   // ---------- 도로 ----------
@@ -82,7 +100,7 @@ float al=mix(.45,1.,smoothstep(.0,1.6,dp));al=max(al,clamp(fr+fo,0.,1.));c=mix(c
   // ---------- 여러 개 흩뿌리기 ----------
   scatter(parts, list, o = {}) { // list: [x,y,z,크기,회전,(세로배율)]
     const B = new Map(), m = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), p = new T.Vector3(), s = new T.Vector3(), S = o.cell || 110; for (const l of list) { const k = Math.floor(l[0] / S) + ',' + Math.floor(l[2] / S); (B.get(k) || B.set(k, []).get(k)).push(l); }
-    for (const a of B.values()) for (const [g, mt, cast = true] of parts) { const n = new T.InstancedMesh(g, mt, a.length); a.forEach((l, i) => n.setMatrixAt(i, m.compose(p.set(l[0], l[1], l[2]), q.setFromEuler(e.set(l[6] || 0, l[4] || 0, l[7] || 0)), s.set(l[3], l[3] * (l[5] || 1), l[3])))); if (o.col) a.forEach((l, i) => n.setColorAt(i, o.col(l))); n.castShadow = cast; n.receiveShadow = true; n.computeBoundingSphere(); this.G.add(n); if (o.far) { const c = n.boundingSphere, q = this.lo ? .62 : 1; let e = null; if (o.low) { e = new T.InstancedMesh(o.low, mt, a.length); e.instanceMatrix = n.instanceMatrix; e.receiveShadow = true; e.computeBoundingSphere(); this.G.add(e); } (this.lod ||= []).push([n, c.center.x, c.center.z, o.far * q + c.radius, e, (o.near || 0) * q + c.radius]); } }
+    for (const a of B.values()) for (const [g, mt, cast = true] of parts) { const n = new T.InstancedMesh(g, mt, a.length); a.forEach((l, i) => n.setMatrixAt(i, m.compose(p.set(l[0], l[1], l[2]), q.setFromEuler(e.set(l[6] || 0, l[4] || 0, l[7] || 0)), s.set(l[3], l[3] * (l[5] || 1), l[3])))); if (o.col) a.forEach((l, i) => n.setColorAt(i, o.col(l))); if (o.n) n.userData.t = [o.n, parts.findIndex(p => p[0] == g)]; n.castShadow = cast; n.receiveShadow = true; n.computeBoundingSphere(); this.G.add(n); if (o.far) { const c = n.boundingSphere, q = this.lo ? .62 : 1; let e = null; if (o.low) { e = new T.InstancedMesh(o.low, mt, a.length); e.instanceMatrix = n.instanceMatrix; e.receiveShadow = true; e.computeBoundingSphere(); this.G.add(e); } (this.lod ||= []).push([n, c.center.x, c.center.z, o.far * q + c.radius, e, (o.near || 0) * q + c.radius]); } }
   }
   clear(x, z, m = 1.2) { const D = this.C.dt; if (D) { D.c ||= [(D.lot[0] + D.lot[4]) / 2, (D.lot[1] + D.lot[5]) / 2]; if (Math.hypot(x - D.c[0], z - D.c[1]) < 25) return false; } const n = this.C.near(x, z, 12); return !n || n.e > m; }
   // ---------- 마을 ----------
@@ -118,12 +136,12 @@ float al=mix(.45,1.,smoothstep(.0,1.6,dp));al=max(al,clamp(fr+fo,0.,1.));c=mix(c
   }
   // ---------- 이호테우 목마등대 ----------
   goal() {
-    const C = this.C, P = C.main.p, n = C.main.n, end = this.end = { x: P[n * 2 - 2], z: P[n * 2 - 1] }; end.y = C.road(end.x, end.z); const con = new T.MeshStandardMaterial({ color: 0xb7b4ab, roughness: .9 });
+    const C = this.C, P = C.main.p, n = C.main.n, end = this.end = { x: P[n * 2 - 2], z: P[n * 2 - 1] }; end.y = C.road(end.x, end.z); const con = new T.MeshStandardMaterial({ color: 0xb7b4ab, roughness: .9, userData: { rk: ['wall'] } });
     const horse = () => { const s = new T.Shape(), p = [[-3, 0], [-3.3, 3.2], [-3.5, 5.6], [-3.5, 7.4], [-3.1, 8], [1.3, 8], [2.1, 9.4], [2.3, 11.2], [2.0, 12.3], [2.5, 13.1], [3.1, 12.6], [4.9, 11.3], [5.3, 10.6], [5.0, 10.1], [4.2, 10], [3.8, 9.2], [3.6, 7.2], [3.2, 5.4], [3.1, 3.2], [3.3, 0], [1.6, 0], [1.4, 3.2], [1.0, 4.3], [-.9, 4.3], [-1.3, 3.2], [-1.3, 0]]; p.forEach((q, i) => s[i ? 'lineTo' : 'moveTo'](...q)); const g = new T.ExtrudeGeometry(s, { depth: 2.6, bevelEnabled: true, bevelSize: .16, bevelThickness: .16, bevelSegments: 2 }).translate(0, 0, -1.3), w = []; for (const z of [-1, 1]) { w.push(new T.CylinderGeometry(.24, .24, .1, 14).rotateX(Math.PI / 2).translate(3.25, 11.5, z * 1.5)); for (let i = 0; i < 3; i++) w.push(new T.BoxGeometry(.8, .8, .1).translate(-2.1 + i * 1.7, 6.3, z * 1.47)); } for (let i = 0; i < 5; i++) w.push(new T.BoxGeometry(.55, .5, 2.3 - i * .1).translate(1.15 + i * .24, 8.9 + i * .86, 0)); return [g, mergeGeometries(w)]; }; const [hb, hw] = horse();
-    for (const [name, x, z] of C.light) { const red = name[0] == '빨', b = this.add(new T.CylinderGeometry(6.2, 7.4, 6, 24), con, { cast: 1 }), y = 2.2; b.position.set(x, y - 3, z); const m = this.add(hb, new T.MeshStandardMaterial({ color: red ? 0xd42a1e : 0xf6f6f2, roughness: .45 }), { cast: 1 }), k = this.add(hw, new T.MeshStandardMaterial({ color: red ? 0xf4f1ea : 0x3c4a54, roughness: .5 }), { cast: 1 }), a = Math.atan2(-(end.z - z), end.x - x) + (red ? 1.15 : .9); for (const e of [m, k]) { e.position.set(x, y, z); e.rotation.y = a; e.scale.setScalar(1.12); } this.points.push([x, z, 4.6]); }
+    for (const [name, x, z] of C.light) { const red = name[0] == '빨', b = this.add(new T.CylinderGeometry(6.2, 7.4, 6, 24), con, { cast: 1 }), y = 2.2; b.position.set(x, y - 3, z); const m = this.add(hb, new T.MeshStandardMaterial({ color: red ? 0xd42a1e : 0xf6f6f2, roughness: .45, userData: { rk: ['wall'] } }), { cast: 1 }), k = this.add(hw, new T.MeshStandardMaterial({ color: red ? 0xf4f1ea : 0x3c4a54, roughness: .5 }), { cast: 1 }), a = Math.atan2(-(end.z - z), end.x - x) + (red ? 1.15 : .9); for (const e of [m, k]) { e.position.set(x, y, z); e.rotation.y = a; e.scale.setScalar(1.12); } this.points.push([x, z, 4.6]); }
     this.lights = C.light.map(l => [l[1], l[2]]);
     // 무지개 해안도로: 도두동 바닷가의 알록달록한 경계석
-    const RB = ['#e0483e', '#ef8a2c', '#f3cf3c', '#4fae58', '#3a8fd0', '#4a56b4', '#8d5cb8'], L = [], K = []; const put = (r, a, b, f) => { for (let s = a; s < b; s += 2.1) for (const k of [-1, 1]) { const q = C.at(r, s), o = r.w / 2 + .75, x = q.x - q.dz * k * o, z = q.z + q.dx * k * o; if (!this.clear(x, z, .3)) continue; let sea = 0; for (const d of [10, 18, 27]) if (C.bil(C.raw, q.x - q.dz * k * (o + d), q.z + q.dx * k * (o + d)) < 0) sea = 1; if (sea) L.push([x, C.road(x, z), z, 1, Math.atan2(-q.dz, q.dx), 1, 0, 0, f(L.length)]); } }; for (const r of C.roads) if (/서해안로/.test(r.name)) put(r, 0, r.len, i => RB[i % 7]); put(C.sea, 420, C.sea.len - 10, i => i % 2 ? '#efeee9' : '#d8d6cf'); const c = new T.Color(); this.scatter([[new T.BoxGeometry(1.7, .75, .42).translate(0, .3, 0), new T.MeshStandardMaterial({ roughness: .7 })]], L, { col: l => c.set(l[8]) });
+    const RB = ['#e0483e', '#ef8a2c', '#f3cf3c', '#4fae58', '#3a8fd0', '#4a56b4', '#8d5cb8'], L = [], K = []; const put = (r, a, b, f) => { for (let s = a; s < b; s += 2.1) for (const k of [-1, 1]) { const q = C.at(r, s), o = r.w / 2 + .75, x = q.x - q.dz * k * o, z = q.z + q.dx * k * o; if (!this.clear(x, z, .3)) continue; let sea = 0; for (const d of [10, 18, 27]) if (C.bil(C.raw, q.x - q.dz * k * (o + d), q.z + q.dx * k * (o + d)) < 0) sea = 1; if (sea) L.push([x, C.road(x, z), z, 1, Math.atan2(-q.dz, q.dx), 1, 0, 0, f(L.length)]); } }; for (const r of C.roads) if (/서해안로/.test(r.name)) put(r, 0, r.len, i => RB[i % 7]); put(C.sea, 420, C.sea.len - 10, i => i % 2 ? '#efeee9' : '#d8d6cf'); const c = new T.Color(); this.scatter([[new T.BoxGeometry(1.7, .75, .42).translate(0, .3, 0), new T.MeshStandardMaterial({ roughness: .7 })]], L, { n: 'block', col: l => c.set(l[8]) });
   }
   // ---------- 표지판과 단속 카메라 ----------
   signs() {
@@ -138,6 +156,6 @@ float al=mix(.45,1.,smoothstep(.0,1.6,dp));al=max(al,clamp(fr+fo,0.,1.));c=mix(c
   // 부딪힘 계산용 표
   solve() { const H = this.H = new Map(), k = (i, j) => (i + 2000) * 4096 + j + 2000, put = (x, z, v) => { const q = k(Math.floor(x / 10), Math.floor(z / 10)), l = H.get(q) || H.set(q, []).get(q); if (!l.includes(v)) l.push(v); }; for (const s of this.solids) { const L = Math.hypot(s[2] - s[0], s[3] - s[1]), n = Math.ceil(L / 4) || 1; for (let i = 0; i <= n; i++) put(lerp(s[0], s[2], i / n), lerp(s[1], s[3], i / n), s); } for (const p of this.points) put(p[0], p[1], p); this.hk = k; }
   collide(x, z, r) { let bx = 0, bz = 0, hit = 0; const a = Math.floor(x / 10), b = Math.floor(z / 10); for (let i = a - 1; i <= a + 1; i++) for (let j = b - 1; j <= b + 1; j++) { const l = this.H.get(this.hk(i, j)); if (l) for (const s of l) { let px, pz, q = r; if (s.length == 3) { px = s[0]; pz = s[1]; q += s[2]; } else { const dx = s[2] - s[0], dz = s[3] - s[1], t = clamp(((x - s[0]) * dx + (z - s[1]) * dz) / (dx * dx + dz * dz || 1)); px = s[0] + dx * t; pz = s[1] + dz * t; } const d = Math.hypot(x - px, z - pz); if (d < q && d > 1e-4) { const e = (q - d) / d; if (q - d > hit) { hit = q - d; bx = (x - px) * e; bz = (z - pz) * e; } } } } return hit ? [bx, bz, hit] : null; }
-  update(t, cam, focus) { this.uT.value = t; this.uCam.value.copy(focus); { const e = cam.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; for (const p of this.pat) p.uC.value.set(cam.position.x - e[8] / l * p.L * p.fw, 0, cam.position.z - e[10] / l * p.L * p.fw); } for (const l of this.lod) { const d = Math.hypot(l[1] - cam.position.x, l[2] - cam.position.z), v = d < l[3]; if (l[4]) { l[0].visible = d < l[5]; l[4].visible = v && !l[0].visible; } else l[0].visible = v; } for (const f of this.tick) f(t); for (const c of this.cams) if (c.flash > 0) { c.flash -= .016; c.lamp.material.color.set(c.flash > 0 ? 0xffffff : 0x661010); } }
+  update(t, cam, focus) { this.uT.value = t; if (this.twin && this.isReal) this.twin.uT.value = t; this.uCam.value.copy(focus); { const e = cam.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; for (const p of this.pat) p.uC.value.set(cam.position.x - e[8] / l * p.L * p.fw, 0, cam.position.z - e[10] / l * p.L * p.fw); } for (const l of this.lod) { const d = Math.hypot(l[1] - cam.position.x, l[2] - cam.position.z), v = d < l[3]; if (l[4]) { l[0].visible = d < l[5]; l[4].visible = v && !l[0].visible; } else l[0].visible = v; } for (const f of this.tick) f(t); for (const c of this.cams) if (c.flash > 0) { c.flash -= .016; c.lamp.material.color.set(c.flash > 0 ? 0xffffff : 0x661010); } }
 }
 Object.assign(World.prototype, NATURE, AIRPORT, BURGER);

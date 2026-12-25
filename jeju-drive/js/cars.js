@@ -1,15 +1,15 @@
 // 렌터카 모형. 앞쪽이 +z, 위가 +y. 수치만 고치면 모양과 성능이 바뀐다
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { clamp, sm } from './map.js?v=33';
-import { plate } from './tex.js?v=33';
+import { clamp, sm } from './map.js?v=52';
+import { plate } from './tex.js?v=52';
 
 // top: 차체 윗선 [앞뒤 위치, 높이] · roof: 지붕선 · wz: 바퀴 위치 · wr: 바퀴 반지름
 export const CARS = [
   { id: 'gyul', name: '감귤이', kind: '경차', note: '작고 귀여운 복고풍 경차. 골목과 급커브에 강해요.', plate: '12허 1950', vmax: 112, acc: 6.2, grip: 10.5, off: .55, colors: [['감귤', '#ee7d1b', '#fff1d8'], ['바다', '#3b8fa6', '#f4efe2'], ['동백', '#b3262e', '#f6e9d2']],
     L: 3.5, hw: .79, g: .24, wr: .32, wz: [1.08, -1.06], top: [[-1.75, .72], [-1.6, .86], [-1.2, .9], [.5, .9], [1.05, .86], [1.5, .76], [1.75, .6]], roof: [[-1.52, .88], [-1.3, 1.26], [-1.02, 1.47], [-.4, 1.54], [.22, 1.47], [.86, .9]], rz: [-1.02, .24], bz: -.32, cw: .7, tap: .12, sh: .17, re: .3, lamp: 'round', rack: 1, seat: { x: .33, z: -.2, y: .235, s: .92 } },
   { id: 'ev', name: '바당', kind: '전기차', note: '조용하고 가속이 빠른 전기차. 처음 운전하기 좋아요.', plate: '37호 2042', vmax: 135, acc: 9.2, grip: 10, off: .4, ev: 1, colors: [['바당', '#1f8fb5', '#10171c'], ['하양', '#eef1f0', '#10171c'], ['숲', '#35614c', '#10171c']],
-    L: 4.35, hw: .92, g: .21, wr: .36, wz: [1.4, -1.38], top: [[-2.17, .82], [-2.0, .98], [-1.5, 1.0], [.7, .95], [1.4, .87], [1.95, .74], [2.17, .56]], roof: [[-2.02, .98], [-1.6, 1.28], [-1, 1.47], [-.3, 1.54], [.35, 1.45], [1.28, .92]], rz: [-1.15, .34], bz: -.3, cw: .81, tap: .17, sh: .2, re: .28, lamp: 'bar', seat: { x: .37, z: -.14, y: .24, s: .93 } },
+    L: 4.35, hw: .92, g: .2, wr: .365, wz: [1.4, -1.38], top: [[-2.17, .82], [-2.0, .98], [-1.5, 1.0], [.7, .95], [1.4, .87], [1.95, .74], [2.17, .56]], roof: [[-2.02, .98], [-1.6, 1.28], [-1, 1.47], [-.3, 1.54], [.35, 1.45], [1.28, .92]], rz: [-1.15, .34], bz: -.3, cw: .81, tap: .17, sh: .12, re: .17, lamp: 'bar', seat: { x: .37, z: -.14, y: .24, s: .93 } },
   { id: 'oreum', name: '오름', kind: 'SUV', note: '덩치 큰 사륜 SUV. 길을 벗어나도 잘 달려요.', plate: '68하 1947', vmax: 126, acc: 7.2, grip: 9, off: .12, colors: [['현무암', '#4a4f50', '#25282a'], ['억새', '#c9b27c', '#2b2a26'], ['오름', '#5d7146', '#24281f']],
     L: 4.5, hw: .95, g: .32, wr: .42, wz: [1.42, -1.36], top: [[-2.25, .98], [-2.12, 1.08], [-1.5, 1.12], [.75, 1.12], [1.35, 1.1], [2.02, 1.02], [2.25, .8]], roof: [[-2.16, 1.1], [-2.02, 1.55], [-1.72, 1.78], [-.6, 1.84], [.3, 1.77], [1.02, 1.12]], rz: [-1.78, .3], bz: -.28, cw: .86, tap: .11, sh: .13, re: .2, lamp: 'box', clad: 1, rack: 2, seat: { x: .4, z: -.1, y: .42, s: 1.05 } },
   { id: 'noeul', name: '노을', kind: '오픈카', note: '지붕을 연 오픈카. 가장 빠르지만 길을 벗어나면 느려요.', plate: '05허 0808', vmax: 156, acc: 8.4, grip: 11, off: .8, colors: [['노을', '#c8432f', '#e9d8bd'], ['크림', '#efe5cf', '#7a3b25'], ['밤바다', '#1e3656', '#d9c4a0']],
@@ -50,7 +50,7 @@ export function buildCar(c, ci = 0, simple = false) {
   // ---- 차체: 바퀴 아치를 파낸 단면들 ----
   const bot = z => { let y = c.g + .05 * sm(L2 * .72, L2, Math.abs(z)); for (const w of c.wz) { const d = Math.abs(z - w); if (d < AR) y = Math.max(y, wy + Math.sqrt(AR * AR - d * d)); } return y; };
   const zs = new Set(); for (let i = 0; i <= 26; i++) zs.add(-L2 + c.re + (c.L - 2 * c.re) * i / 26); for (const w of c.wz) for (let i = 0; i <= 14; i++) zs.add(w - AR * Math.cos(Math.PI * i / 14) * (i % 14 ? 1 : 1.0005)); for (const w of c.wz) { zs.add(w - AR - .02); zs.add(w + AR + .02); }
-  const z0 = -L2 + c.re, z1 = L2 - c.re, S = [...zs].filter(z => z >= z0 - 1e-6 && z <= z1 + 1e-6).sort((a, b) => a - b).map(z => ({ z, hw: half(z), y0: bot(z), y1: top(z), r: c.sh, cr: .035 })), cap = f => { const o = []; for (let i = 1; i <= 7; i++) { const t = i / 7 * Math.PI / 2, z = f * (L2 - c.re + c.re * Math.sin(t)), e = c.re * .62 * (1 - Math.cos(t)); o.push({ z, hw: half(z) - e, y0: bot(z) + e * .25, y1: Math.max(bot(z) + .2, top(z) - e * .3), r: c.sh, cr: .035 }); } return o; };
+  const z0 = -L2 + c.re, z1 = L2 - c.re, S = [...zs].filter(z => z >= z0 - 1e-6 && z <= z1 + 1e-6).sort((a, b) => a - b).map(z => ({ z, hw: half(z), y0: bot(z), y1: top(z), r: c.sh, cr: .035 })), cap = f => { const o = []; for (let i = 1; i <= 7; i++) { const t = i / 7 * Math.PI / 2, z = f * (L2 - c.re + c.re * Math.sin(t)), e = c.re * (c.lamp == 'round' ? .46 : .30) * (1 - Math.cos(t)); o.push({ z, hw: half(z) - e, y0: bot(z) + e * .25, y1: Math.max(bot(z) + .2, top(z) - e * .42), r: c.sh, cr: .035 }); } return o; };
   add('paint', loft([...cap(-1).reverse(), ...S, ...cap(1)], () => 0, .035));
   add('dark', box(c.hw * 2 - .5, .34, c.L - .5, 0, c.g + .2, 0), box(c.hw * 1.5, .1, .3, 0, c.g + .08, L2 - .27), box(c.hw * 1.5, .1, .3, 0, c.g + .08, -L2 + .27));
   for (const w of c.wz) for (const s of [-1, 1]) { add('dark', new T.CylinderGeometry(AR + .01, AR + .01, .3, 20, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).translate(s * (c.hw - .27), wy, w)); add(c.clad ? 'dark' : 'paint', new T.TorusGeometry(AR + (c.clad ? .03 : .005), c.clad ? .055 : .024, 6, 22, Math.PI).rotateY(Math.PI / 2).translate(s * (half(w) + .012), wy, w)); }
@@ -100,8 +100,16 @@ export function buildCar(c, ci = 0, simple = false) {
   }
   if (c.lamp == 'bar') { add('lampR', tube([[-xl * 1.08, yt, zr + .1], [-xl * .6, yt + .03, zr + .035], [0, yt + .04, zr + .02], [xl * .6, yt + .03, zr + .035], [xl * 1.08, yt, zr + .1]], .032)); add('dark', box(.9, .16, .08, 0, c.g + .2, zf - .03)); }
   else { const br = (z, f, k) => tube([[-c.hw * .86, c.g + .17, z - f * .16], [-c.hw * .55, c.g + .17, z], [0, c.g + .17, z + f * .03], [c.hw * .55, c.g + .17, z], [c.hw * .86, c.g + .17, z - f * .16]], k); add(c.clad ? 'dark' : 'chrome', br(zf + .02, 1, c.clad ? .085 : .05), br(zr - .02, -1, c.clad ? .085 : .05)); for (let i = 0; i < (c.clad ? 5 : 4); i++) add(c.clad ? 'dark' : 'chrome', box(c.clad ? .9 : .52, .022, .07, 0, yl - .1 + i * .052, zf - .02)); }
+  // ---- 뒷모습: 트렁크 선, 범퍼 아랫단, 반사판, 지붕 끝 날개 ----
+  if (!c.open) {
+    const zb = -L2, w = c.hw * .72, y1 = top(-L2 + c.re) - .015, y0 = c.g + .30, bw = c.hw * .80;
+    if (!c.clad) add('dark', rbox(bw * 2, .17, .1, .045, 0, c.g + .11, zb + .035)); for (const s of [-1, 1]) add('lampR', rbox(.17, .032, .03, .012, s * bw * .84, c.g + .225, zb + .012));
+    add('dark', tube([[-w, y1 - .04, zb + .05], [-w * .97, y0 + .05, zb + .006], [-w * .86, y0, zb + .002], [0, y0 - .012, zb - .002], [w * .86, y0, zb + .002], [w * .97, y0 + .05, zb + .006], [w, y1 - .04, zb + .05]], .0065, 40));
+    if (c.lamp == 'bar') { add('dark', rbox(xl * 2.26, .105, .06, .04, 0, yt + .025, zr + .03)); add('chrome', rbox(.13, .022, .012, .008, 0, yt - .085, zb - .004)); }
+    const zs = c.roof[0][0] + (c.rz[0] - c.roof[0][0]) * .62, ys = herm(c.roof, zs); add('paint2', rbox(c.cw * 1.42, .026, .26, .012, 0, ys + .045, zs + .03).rotateX(0)); add('lampR', box(.34, .014, .012, 0, ys + .04, zs - .115));
+  }
   // ---- 재료별로 합치기 ----
-  const g = new T.Group(), [, c1, c2] = c.colors[ci], pm = (h) => simple ? new T.MeshStandardMaterial({ color: h, roughness: .32, metalness: .1 }) : new T.MeshPhysicalMaterial({ color: h, roughness: .38, metalness: .12, clearcoat: 1, clearcoatRoughness: .07 });
+  const g = new T.Group(), [, c1, c2] = c.colors[ci], pm = (h) => simple ? new T.MeshStandardMaterial({ color: h, roughness: .32, metalness: .1 }) : new T.MeshPhysicalMaterial({ color: new T.Color(h).multiplyScalar(.82), roughness: .34, metalness: .35, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.35 });
   const m = { ...M, glass: clear, paint: pm(c1), paint2: pm(c.open ? c1 : c2), lampR: new T.MeshStandardMaterial({ color: 0xb01412, emissive: 0xff1c10, emissiveIntensity: .5, roughness: .25 }) };
   for (const k of ['paint', 'paint2', 'glass', 'dark', 'chrome', 'misc', 'lampW', 'lampR', 'amber']) if (B[k].length) { const l = B[k].map(q => { q.deleteAttribute('uv'); return q.index ? q.toNonIndexed() : q; }), e = new T.Mesh(mergeGeometries(l), m[k]); e.castShadow = !/lamp|amber/.test(k) && (simple || k != 'glass'); if (k == 'glass' && !simple) e.renderOrder = 3; e.receiveShadow = k != 'glass'; g.add(e); }
   if (B.wind) g.add(new T.Mesh(B.wind, new T.MeshPhysicalMaterial({ color: 0xcfe4ea, transparent: true, opacity: .22, roughness: .03, side: T.DoubleSide, depthWrite: false })));

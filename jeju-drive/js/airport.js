@@ -1,9 +1,9 @@
 // 제주공항 1층 도착장: 게이트, 3층 출발 고가, 순환로, 주차장, 활주로 쪽 비행기. 길 모양은 실제 지도를 따른다
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { clamp, lerp, sm, rng } from './map.js?v=33';
-import { CARS, buildCar, buildBus } from './cars.js?v=33';
-import * as X from './tex.js?v=33';
+import { clamp, lerp, sm, rng } from './map.js?v=52';
+import { CARS, buildCar, buildBus } from './cars.js?v=52';
+import * as X from './tex.js?v=52';
 
 export const AP = { x: 818, z: -150, r: 165 }; // 공항 안쪽 범위
 // 순환로에서 도로 시작부터 잰 자리: 1층 앞 직선, 서쪽 굽이, 남쪽 굽이, 공항로로 나가는 곳, 사거리
@@ -61,7 +61,7 @@ export const AIRPORT = {
     const ap = C.roads[5], st = (g, r, s, o) => { const [x, z, q] = this.side(r, s, o); g.position.set(x, C.road(x, z) + .02, z); g.rotation.y = Math.atan2(q.dx, q.dz); this.G.add(g); for (const e of [-1, 0, 1]) this.points.push([x + q.dx * e * g.userData.spec.L * .3, z + q.dz * e * g.userData.spec.L * .3, 1]); return g; };
     const cap = nu([bx(.62, .2, .24, 0, 0, 0)]), capM = std(0xf4b41c, .4, { emissive: 0xf0a010, emissiveIntensity: .5 }); for (let i = 0; i < (lo ? 2 : 5); i++) { const w = ['#f2f3f1', '#e9ebea', '#d7743a'][i % 3], g = st(buildCar({ ...CARS[1], rack: 0, colors: [['', w, w]] }, 0, true), ap, 44 + i * 6.4, ap.w / 2 - 1.15), c = new T.Mesh(cap, capM); c.position.set(0, 1.6, -.25); g.add(c); } if (!lo) st(buildBus('#2c7fc4'), ap, 26, ap.w / 2 - 1.3);
     // ---------- 야자수와 돌하르방 ----------
-    const pl = []; for (let s = GS.west + 6; s < GS.cross - 30; s += 15) for (const k of [-1, 1]) { const [x, z] = this.side(G, s, k * (hw + 2.1)); if (this.clear(x, z, 1.6) && free(x, z) && !this.solids.some(e => e.length == 4 && Math.hypot((e[0] + e[2]) / 2 - x, (e[1] + e[3]) / 2 - z) < 3) && !C.deck.some(D => { for (let e = 0; e < D.length; e += 4) if (Math.hypot(D[e] - x, D[e + 1] - z) < 5) return true; })) { pl.push([x, C.road(x, z) - .1, z, .85 + R() * .3, R() * 6.28]); this.points.push([x, z, .35]); } } this.scatter(this.palm, pl);
+    const pl = []; for (let s = GS.west + 6; s < GS.cross - 30; s += 15) for (const k of [-1, 1]) { const [x, z] = this.side(G, s, k * (hw + 2.1)); if (this.clear(x, z, 1.6) && free(x, z) && !this.solids.some(e => e.length == 4 && Math.hypot((e[0] + e[2]) / 2 - x, (e[1] + e[3]) / 2 - z) < 3) && !C.deck.some(D => { for (let e = 0; e < D.length; e += 4) if (Math.hypot(D[e] - x, D[e + 1] - z) < 5) return true; })) { pl.push([x, C.road(x, z) - .1, z, .85 + R() * .3, R() * 6.28]); this.points.push([x, z, .35]); } } this.scatter(this.palm, pl, { n: 'palm' });
     for (const [s, k] of [[GS.g0 + 22, -1], [GS.g0 + 34, -1]]) { const [x, z, q] = this.side(G, s, k * (hw + 2.6)); if (this.clear(x, z, .8)) this.harubang(x, z, C.road(x, z), Math.atan2(-q.dz, q.dx), 1.15); }
     // ---------- 활주로 쪽 ----------
     const tw = [[2.6, 24, 12], [5, 1, 24.5], [5.6, 3.6, 27], [5.2, .8, 29.2]].map(([r, h, yy], i) => new T.CylinderGeometry(r, i == 2 ? r * .86 : r, h, 16).translate(742, y + yy, -322)); add(mergeGeometries([tw[0], tw[1], tw[3]]), wh, { cast: 1 }); add(tw[2], std(0x24343d, .1, { metalness: .4 }));
