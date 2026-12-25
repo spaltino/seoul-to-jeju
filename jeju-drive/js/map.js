@@ -8,19 +8,16 @@ const HC = 12, hk = (i, j) => (i + 2000) * 4096 + j + 2000;
 
 export class Course {
   constructor(d) {
-    Object.assign(this, { k: d.k, nx: d.nx, nz: d.nz, c: d.cell, x0: d.x0, z0: d.z0, beach: d.beach, bld: d.bld, air: d.air, light: d.light, far: d.far });
+    Object.assign(this, { k: d.k, nx: d.nx, nz: d.nz, c: d.cell, x0: d.x0, z0: d.z0, beach: d.beach, bld: d.bld, air: d.air, light: d.light, far: d.far, deck: d.deck || [], gates: d.gates || [], park: d.park || [], dt: d.dt, lane: null, open: d.open || [], trail: d.trail || [], goalI: d.goal, goalReal: d.goalReal, wood: !!d.goal });
     this.x1 = this.x0 + (this.nx - 1) * this.c; this.z1 = this.z0 + (this.nz - 1) * this.c;
     this.raw = Float32Array.from(i16(d.h), v => v / 100); this.far.h = i16(this.far.h);
-    this.roads = d.roads.map((r, id) => {
-      const n = r.p.length / 2, cum = new Float32Array(n), p = Float32Array.from(r.p);
-      for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + Math.hypot(p[i * 2] - p[i * 2 - 2], p[i * 2 + 1] - p[i * 2 - 1]);
-      return { ...r, id, n, p, cum, len: cum[n - 1], name: r.n };
-    });
-    [this.main, this.sea, this.mid] = this.roads;
+    this.roads = d.roads.map((r, id) => ({ ...r, id, ...this.path(r.p), name: r.n }));
+    this.nm = this.wood ? 1 : 3; [this.main, this.sea, this.mid, this.gate, this.south] = this.wood ? [this.roads[0]] : this.roads; this.lane = this.roads.find(r => r.dt); [this.ramp, this.dory, this.ilju] = this.roads.filter(r => r.rt); // gate = 공항 순환로, south = 공항로
     this.field(); this.hash = new Map();
     for (const r of this.roads) for (let i = 0; i < r.n - 1; i++) { const k = hk(Math.floor(r.p[i * 2] / HC), Math.floor(r.p[i * 2 + 1] / HC)); (this.hash.get(k) || this.hash.set(k, []).get(k)).push(r, i); }
-    this.carve(); this.graph();
+    this.carve(); this.graph(); if (this.wood) { this.s0 = 30; this.goalS = this.main.cum[this.goalI]; }
   }
+  path(a) { const n = a.length / 2, cum = new Float32Array(n), p = Float32Array.from(a); for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + Math.hypot(p[i * 2] - p[i * 2 - 2], p[i * 2 + 1] - p[i * 2 - 1]); return { n, p, cum, len: cum[n - 1] }; }
   // 도로가 놓일 부드러운 높이
   field() {
     const { nx, nz } = this; let a = Float32Array.from(this.raw, v => Math.max(1.7, v)), b = new Float32Array(a.length); const R = 5;
@@ -64,19 +61,19 @@ export class Course {
   inside(x, z, m = 0) { return x > this.x0 + m && x < this.x1 - m && z > this.z0 + m && z < this.z1 - m; }
   // ---- 길 안내 ----
   graph() {
-    let n = 0; for (const r of this.roads) { r.o = n; n += r.n; } this.N = n; this.adj = Array.from({ length: n }, () => []);
-    const link = (a, b, c) => { this.adj[a].push(b, c); this.adj[b].push(a, c); };
+    let n = 0; for (const r of this.roads) { r.o = n; n += r.n; } this.N = n; this.adj = Array.from({ length: n }, () => []); // adj[b] = b로 들어올 수 있는 점들
+    const link = (a, b, c, one) => { this.adj[b].push(a, c); if (!one) this.adj[a].push(b, c); };
     for (const r of this.roads) {
-      for (let i = 1; i < r.n; i++) link(r.o + i - 1, r.o + i, r.cum[i] - r.cum[i - 1]);
-      for (const i of [0, r.n - 1]) { const q = this.near(r.p[i * 2], r.p[i * 2 + 1], 12, o => o != r); if (q && q.d < 11) link(r.o + i, q.r.o + (q.t > .5 ? q.i + 1 : q.i), q.d + .1); }
+      for (let i = 1; i < r.n; i++) link(r.o + i - 1, r.o + i, r.cum[i] - r.cum[i - 1], r.one);
+      if (!r.nl) for (const i of [0, r.n - 1]) for (const o of [0, r.id < 5 ? 1 : 0]) { const q = this.near(r.p[i * 2], r.p[i * 2 + 1], 12, t => t != r && !t.nl && (!o || t == this.gate)); if (q && q.d < 11) link(r.o + i, q.r.o + (q.t > .5 ? q.i + 1 : q.i), q.d + .1); }
     }
     this.own = new Int32Array(n); for (const r of this.roads) this.own.fill(r.id, r.o, r.o + r.n);
-    this.fork = this.near(this.sea.p[0], this.sea.p[1], 12, r => r == this.main).s;
+    this.fork = this.sea ? this.near(this.sea.p[0], this.sea.p[1], 12, r => r == this.main).s : this.main.len;
   }
   pos(k) { const r = this.roads[this.own[k]], i = k - r.o; return [r.p[i * 2], r.p[i * 2 + 1]]; }
-  plan(sea) { // 도착점부터 거꾸로 거리를 채운다. sea = 바다 길 우선
-    const D = this.D = new Float64Array(this.N).fill(1e9), C = new Float64Array(this.N).fill(1e9), nx = this.nxt = new Int32Array(this.N).fill(-1), q = [[0, this.main.o + this.main.n - 1]]; C[q[0][1]] = D[q[0][1]] = 0;
-    const slow = k => { const r = this.roads[this.own[k]]; return sea ? (r == this.main && r.cum[k - r.o] > this.fork + 4 || r == this.mid) ? 4 : r.id > 2 ? 1.8 : 1 : r == this.sea ? 3 : r.id > 2 ? 1.8 : 1; };
+  plan(sea, goal = this.goalI ?? this.main.o + this.main.n - 1) { // 도착점부터 거꾸로 거리를 채운다. sea = 바다 길 우선
+    const D = this.D = new Float64Array(this.N).fill(1e9), C = new Float64Array(this.N).fill(1e9), nx = this.nxt = new Int32Array(this.N).fill(-1), q = Array.isArray(goal) ? [...goal].sort((a, b) => a[0] - b[0]) : [[0, goal]]; for (const [d, k] of q) C[k] = D[k] = d; // 도착점이 여럿이면 [그 뒤로 남은 거리, 점]
+    const slow = Array.isArray(goal) ? k => this.roads[this.own[k]].t == 'lane' ? 1.5 : 1.03 : k => { const r = this.roads[this.own[k]]; const x = r == this.gate || r == this.south || r.rt || r.id < this.nm ? 1 : 1.8; return sea ? (r == this.main && r.cum[k - r.o] > this.fork + 4 || r == this.mid) ? 4 : x : r == this.sea && this.sea ? 3 : x; };
     while (q.length) { // 작은 지도라 간단한 이진 힙으로 충분하다
       const [d, u] = q[0], e = q.pop(); if (q.length) { q[0] = e; for (let i = 0; ;) { let c = i * 2 + 1; if (c >= q.length) break; if (c + 1 < q.length && q[c + 1][0] < q[c][0]) c++; if (q[c][0] >= q[i][0]) break;[q[c], q[i]] = [q[i], q[c]]; i = c; } }
       if (d > C[u]) continue; const a = this.adj[u];
@@ -84,7 +81,7 @@ export class Course {
     }
   }
   guide(n, L = 200) { // 지금 위치에서 앞으로 갈 길
-    let k = n.r.o + n.i; const b = k + 1; if (n.i + 1 < n.r.n && this.D[b] < this.D[k]) k = b; const o = [[n.px, n.pz]]; let s = 0, left = this.D[k];
+    let k = n.r.o + n.i; const b = k + 1; if (n.i + 1 < n.r.n && (n.r.one || this.D[b] < this.D[k])) k = b; const o = [[n.px, n.pz]]; let s = 0, left = this.D[k];
     const ids = [n.r.id]; for (; k >= 0 && s < L; k = this.nxt[k]) { const p = this.pos(k), q = o[o.length - 1], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < .4) continue; s += d; o.push(p); ids.push(this.own[k]); }
     return { path: o, ids, left: left + Math.hypot(o[1]?.[0] - n.px || 0, o[1]?.[1] - n.pz || 0) };
   }

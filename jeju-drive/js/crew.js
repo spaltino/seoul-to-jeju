@@ -1,7 +1,7 @@
 // 파란 수달(운전)과 분홍 해달(조수석). '제주를 지켜라!!'의 3D 모형에서 무기와 조끼를 벗긴 맨몸으로 쓴다
 import * as T from 'three';
 import { GLTFLoader } from '../vendor/loaders/GLTFLoader.js';
-import { lerp, sm } from './map.js';
+import { lerp, sm } from './map.js?v=33';
 const Q = new T.Quaternion(), E = new T.Euler(), std = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: .8, ...o });
 const mesh = (g, m) => { const e = new T.Mesh(g, m); e.castShadow = true; return e; };
 
@@ -71,6 +71,8 @@ export const POSE = {
   jump: () => ({ Spine02: [.1, 0, 0], Head: [-.15, 0, 0], LeftArm: [-.35, 0, -.45], RightArm: [-.35, 0, .45], LeftUpLeg: [-1.1, 0, 0], RightUpLeg: [-1.1, 0, 0], LeftLeg: [1, 0, 0], RightLeg: [1, 0, 0] }),
   // 운전: st 핸들 꺾임(-1~1), lean 몸 쏠림, look 고개
   drive: (t, st = 0, lean = 0, v = 0) => ({ Spine02: [-.06, 0, lean * .8], Head: [.02 + Math.sin(t * 2.1) * .02, -st * .35, lean * .9 + Math.sin(t * 3.1) * .015 * (1 + v * .1)], LeftArm: [-.12 - st * .3, -1.15, 0], RightArm: [-.12 + st * .3, 1.15, 0], LeftForeArm: [-.1, -.35, 0], RightForeArm: [-.1, .35, 0], LeftUpLeg: [-1.35, 0, 0], RightUpLeg: [-1.35, 0, 0] }),
+  // 먹는 모습: 두 손으로 들고 가끔 한 입. bite 0~1
+  munch: (t, bite = 0, lean = 0) => ({ Spine02: [-.05 + bite * .06, 0, lean + Math.sin(t * 2.6) * .035], Head: [-.02 + bite * .3, Math.sin(t * .7) * .16 * (1 - bite), lean + Math.sin(t * 2.6 + .5) * .06], LeftArm: [-.45, -.95, -.2], RightArm: [-.45, .95, .2], LeftForeArm: [0, -1.05, 0], RightForeArm: [0, 1.05, 0], LeftUpLeg: [-1.35, 0, 0], RightUpLeg: [-1.35, 0, 0] }),
   // 조수석: 손은 무릎에 두고, 신나면 고개와 몸을 더 흔든다
   ride: (t, lean = 0, happy = 0, look = 0) => ({ Spine02: [-.06, 0, lean * 1.1 + Math.sin(t * (happy ? 6 : 2.4)) * (happy ? .07 : .04)], Head: [-.05 + Math.sin(t * 1.7) * .04 - (happy ? .08 : 0), look, lean + Math.sin(t * (happy ? 6 : 2.4) + .5) * (happy ? .13 : .08)], LeftArm: [-.2, -.75, -.35], RightArm: [-.2, .75, .35], LeftForeArm: [0, -.7, 0], RightForeArm: [0, .7, 0], LeftUpLeg: [-1.35, 0, 0], RightUpLeg: [-1.35, 0, 0] }),
 };
