@@ -94,7 +94,7 @@ export function makeTrail(K, W) {
   /* ───────── 진행 ───────── */
   const far = (x, z) => Math.max(0, Math.round(Math.hypot(player.pos.x - x, player.pos.z - z)));
   P.WAVES = [
-    { goal: '수달의 저격총으로 멀리서 벌집을 부수세요', goal2: '벌집을 부숴 벌떼를 멈추세요', left: () => hive && !hive.awake ? `벌집까지 ${far(hx, hz)}m` : '' },
+    { goal: K.isTouch ? '오른쪽 아래 무기를 눌러 저격총으로 바꾸고 벌집을 부수세요' : '3번 키로 저격총을 들어 멀리서 벌집을 부수세요', goal2: '벌집을 부숴 벌떼를 멈추세요', left: () => hive && !hive.awake ? `벌집까지 ${far(hx, hz)}m` : '' },
     { goal: '숲길을 따라 올라가세요', left: () => '' },
     { goal: '해달의 감귤 유탄포로 개미 구멍을 막으세요', left: () => `남은 구멍 ${pits.filter(q => q.foe).length}` },
     { goal: '열린 가시덤불을 지나 언덕 위 숲으로 올라가세요', left: () => '' },

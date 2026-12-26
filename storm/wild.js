@@ -1,9 +1,9 @@
 // 2판 곶자왈과 3판 한라산. 공통 도구 → 적 → 2판 무대·지네장로 → 3판 무대·레드 드래곤 순서로 적혀 있습니다.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from './vendor/utils/BufferGeometryUtils.js';
-import { makeTrail } from './trail.js?v=31';
-import { makeRail } from './rail.js?v=31';
-import { makeMagma } from './magma.js?v=31';
+import { makeTrail } from './trail.js?v=32';
+import { makeRail } from './rail.js?v=32';
+import { makeMagma } from './magma.js?v=32';
 
 /* ───────── 밸런스: 숫자만 바꾸면 난이도가 달라집니다 ───────── */
 export const WILD = {
