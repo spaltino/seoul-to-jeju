@@ -127,8 +127,10 @@ export function makePort(K) {
   /* ───────── 적 공통 ───────── */
   const S = { pending: 0, wave: -1, phase: 0, on: false, busy: false };
   const G = () => K.G();
+  // 강철거신 무대의 총공격 때는 host와 edge를 바꿔 항구의 적을 그쪽에 세운다
+  let host = group, edge = EDGE, solids = boxes;
   const add = e => { e.c = e.c || V3(); e.max = e.hp; foes.push(e); return e; };
-  const remove = e => { e.dead = true; const i = foes.indexOf(e); if (i >= 0) foes.splice(i, 1); if (e.o) group.remove(e.o); if (e.mark) group.remove(e.mark); };
+  const remove = e => { e.dead = true; const i = foes.indexOf(e); if (i >= 0) foes.splice(i, 1); if (e.o) e.o.removeFromParent(); if (e.mark) e.mark.removeFromParent(); };
   const face = (o, x, z, k) => { const a = Math.atan2(x - o.position.x, z - o.position.z); o.rotation.y += Math.atan2(Math.sin(a - o.rotation.y), Math.cos(a - o.rotation.y)) * k; };
   const splashAt = (p, n = 4, s = 2.4) => { for (let i = 0; i < n; i++) puff(V3(p.x + rand(-1, 1) * s * .4, SEA + .6, p.z + rand(-1, 1) * s * .4), s * rand(.6, 1.1), rand(.5, .9), 0xbfd6d8, 0, V3(rand(-1, 1), rand(3, 7) * Math.sqrt(s / 2.4), rand(-1, 1)), 1.8, .55); };
   // 벽에 막히면 옆으로 돌아서 간다
@@ -149,11 +151,11 @@ export function makePort(K) {
     robotT = cloneSkinned(models.robot.scene); robotT.traverse(m => { if (m.isSkinnedMesh) { m.material = m.material.clone(); thermals.push(m.material); m.frustumCulled = false; m.castShadow = true; } }); models.drone.scene.traverse(m => m.isMesh && thermals.push(m.material));
   }
   function crab(king, x = rand(-26, 26)) {
-    const D = king ? PORT.kingCrab : PORT.crab, s = king ? 5 : rand(2.2, 2.7), o = new THREE.Group(), m = crabT.clone(); m.scale.setScalar(s); m.rotation.y = -Math.PI / 2; m.position.y = s * .42; o.add(m); o.position.set(x, -5, EDGE - 2.6); group.add(o);
+    const D = king ? PORT.kingCrab : PORT.crab, s = king ? 5 : rand(2.2, 2.7), E0 = edge, o = new THREE.Group(), m = crabT.clone(); m.scale.setScalar(s); m.rotation.y = -Math.PI / 2; m.position.y = s * .42; o.add(m); o.position.set(x, -5, edge - 2.6); host.add(o);
     const e = add({ type: 'crab', o, king, hp: D.hp, r: s * .44, size: s * .42, ground: true, counted: true, climb: 0, cd: .6, wind: 0, stun: 0 }); e.c.copy(o.position); splashAt(o.position, 6, s); sfx('splash', .7, king ? .6 : 1, o.position);
     e.update = dt => {
       const p = o.position, dx = player.pos.x - p.x, dz = player.pos.z - p.z, d = Math.hypot(dx, dz); e.stun -= dt; e.jolt = Math.max(0, (e.jolt || 0) - dt); m.rotation.z = e.stun > 0 ? Math.sin(time.value * 50) * .12 : 0;
-      if (e.climb < 1) { e.climb += dt / (king ? 2 : 1.15); const k = Math.min(1, e.climb); p.y = lerp(-5, .2, 1 - (1 - k) ** 2); p.z = EDGE - 2.6 + Math.max(0, k - .55) * 9; m.rotation.x = 0; o.rotation.x = -(1 - k) * 1.1; if (k >= 1) { p.y = 0; o.rotation.x = 0; shake(king ? .5 : .05, p); if (king) sfx('roar', .8, 1.7, p); } }
+      if (e.climb < 1) { e.climb += dt / (king ? 2 : 1.15); const k = Math.min(1, e.climb); p.y = lerp(-5, .2, 1 - (1 - k) ** 2); p.z = E0 - 2.6 + Math.max(0, k - .55) * 9; m.rotation.x = 0; o.rotation.x = -(1 - k) * 1.1; if (k >= 1) { p.y = 0; o.rotation.x = 0; shake(king ? .5 : .05, p); if (king) sfx('roar', .8, 1.7, p); } }
       else if (e.stun <= 0) {
         const reach = s * .55 + 1.1; if (e.wind > 0) { e.wind -= dt * PACE; o.rotation.x = -.35 * Math.sin(Math.min(1, e.wind * 2.4) * Math.PI); if (e.wind <= 0) { e.cd = king ? 1.5 : 1.1; o.rotation.x = 0; if (d < reach + .8 && player.pos.y < s * .9) { hurt(D.dmg, p); const v = V3(dx, 0, dz).normalize(); player.vel.x += v.x * (king ? 17 : 8); player.vel.z += v.z * (king ? 17 : 8); sfx('clang', .8, .7, p); } } }
         else { e.cd -= dt * PACE; if (d < reach && e.cd < 0) { e.wind = king ? .62 : .42; sfx('screech', .5, king ? .6 : 1.2, p); } else if (d > reach * .8) walk(e, dx, dz, D.speed * (e.jolt > 0 && !king ? .45 : 1), s * .3, dt); }
@@ -172,12 +174,12 @@ export function makePort(K) {
   const tentGeo = mergeGeometries(Array.from({ length: 12 }, (_, i) => { const a = i / 12 * 6.283, r = i % 3 ? .75 : .3; return new THREE.PlaneGeometry(i % 3 ? .06 : .22, i % 3 ? 3.4 : 2.4, 1, 18).translate(0, i % 3 ? -1.7 : -1.2, 0).rotateY(a).translate(Math.cos(a) * r, .1, Math.sin(a) * r); }));
   const bellM = jellyMat(false), tentM = jellyMat(true);
   function jelly() {
-    const s = rand(1.3, 1.7), o = new THREE.Group(), core = glow(0x9a5cff, 1.6, 1.6); core.position.y = .3; o.add(new THREE.Mesh(bellGeo, bellM), new THREE.Mesh(tentGeo, tentM), core); o.scale.setScalar(s); const a0 = rand(-1, 1); o.position.set(rand(-26, 26), SEA - 3, EDGE - rand(8, 16)); group.add(o); splashAt(o.position, 5, 3);
+    const s = rand(1.3, 1.7), o = new THREE.Group(), core = glow(0x9a5cff, 1.6, 1.6); core.position.y = .3; o.add(new THREE.Mesh(bellGeo, bellM), new THREE.Mesh(tentGeo, tentM), core); o.scale.setScalar(s); const a0 = rand(-1, 1); o.position.set(rand(-26, 26), SEA - 3, edge - rand(8, 16)); host.add(o); splashAt(o.position, 5, 3);
     const e = add({ type: 'jelly', o, hp: PORT.jelly.hp, r: s * 1.05, counted: true, cd: rand(2.5, 4.5), v: V3(), stun: 0, h: rand(4, 6.6), ph: rand(6) });
     e.update = dt => {
       e.stun -= dt; const p = o.position, d = tmp.set(player.pos.x + Math.sin(e.ph + time.value * .23) * 13, e.h + Math.sin(time.value * .9 + e.ph) * .8, Math.min(player.pos.z - 7, 8) + Math.cos(e.ph + time.value * .2) * 6).sub(p); d.setLength(Math.min(d.length(), 3.4)); if (e.stun > 0) d.set(0, -1, 0); e.v.lerp(d, 1 - Math.exp(-1.2 * dt)); p.addScaledVector(e.v, dt);
-      for (const b of boxes) { tmp2.copy(p).clamp(b.min, b.max); if (tmp2.distanceTo(p) < 1.6) p.y += dt * 4; } o.rotation.set(e.v.z * .09, o.rotation.y + dt * .4, -e.v.x * .09); e.c.copy(p).y += .25 * s; e.cd -= dt; core.material.opacity = e.cd < .8 ? 1 : .55; core.scale.setScalar(e.cd < .8 ? 2.6 - e.cd : 1.5);
-      if (e.cd < 0 && !G().over && p.y > 1) { e.cd = rand(3.4, 5.4); for (let i = -1; i <= 1; i++) { const b = glow(0xb060ff, 1.1, 3.2), v = V3(player.pos.x - p.x, player.pos.y + 1 - p.y, player.pos.z - p.z).normalize().multiplyScalar(9); v.applyAxisAngle(UP, i * .5); b.position.copy(e.c); group.add(b); orbs.push({ o: b, v, life: 5 }); } sfx('zap', .4, .6, p); }
+      for (const b of solids) { tmp2.copy(p).clamp(b.min, b.max); if (tmp2.distanceTo(p) < 1.6) p.y += dt * 4; } o.rotation.set(e.v.z * .09, o.rotation.y + dt * .4, -e.v.x * .09); e.c.copy(p).y += .25 * s; e.cd -= dt; core.material.opacity = e.cd < .8 ? 1 : .55; core.scale.setScalar(e.cd < .8 ? 2.6 - e.cd : 1.5);
+      if (e.cd < 0 && !G().over && p.y > 1) { e.cd = rand(3.4, 5.4); for (let i = -1; i <= 1; i++) { const b = glow(0xb060ff, 1.1, 3.2), v = V3(player.pos.x - p.x, player.pos.y + 1 - p.y, player.pos.z - p.z).normalize().multiplyScalar(9); v.applyAxisAngle(UP, i * .5); b.position.copy(e.c); host.add(b); orbs.push({ o: b, v, life: 5 }); } sfx('zap', .4, .6, p); }
     };
     e.die = () => { spark(e.c, 40, 0xa070ff, 8, .14, .9); ring(e.c, 4.5, .5, 0x7a9cff); explode(e.c, 1.8, 0x7a6cff); for (const f of [...foes]) if (f !== e && f.counted && f.c.distanceTo(e.c) < 4.5) { damage(f, 60, true); f.stun = .8; } if (rand() < .4) K.drop(e.c); remove(e); };
   }
@@ -187,14 +189,14 @@ export function makePort(K) {
   const twist = (o, b, a) => { b.parent.getWorldQuaternion(q); ax.set(1, 0, 0).applyQuaternion(o.quaternion).applyQuaternion(q.invert()); b.quaternion.premultiply(q2.setFromAxisAngle(ax.normalize(), a)); b.updateMatrixWorld(true); };
   const FALL = 4.8; // 로봇이 내려오는 속도(초당 m). 공중에서 요격할 틈을 준다
   function trooper(x, y, z) {
-    const H = 2.75, o = new THREE.Group(), body = cloneSkinned(robotT); body.scale.setScalar(H / 1.7); body.position.set(0, 0, 0); o.add(body); o.position.set(x, y, z); group.add(o); const bone = {}; body.traverse(n => { if (n.isBone) bone[n.name] = n; });
+    const H = 2.75, o = new THREE.Group(), body = cloneSkinned(robotT); body.scale.setScalar(H / 1.7); body.position.set(0, 0, 0); o.add(body); o.position.set(x, y, z); host.add(o); const bone = {}; body.traverse(n => { if (n.isBone) bone[n.name] = n; });
     const mix = new THREE.AnimationMixer(body), act = mix.clipAction(models.robot.animations[0]); act.play(); act.time = rand(1); const eye = glow(0xff5a1a, .55, 3); o.add(eye); const flame = glow(0xffa040, 3.4, 3); flame.position.y = -.5; o.add(flame);
-    const mark = new THREE.Mesh(new THREE.PlaneGeometry(5, 5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: ringTex, color: new THREE.Color(3, .5, .2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); mark.position.set(x, .05, z); group.add(mark);
+    const mark = new THREE.Mesh(new THREE.PlaneGeometry(5, 5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: ringTex, color: new THREE.Color(3, .5, .2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); mark.position.set(x, .05, z); host.add(mark);
     const e = add({ type: 'trooper', o, mark, hp: PORT.trooper.hp, r: 1, size: .8, ground: true, counted: true, fall: true, vy: -FALL, cd: rand(1.2, 2.4), burst: 0, stun: 0, strafe: rand() < .5 ? -1 : 1, st: 0, far: rand(9, 17), arm: 0 });
     e.hit = (ro, rd) => { const p = o.position, h = K.sphereHit(ro, rd, tmp2.set(p.x, p.y + H * .93, p.z), .34); if (h < Infinity) return { t: h, crit: true }; K.ray.origin.copy(ro); K.ray.direction.copy(rd); const d2 = K.ray.distanceSqToSegment(tmp2.set(p.x, p.y + .4, p.z), tmp3.set(p.x, p.y + H * .8, p.z), tmp); return { t: d2 < .5 ? Math.max(0, tmp.distanceTo(ro) - .5) : Infinity }; };
     e.update = dt => {
       const p = o.position; e.stun -= dt;
-      if (e.fall) { p.y += e.vy * dt; flame.scale.setScalar(3.4 + Math.sin(time.value * 38 + e.far) * .7); mark.rotation.y += dt * 2; mark.material.opacity = .5 + .5 * Math.sin(time.value * 22); if (rand() < dt * 14) puff(V3(p.x, p.y - .6, p.z), .9, .5, 0xff8a40, 1, V3(0, -7, 0), 1.6, .8); if (p.y <= 0) { p.y = 0; e.fall = false; group.remove(mark); o.remove(flame); K.collide(p, .8, 0); explode(V3(p.x, .2, p.z), 1.5, 0xff8a3a, true); puff(V3(p.x, .5, p.z), 3, 1.1, 0x8d8a84, 0, V3(0, 1, 0), 2, .5); sfx('step', 1, 1.1, p); shake(.32, p); if (p.distanceTo(player.pos) < 2.6) hurt(14, p); } }
+      if (e.fall) { p.y += e.vy * dt; flame.scale.setScalar(3.4 + Math.sin(time.value * 38 + e.far) * .7); mark.rotation.y += dt * 2; mark.material.opacity = .5 + .5 * Math.sin(time.value * 22); if (rand() < dt * 14) puff(V3(p.x, p.y - .6, p.z), .9, .5, 0xff8a40, 1, V3(0, -7, 0), 1.6, .8); if (p.y <= 0) { p.y = 0; e.fall = false; mark.removeFromParent(); o.remove(flame); K.collide(p, .8, 0); explode(V3(p.x, .2, p.z), 1.5, 0xff8a3a, true); puff(V3(p.x, .5, p.z), 3, 1.1, 0x8d8a84, 0, V3(0, 1, 0), 2, .5); sfx('step', 1, 1.1, p); shake(.32, p); if (p.distanceTo(player.pos) < 2.6) hurt(14, p); } }
       else if (e.stun <= 0) {
         const dx = player.pos.x - p.x, dz = player.pos.z - p.z, d = Math.hypot(dx, dz); face(o, player.pos.x, player.pos.z, Math.min(1, dt * 5)); e.st -= dt; if (e.st < 0) { e.st = rand(1.2, 3); e.strafe = rand() < .25 ? 0 : -e.strafe || 1; const m = tmp3.set(p.x, 2, p.z); e.sees = K.sees(m); } const f = e.sees ? clamp((d - e.far) * .4, -1, 1) : 1; const sp = e.burst > 0 ? .9 : 3.3; walk(e, dx / d * f - dz / d * e.strafe * .7, dz / d * f + dx / d * e.strafe * .7, sp * Math.min(1, Math.abs(f) + Math.abs(e.strafe)), .7, dt); mix.update(dt * (e.burst > 0 ? .5 : 1.9));
         e.cd -= dt * PACE; if (e.cd < 0 && e.burst <= 0 && !G().over) { e.sees = K.sees(tmp3.set(p.x, 2, p.z)); if (e.sees && d < 48) { e.burst = 4; e.cd = .5; } else e.cd = .5; }
@@ -283,11 +285,14 @@ export function makePort(K) {
   const CHECK = { port: 0, sky: 2, both: 4, kraken: 5 };
   const alive = () => foes.filter(e => e.counted).length + K.drones().length + S.pending;
   function next() { S.wave++; S.busy = false; const w = WAVES[S.wave]; const c = Object.keys(CHECK).find(k => CHECK[k] === S.wave); if (c) K.checkpoint(c); if (w.title) notice(w.title, 2.4); w.run(); }
-  function reset() { for (const e of [...foes]) if (e.type !== 'tent' && e.type !== 'kraken') remove(e); foes.length = 0; for (const b of orbs) group.remove(b.o); orbs.length = 0; S.pending = 0; S.on = false; S.busy = false; kraken.reset(); }
+  function reset() { host = group; edge = EDGE; solids = boxes; for (const e of [...foes]) if (e.type !== 'tent' && e.type !== 'kraken') remove(e); foes.length = 0; for (const b of orbs) b.o.removeFromParent(); orbs.length = 0; S.pending = 0; S.on = false; S.busy = false; kraken.reset(); }
   function start(from) { reset(); for (const [x, z] of [[-9, -11.8], [8, -15.8], [18.8, -7.4], [-19.5, -8.2], [2, -5], [-11.5, 6.6], [17.8, 11.4], [-24, 14], [-5, -22.5], [23, -14.5]]) barrel(x, z); S.wave = (CHECK[from] ?? 0) - 1; S.on = true; S.busy = true; after(1.1, next); }
-  function update(dt) {
+  function live(dt) {
     for (const e of [...foes]) if (!e.dead) e.update(dt);
-    for (let i = orbs.length; i--;) { const b = orbs[i], p = b.o.position; b.life -= dt; tmp.set(player.pos.x - p.x, player.pos.y + 1 - p.y, player.pos.z - p.z); const d = tmp.length(); b.v.lerp(tmp.setLength(9.5), 1 - Math.exp(-1.1 * dt)); p.addScaledVector(b.v, dt); if (rand() < dt * 24) spark(p, 1, 0xb060ff, 1, .09, .4); if (d < .95) hurt(PORT.jelly.dmg, p.clone().sub(b.v)); if (d < .95 || b.life < 0 || p.y < .1 || boxes.some(q => q.containsPoint(p))) { spark(p, 14, 0xb070ff, 6, .09, .4); group.remove(b.o); b.o.material.dispose(); orbs.splice(i, 1); } }
+    for (let i = orbs.length; i--;) { const b = orbs[i], p = b.o.position; b.life -= dt; tmp.set(player.pos.x - p.x, player.pos.y + 1 - p.y, player.pos.z - p.z); const d = tmp.length(); b.v.lerp(tmp.setLength(9.5), 1 - Math.exp(-1.1 * dt)); p.addScaledVector(b.v, dt); if (rand() < dt * 24) spark(p, 1, 0xb060ff, 1, .09, .4); if (d < .95) hurt(PORT.jelly.dmg, p.clone().sub(b.v)); if (d < .95 || b.life < 0 || p.y < .1 || solids.some(q => q.containsPoint(p))) { spark(p, 14, 0xb070ff, 6, .09, .4); b.o.removeFromParent(); b.o.material.dispose(); orbs.splice(i, 1); } }
+  }
+  function update(dt) {
+    live(dt);
     if (!S.on || S.busy || G().over) return; if (WAVES[S.wave].kraken) { if (kraken.dying > 4.4) { S.on = false; K.toBoss(); } return; } if (alive() === 0) { S.busy = true; after(2.6, next); }
   }
   // 멈춘 동안에도 움직이는 배경
@@ -302,5 +307,7 @@ export function makePort(K) {
   prepare(); buildQuay(); buildCargo(); buildCranes(); buildSea(); buildTown(); buildSmoke(); kraken.build(); foes.length = 0; kraken.reset();
   const saved = new Map(); let hot = false;
   function thermal(on) { on = !!on; if (on === hot) return; hot = on; jellyHot.value = on ? 1 : 0; for (const m of thermals) { if (on) { saved.set(m, [m.emissive.clone(), m.emissiveIntensity, m.emissiveMap]); m.emissive.set(0xffffff); m.emissiveIntensity = 6; m.emissiveMap = null; } else { const s = saved.get(m); m.emissive.copy(s[0]); m.emissiveIntensity = s[1]; m.emissiveMap = s[2]; } m.needsUpdate = true; } }
-  return { group, boxes, foes, orbs, arena, sea: SEA, kraken, S, damage, reset, start, update, ambience, thermal, alive, WAVES, next, spawn: { crab, jelly, trooper, ship } };
+  // 다른 무대에 설 때 쓰는 최소한의 판. at은 바다 쪽 끝의 z
+  const guest = (to, at, walls) => { reset(); foes.length = 0; host = to; edge = at; solids = walls; return { group: to, boxes: walls, foes, orbs, damage, update: live, ambience: dt => { time.value += dt; }, thermal() {}, reset() {}, alive: () => 0, WAVES: [], S: { wave: 0 }, chief: { alive: false, dying: 0, core: V3() } }; };
+  return { guest, group, boxes, foes, orbs, arena, sea: SEA, kraken, S, damage, reset, start, update, ambience, thermal, alive, WAVES, next, spawn: { crab, jelly, trooper, ship } };
 }

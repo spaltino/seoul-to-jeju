@@ -6,9 +6,10 @@ import { RenderPass } from './vendor/postprocessing/RenderPass.js';
 import { ShaderPass } from './vendor/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from './vendor/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/postprocessing/OutputPass.js';
-import { buildGuns } from './guns.js?v=29';
-import { makePort } from './port.js?v=29';
-import { makeWild } from './wild.js?v=29';
+import { buildGuns } from './guns.js?v=30';
+import { makePort } from './port.js?v=30';
+import { makeWild } from './wild.js?v=30';
+import { vipOpen, vipHome, vipBoot, vipUnlock } from './vip.js?v=30';
 
 // 오른쪽 위 버전 표시. 지금 실행 중인 이 파일 주소의 v 숫자를 그대로 쓴다 (27 → v.2.7)
 document.getElementById('ver').textContent = 'v.' + ((new URL(import.meta.url).searchParams.get('v') || 0) / 10).toFixed(1);
@@ -143,7 +144,7 @@ function loop(n, g, out) {
 // 수달과 해달의 목소리. 첫 화면이 뜬 뒤 받아 두고, 늦게 도착한 대사는 틀지 않는다
 const VO = { raw: {}, src: null, id: 0, done: Promise.resolve() };
 let packSrc = null, packGuns = null; const packHas = k => !!packSrc && (k in packSrc.module.PACK.lines || !!packSrc.module.PACK.voices?.includes(k));
-const loadVoice = k => VO.raw[k] ||= fetch(packHas(k) ? packSrc.url('voice/' + k, 'mp3') : `assets/voice/${k}.mp3?v=29`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
+const loadVoice = k => VO.raw[k] ||= Promise.resolve(packHas(k) ? packSrc.url('voice/' + k, 'mp3') : `assets/voice/${k}.mp3?v=30`).then(u => fetch(u)).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
 function hush() { VO.id++; if (VO.src) { try { VO.src.stop(); } catch {} VO.src = null; } if (audio.duck) audio.duck.gain.setTargetAtTime(1, audio.ctx.currentTime, .15); }
 async function speak(k, got) {
   hush(); if (!audio.ctx) return; const id = VO.id, t = performance.now(); let buf;
@@ -420,10 +421,10 @@ const LINES = {
   rage: [1, '화가 단단히 났네. 조금만 더 버티자!'],
   ult: [0, '합동 포격, 준비됐어!'],
   toJungle: [1, '바다는 되찾았어! 그런데 곶자왈이 로봇 벌레로 뒤덮였대. 얼른 가서 몰아내자!'],
-  trail: [0, '저기 나뭇가지에 벌집이 있어! 가까이 가기 전에 내 저격총으로 떨어뜨리자!', 1],
-  trailWake: [1, '앗, 벌들이 깨어났어! 빨리 벌집부터 부숴야 해!', 1],
-  trailHole: [1, '개미 구멍이 두 개나 있어! 내 감귤 유탄포로 콱 막아 버리자!', 1],
-  trailOpen: [1, '가시덤불이 열렸어! 언덕 위 숲으로 올라가자!', 1],
+  trail: [0, '저기 나뭇가지에 벌집이 있어! 가까이 가기 전에 내 저격총으로 떨어뜨리자!'],
+  trailWake: [1, '앗, 벌들이 깨어났어! 빨리 벌집부터 부숴야 해!'],
+  trailHole: [1, '개미 구멍이 두 개나 있어! 내 감귤 유탄포로 콱 막아 버리자!'],
+  trailOpen: [1, '가시덤불이 열렸어! 언덕 위 숲으로 올라가자!'],
   jungle: [0, '으스스하다… 발밑 조심해! 땅에서 왕개미가 튀어나와!'],
   bee: [1, '윙윙 소리 들려? 꿀벌 로봇이 떼로 온다!'],
   hive: [1, '꿀벌집을 부수지 않으면 꿀벌이 계속 나와. 저기부터 부숴!'],
@@ -437,10 +438,10 @@ const LINES = {
   nova2: [1, '몸을 세웠어! 독 번개 온다, 나무 뒤로!'],
   novaHit: [0, '나오지 마! 끝날 때까지 숨어 있어!'],
   toHalla: [0, '로봇을 조종하는 신호가 한라산에서 나오고 있어. 저 위에 진짜 대장이 있어!'],
-  rail: [1, '귤밭 모노레일 출발! 흔들려도 신나게 쏴!', 1],
-  railLeap: [0, '호랭이가 뛰어올랐어! 공중에 있을 때 맞혀!', 1],
-  magma: [0, '용암이 솟구친다… 으악, 용암 거인이야!', 1],
-  railBreak: [0, '화산이 깨어났어! 선로가 끊겼으니 정상까지 뛰자!', 1],
+  rail: [1, '귤밭 모노레일 출발! 흔들려도 신나게 쏴!'],
+  railLeap: [0, '호랭이가 뛰어올랐어! 공중에 있을 때 맞혀!'],
+  magma: [0, '용암이 솟구친다… 으악, 용암 거인이야!'],
+  railBreak: [0, '화산이 깨어났어! 선로가 끊겼으니 정상까지 뛰자!'],
   halla: [1, '정상까지 얼마 안 남았어. 잠깐, 바위 뒤에서 뭐가 으르렁거려!'],
   wyvern: [0, '하늘을 봐! 드래곤이 떼로 내려온다!'],
   sangun: [1, '산군이야! 웅크리면 덮치니까 옆으로 피해!'],
@@ -453,7 +454,7 @@ const LINES = {
   win: [1, '해냈다! 제주도를 전부 되찾았어. 이제 집에 가서 전복 먹자.'],
 };
 // 대사는 1판부터 순서대로 하나씩 받는다
-async function loadVoices() { for (const n in STORY) for (const [i, [who]] of STORY[n].entries()) if (who) await loadVoice(`intro_${n}${i + 1}`); for (const k of ['port', ...Object.keys(LINES)]) if (!LINES[k][2]) await loadVoice(k); }   // 셋째 값이 1이면 아직 목소리가 없는 대사
+async function loadVoices() { for (const n in STORY) for (const [i, [who]] of STORY[n].entries()) if (who) await loadVoice(`intro_${n}${i + 1}`); for (const k of ['port', ...Object.keys(LINES)]) if (!LINES[k][2]) await loadVoice(k); await loadVoice('rush'); }   // 셋째 값이 1이면 아직 목소리가 없는 대사
 let radioTimer = 0;
 function radio(k) { if (G.said.has(k) || G.fin) return; G.said.add(k); const [h, t] = LINES[k]; $('radioFace').src = h ? '../img/haedal.png' : '../img/sudal.png'; $('radioName').textContent = h ? '해달' : '수달'; $('radio').style.setProperty('--c', h ? 'var(--pink)' : 'var(--blue)'); $('radioText').textContent = t; $('radio').classList.add('on'); radioTimer = 4.6; if (LINES[k][2]) return; speak(k, d => { radioTimer = Math.max(radioTimer, d + .5); }); }
 let noticeTimer = 0;
@@ -478,6 +479,7 @@ const cycle = k => pick((G.slot[G.cur] + k + slotN()) % slotN());
 const place = () => { const e = act && act.entry || [0, act ? 15 : 9.5]; player.pos.set(e[0], e[2] || 0, e[1]); };   // 무대마다 정해진 출발 자리
 function reset(mode, from = 'port') {
   if (G && G.cine) endUlt(); endSlay();
+  if (finRetry && !finRetry.on) finRetry = null;
   for (const a of [drones, bolts, shells, missiles, pickups, waves]) { for (const e of a) { if (e.o) scene.remove(e.o); if (e.mark) scene.remove(e.mark); } a.length = 0; }
   timers.length = 0;
   G = { mode, from, hurtK: (mode === 'easy' ? .5 : 1) * (isTouch ? CFG.touch.hurt : 1), stage: 0, t: 0, cur: 0, world: 'port', slot: [0, 0], wi: 0, arms: armed(), heroes: [0, 1].map(() => ({ hp: 100, down: 0, safe: 9, tox: 0 })), cool: 0, cds: [0, 0, 0, 0, 0, 0, 0, 0], ult: 0, ultReady: false, shots: 0, hits: 0, kills: 0, said: new Set(), over: false, lightning: 6, thermal: true };
@@ -542,7 +544,11 @@ function hurt(n, from) {
   if (from) { const a = Math.atan2(from.x - player.pos.x, from.z - player.pos.z) - player.yaw; $('threat').style.transform = `rotate(${Math.PI - a}rad)`; G.threat = 1; }
   if (h.hp <= 0) faint(h);
 }
-function faint(h) { h.hp = h.tox = 0; h.down = 14; if (swap(true)) { G.invul = 1.5; notice(G.cur ? '수달이 쓰러졌어요. 해달 출동!' : '해달이 쓰러졌어요. 수달 출동!'); } else lose(); }
+function faint(h) {
+  const o = G.heroes[1]; if (G.fin && h !== o && !(o.down > 0)) { o.hp = 0; o.down = 14; h.hp = 60; h.tox = 0; G.invul = 2.2; FX.flash = .3; sfx('clang', 1.2, .7); return notice('해달이 몸을 던져 수달을 지켰어요!', 2.4); }   // 저격은 수달만 할 수 있으므로 한 번은 해달이 막아 준다
+  if (G.fin) finRetry = { world: G.world, on: false };
+  h.hp = h.tox = 0; h.down = 14; if (!G.fin && swap(true)) { G.invul = 1.5; notice(G.cur ? '수달이 쓰러졌어요. 해달 출동!' : '해달이 쓰러졌어요. 수달 출동!'); } else lose();
+}
 // 지네 독: 맞은 캐릭터만 sec초 동안 1초에 체력의 pct%씩 닳는다(모두 15%). 다시 맞으면 더 세지지 않고 시간만 처음으로 돌아간다
 const TOX = { sec: 5, pct: 3 };
 function venom(from) {
@@ -610,13 +616,13 @@ function nearest(p) { let best = Infinity, to = null; for (const e of drones) { 
 // 휴대폰 조준 도우미: 조준점이 가까운 적에게 살짝 따라붙고, 닿으면 자동으로 쏜다
 const touch = { auto: store.get('auto', '1') === '1', target: null, hot: false, flick: 0, release: () => {} };
 function aimSpots() {
-  if (G.fin) return finOpen() ? G.fin.spots.filter(q => !q.done).map(q => ({ e: q, p: q.p, r: q.r, big: true, free: true })) : [];
+  if (G.fin && !(rushOn() && !aimHeld)) return finOpen() ? G.fin.spots.filter(q => !q.done).map(q => ({ e: q, p: q.p, r: q.r, big: true, free: true })) : [];
   const out = drones.map(e => ({ e, p: e.o.position, r: 1.15 }));
   if (act) {
     for (const e of act.foes) if (!e.dead && !e.safe && !proof(e) && !(e.climb < .5) && (e.counted || e.type === 'ship' || e.type === 'tent')) out.push({ e, p: e.c, r: e.r });
-    if (act.chief.alive && !act.chief.dying) out.push({ e: act.chief, p: act.chief.core, r: 2.2, big: true });
+    if (act.chief.alive && !act.chief.dying && !G.fin) out.push({ e: act.chief, p: act.chief.core, r: 2.2, big: true });
   }
-  if (boss.alive && !boss.dying) out.push({ e: boss, p: boss.core, r: 3.4, big: true });
+  if (boss.alive && !boss.dying && !G.fin) out.push({ e: boss, p: boss.core, r: 3.4, big: true });
   return out;
 }
 /* 파도 산탄총: 물의 벽이 앞으로 밀려가며 부채꼴 안의 적을 때리고 밀어낸다 */
@@ -665,8 +671,8 @@ function touchAim(dt) {
     const size = Math.atan(t.r / t.d); touch.hot = t.a < size + (zoomed ? 0 : .03);
     if (t.a > size * .4) { const m = pull * (1 - t.a / magnet * .6) / (1 + touch.flick / 250) * dt, dy = Math.atan2(-t.v.x, -t.v.z) - player.yaw; player.yaw += clamp(Math.atan2(Math.sin(dy), Math.cos(dy)), -m, m); player.pitch = clamp(player.pitch + clamp(pitchTo(t.v) - player.pitch, -m, m), -1.35, 1.45); }
   }
-  if (!touch.hot) { const h = trace(o, f); touch.hot = h.type === 'boss' || ((h.type === 'drone' || h.type === 'foe') && h.t < w.range * 1.15 && !h.e.safe && !proof(h.e) && (h.e.type !== 'barrel' || act.foes.some(e => e.counted && e.c.distanceTo(h.e.c) < 6))); }
-  if (touch.auto && touch.hot && !G.fin) { G.autoT = .3; fire(); }
+  if (!touch.hot) { const h = trace(o, f); touch.hot = (h.type === 'boss' && !G.fin) || ((h.type === 'drone' || h.type === 'foe') && h.t < w.range * 1.15 && !h.e.safe && !proof(h.e) && (h.e.type !== 'barrel' || act.foes.some(e => e.counted && e.c.distanceTo(h.e.c) < 6))); }
+  if (touch.auto && touch.hot && (!G.fin || rushOn() && !aimHeld)) { G.autoT = .3; fire(); }
 }
 function assist(o, d) { const t = touch.target; if (t && t.v.angleTo(d) < Math.atan(t.r / t.d) + .05) d.lerp(t.v, .85).normalize(); }
 function impact(h, dmg, d, silent, mine) {
@@ -688,24 +694,53 @@ const CINE = { pose: .95, fire: 2, hit: 2.6, end: 3.35 };
 const bigFoe = () => boss.alive && !boss.dying ? boss : act && act.chief.alive && !act.chief.dying ? act.chief : null;
 /* ───────── 마무리 저격: 왕의 체력이 바닥나면 저격 모드에서만 보이는 코어를 맞혀야 쓰러진다 ───────── */
 // 왕마다 fin = { title, text, spots: [{ r: 판정 반지름(m), at: 위치를 돌려주는 함수 }], wait: 코어가 드러나기까지(초), begin }
-const LAST = { tm: V3(), wait: '마지막은 저격총으로!' };
+const LAST = { tm: V3(), orb: V3(), wait: '마지막은 저격총으로!' };
 const isFin = b => !!G && !!G.fin && G.fin.b === b;
 function startFinale(b) {
   if (G.over) { b.hp = 1; return; } if (G.fin) return;
   const next = NEXT[G.world]; if (next) introLoad(next);   // 다음 판 인트로나 엔딩을 마무리 저격 때부터 미리 받는다
   b.hp = b.maxHp * .02; G.fin = { b, t: 0, big: 3.2, spots: b.fin.spots.map(f => ({ ...f, p: f.at().clone(), done: false })), armed: false, steer: false }; b.fin.begin();
   FX.flash = .4; shake(.8); sfx('roar', 1.7, .6); sfx('boom', 1.2, .6); $('radio').classList.remove('on'); $('notice').classList.remove('on'); radioTimer = noticeTimer = 0; hush();
-  $('finTitle').textContent = b.fin.title; $('finText').textContent = b.fin.text; $('bossTip').textContent = '저격총으로만 쓰러뜨릴 수 있어요'; $('finish').hidden = false; $('finish').classList.add('big'); $('hud').classList.add('fin');
+  $('finTitle').textContent = b.fin.title; $('finText').textContent = b.fin.text; $('bossTip').textContent = '저격총으로만 쓰러뜨릴 수 있어요'; $('finish').hidden = !!b.fin.rush; $('finish').classList.add('big'); $('hud').classList.add('fin');
 }
-function endFinale() { $('finish').hidden = $('cores').hidden = $('corePtr').hidden = true; $('tAim').classList.remove('call'); $('hud').classList.remove('fin'); }
-const finOpen = () => { const F = G.fin; return F && F.armed && F.t > (F.b.fin.wait || 1.2); };
+/* 총공격: 왕이 쓰러지기 직전, 그 판의 일반 적이 종류별로 모두 몰려온다. 시간이 지나면 다 함께 합동포격을 쏜다.
+   first와 every는 합동포격까지의 시간(초), dmg는 합동포격 피해(쓰러뜨리지는 않는다), 왕마다 fin.hurt는 총공격 중 다른 공격의 피해 배율 */
+const RUSH = { cut: .45, show: 4, first: [11, 16], every: [9, 12], warn: 2.4, dmg: [36, 20], low: 3 };
+const easyAt = a => a[G.mode === 'easy' ? 1 : 0], rushOn = () => !!G.fin && !!G.fin.b.fin.rush && G.fin.t > RUSH.show;
+const minions = () => [...drones.map(e => ({ e, p: e.o.position, fly: true })), ...(act ? act.foes.filter(e => e.counted && !e.dead).map(e => ({ e, p: e.c })) : [])];
+let rushOrb = null, finRetry = null;
+// 왕과 플레이어 사이의 자리
+const rally = (lo = 10, hi = 16) => { const c = G.fin.b.core, a = Math.atan2(c.x - player.pos.x, c.z - player.pos.z) + rand(-1.1, 1.1), d = rand(lo, hi), p = V3(clamp(player.pos.x + Math.sin(a) * d, arena.x0 + 2, arena.x1 - 2), 0, clamp(player.pos.z + Math.cos(a) * d, arena.z0 + 2, arena.z1 - 2)); collide(p, 1.4, 0); return p; };
+function callRush(F, n) { let i = 0; for (let k = 0; k < n; k++) for (const f of F.b.fin.rush) after(i++ * .09, () => { if (G.fin === F) f(rally); }); }
+function updateRush(F, dt) {
+  if (!F.call) { if (F.t < RUSH.cut) return; F.call = true; F.total = F.b.fin.rush.length * (G.mode === 'easy' ? 2 : 3); if (F.b.fin.host) F.b.fin.host(); callRush(F, F.total / F.b.fin.rush.length); $('rushImg').src = rushArt(G.world); $('rush').hidden = false; $('hud').classList.add('rush'); after(.25, () => speak('rush')); sfx('roar', 1.2, 1.5); sfx('screech', .8, .8); sfx('whoosh', 1.3, .7); after(.5, () => { sfx('step', 1.4, .6); shake(.5); }); }
+  if (F.t < RUSH.show) return;
+  if (!F.go) { F.go = true; $('rush').hidden = true; $('hud').classList.remove('rush'); $('finish').hidden = false; F.big = 2.2; F.volley = easyAt(RUSH.first); F.span = F.volley; F.refill = F.t + 5; G.hurtK *= F.b.fin.hurt * (isTouch ? 1.7 : 1); $('rushBar').hidden = false; if (!rushOrb) { rushOrb = glow(0xff4a1a, 1, 3); scene.add(rushOrb); } }
+  const all = minions(), n = all.length; if (n < RUSH.low && F.t > F.refill) { F.refill = F.t + 7; callRush(F, 1); notice('적이 더 몰려와요! 왕의 코어를 노리세요!', 1.8); }
+  F.volley -= dt; const hot = F.volley < RUSH.warn && n > 0, c = F.b.core, at = LAST.orb.set(lerp(player.pos.x, c.x, .4), 12, lerp(player.pos.z, c.z, .4));
+  $('rushBar').classList.toggle('hot', hot); setT2($('rushText'), hot ? '지금이에요! 왕의 코어를 쏘세요!' : `적의 합동포격까지 ${Math.max(0, Math.ceil(F.volley))}초`); $('rushFill').style.transform = `scaleX(${clamp(F.volley / F.span, 0, 1)})`;
+  rushOrb.visible = hot; if (hot) {
+    if (!F.warned) { F.warned = true; sfx('laser', 1, .6); sfx('screech', .7, .7); }
+    const k = 1 - F.volley / RUSH.warn; rushOrb.position.copy(at); rushOrb.scale.setScalar(2 + k * 8 + Math.sin(G.t * 40) * .5); for (const m of all) if (rand() < dt * 9) { tracer(m.p, at, 0xff6a28, .05 + k * .07, .16); spark(m.p, 2, 0xff8a40, 4, .1, .3); }
+  }
+  if (F.volley > 0) return; F.volley = F.span = easyAt(RUSH.every); F.warned = false; if (!n) return;
+  // 합동포격 명중. 적이 줄었으면 그만큼 약하고, 이것만으로는 쓰러지지 않는다
+  const to = V3(player.pos.x, player.pos.y + .3, player.pos.z), h = G.heroes[G.cur]; for (let i = 0; i < 6; i++) tracer(at, to.clone().add(V3(rand(-3, 3), 0, rand(-3, 3))), i % 2 ? 0xffb050 : 0xff4a1a, rand(.15, .4), .4); for (let i = 0; i < 5; i++) after(i * .06, () => explode(to.clone().add(V3(rand(-5, 5), 0, rand(-5, 5))), rand(2, 4), 0xff6a20, i % 2));
+  ring(V3(to.x, .15, to.z), 14, .7, 0xff6a28); shake(1); FX.flash = .25; sfx('boom', 1.8, .6); if (G.invul <= 0) { h.hp = Math.max(Math.min(h.hp, 8), h.hp - easyAt(RUSH.dmg) * clamp(n / F.total, .35, 1)); h.safe = 0; G.hurt = 1; } notice('합동포격을 맞았어요! 어서 왕의 코어를 쏘세요!', 1.8);
+}
+const rushArt = w => `assets/rush/${w}.jpg?v=30`;
+function endFinale() { $('hud').classList.remove('rush'); $('rush').hidden = $('rushBar').hidden = true; if (rushOrb) rushOrb.visible = false; $('finish').hidden = $('cores').hidden = $('corePtr').hidden = true; $('tAim').classList.remove('call'); $('hud').classList.remove('fin'); }
+const finOpen = () => { const F = G.fin; return F && F.armed && F.t > Math.max(F.b.fin.wait || 1.2, F.b.fin.rush ? RUSH.show : 0); };
 function updateFinale(dt, raw) {
-  const F = G.fin; if (!F) return; F.t += dt; F.big -= raw; G.invul = Math.max(G.invul || 0, .5);
+  const F = G.fin; if (!F) return; F.t += dt; F.big -= raw; const rush = F.b.fin.rush; if (!rush || F.t < RUSH.show) G.invul = Math.max(G.invul || 0, .6);
   // 남은 적과 탄을 치우고, 수달에게 저격총을 쥐여 준다
-  for (const d of [...drones]) damageDrone(d, 999); if (act) { for (const e of [...act.foes]) if (e.counted && !e.dead) act.damage(e, 9999, false); for (const o of act.orbs) o.life = -1; } for (const o of bolts) o.life = -1;
-  for (const a of [missiles, waves]) { for (const e of a) { scene.remove(e.o); if (e.mark) scene.remove(e.mark); } a.length = 0; }
-  if (!F.armed) { F.armed = true; const h = G.heroes[0]; if (h.down > 0) { h.down = 0; h.hp = 60; } if (G.cur) swap(true); G.slot[0] = 2; G.wi = 2; G.cool = .3; setView(); }
-  F.spots.forEach(q => q.p.copy(q.at())); const open = finOpen(), left = F.spots.filter(q => !q.done), sc = !!G.scoped && open; FX.slow = sc ? .4 : 1;
+  if (!rush || !F.armed) {
+    for (const d of [...drones]) damageDrone(d, 999); if (act) { for (const e of [...act.foes]) if (e.counted && !e.dead) act.damage(e, 9999, false); for (const o of act.orbs) o.life = -1; } for (const o of bolts) o.life = -1;
+    for (const a of [missiles, waves]) { for (const e of a) { scene.remove(e.o); if (e.mark) scene.remove(e.mark); } a.length = 0; }
+  }
+  if (!F.armed) { F.armed = true; const h = G.heroes[0]; if (h.down > 0) { h.down = 0; h.hp = 60; } if (rush) for (const x of G.heroes) if (!x.down) x.hp = Math.max(x.hp, 80); if (G.cur) swap(true); G.slot[0] = 2; G.wi = 2; G.cool = .3; setView(); }
+  if (rush) updateRush(F, dt); if (G.fin !== F) return;
+  F.spots.forEach(q => q.p.copy(q.at())); const open = finOpen(), left = F.spots.filter(q => !q.done), sc = !!G.scoped && open; FX.slow = sc ? rush ? .5 : .4 : 1;
   // 확대를 시작하면 가장 가까운 코어 쪽으로 시선을 돌려 준다. 마지막 조준은 직접 한다
   const eye = camera.position, off = q => { const v = LAST.tm.copy(q.p).sub(eye).normalize(), y = Math.atan2(-v.x, -v.z) - player.yaw; return [Math.atan2(Math.sin(y), Math.cos(y)), Math.asin(clamp(v.y, -1, 1)) - player.pitch]; };
   const near = left.map(q => ({ q, o: off(q) })).sort((a, b) => Math.hypot(...a.o) - Math.hypot(...b.o))[0];
@@ -721,9 +756,10 @@ function updateFinale(dt, raw) {
 // 저격총 한 발이 코어를 맞혔는지. 나무나 바위에 막히지 않는다
 function finaleShot(mw, o, d) {
   const F = G.fin, far = o.clone().addScaledVector(d, 120); if (!finOpen()) return tracer(mw, far, 0xffe6b0, .07, .22); G.cds[2] = G.t + .3;
-  if (!G.scoped) { tracer(mw, far, 0xffe6b0, .07, .22); return notice('저격 모드에서만 코어를 맞힐 수 있어요', 1.6); }
+  const small = () => { if (!F.b.fin.rush) return false; const h = trace(o, d, 120), e = h.e; if (!(h.type === 'drone' || h.type === 'foe' && e.counted)) return false; tracer(mw, h.p, 0xffe6b0, .07, .22); G.hits++; spark(h.p, 24, 0xffc060, 10, .13, .6); if (h.type === 'drone') damageDrone(e, 9999, true); else act.damage(e, 9999, true, h.core, d); return true; };
+  if (!G.scoped) { if (small()) return; tracer(mw, far, 0xffe6b0, .07, .22); return notice('저격 모드에서만 코어를 맞힐 수 있어요', 1.6); }
   const q = F.spots.filter(x => !x.done).map(x => ({ x, t: sphereHit(o, d, x.p, x.r) })).filter(x => x.t < Infinity).sort((a, b) => a.t - b.t)[0];
-  if (!q) { tracer(mw, far, 0xffe6b0, .07, .22); return notice('빗나갔어요! 침착하게 다시 한 발', 1.3); }
+  if (!q && small()) return; if (!q) { tracer(mw, far, 0xffe6b0, .07, .22); return notice('빗나갔어요! 침착하게 다시 한 발', 1.3); }
   const p = q.x.p.clone(); q.x.done = true; G.hits++; hitMark(true, true);
   if (F.spots.every(x => x.done)) return startSlay(F, mw, p);
   tracer(mw, p, 0xfff0c0, .16, .4); FX.flash = .6; shake(.9); explode(p, 7, 0xffa030); ring(p, 16, .7, 0xffd070); spark(p, 90, 0xffc050, 22, .3, 1.1); sfx('boom', 1.6, .7); sfx('clang', 1.2, .6); F.steer = true; sfx('roar', 1.4, .8); notice('한 발 명중! 남은 코어도 노리세요', 1.8);
@@ -739,7 +775,7 @@ function makeSlug() {
 }
 function startSlay(F, mw, to) {
   const d = to.clone().sub(mw), len = d.length(); d.divideScalar(len); const back = trace(to, d.clone().negate(), len, true).t, run = clamp(Math.min(len, back - 1.5), 12, len);
-  G.fin = null; endFinale(); if (isTouch) setAim(false); else aimHeld = false; fireHeld = false; FX.slow = 1;
+  if (F.go) G.hurtK /= F.b.fin.hurt * (isTouch ? 1.7 : 1); G.fin = null; endFinale(); if (isTouch) setAim(false); else aimHeld = false; fireHeld = false; FX.slow = 1;
   G.slay = { b: F.b, t: 0, step: 0, d, to, from: to.clone().addScaledVector(d, -run), run, all: F.spots.map(x => x.p.clone()), side: rand() < .5 ? -1 : 1, star: glow(0xffffff, 1, 3) }; G.slay.star.visible = false; scene.add(G.slay.star);
   gunPivot.visible = false; setThermal(false); $('hud').classList.remove('scoped'); G.scoped = false; player.ads = 0; document.body.classList.add('cine', 'slay'); $('speed').hidden = false; slug.visible = true; slug.lookAt(slug.position.clone().add(d));
   FX.flash = .5; sfx('boom', 1.1, 1.5); sfx('laser', 1, .5); try { navigator.vibrate && navigator.vibrate(40); } catch {}
@@ -753,7 +789,7 @@ function slayHit(c) {
   for (let i = 0; i < c.all.length; i++) for (let k = i + 1; k < c.all.length; k++) for (let n = 0; n < 4; n++) arc(c.all[i], c.all[k], 0xffe0a0, .25, .6);
 }
 function slayBurst(c) {
-  const p = c.to; c.b.die(); FX.slow = .3; FX.flash = .5; c.hold = .5; shake(1); sfx('boom', 1.9, .6); sfx('roar', 1.8, .5);
+  const p = c.to; c.b.die(); for (const e of [...drones]) damageDrone(e, 9999); if (act) for (const e of [...act.foes]) if (e.counted && !e.dead) act.damage(e, 9999, false); FX.slow = .3; FX.flash = .5; c.hold = .5; shake(1); sfx('boom', 1.9, .6); sfx('roar', 1.8, .5);
   c.all.forEach((q, i) => after(i * .1, () => explode(q, 11, 0xffa030))); [0xffd070, 0x8fd0ff, 0xff7a30].forEach((col, i) => after(i * .12, () => { ring(p, 34 - i * 6, 1, col); ring(V3(p.x, .2, p.z), 48 - i * 8, 1.3, col); }));
   for (let i = 0; i < 12; i++) after(.1 + i * .06, () => explode(p.clone().add(V3(rand(-7, 7), rand(-5, 6), rand(-4, 4))), rand(3, 6), i % 2 ? 0xff8a28 : 0xffd060, i % 3));
   $('slainName').textContent = c.b.name;
@@ -903,7 +939,7 @@ function makeBoss() {
   const twist = (b, a) => { if (!a) return; b.parent.getWorldQuaternion(q); ax.set(1, 0, 0).applyQuaternion(o.quaternion).applyQuaternion(q.invert()); b.quaternion.premultiply(q2.setFromAxisAngle(ax.normalize(), a)); b.updateMatrixWorld(true); };
   const B = {
     o, core, bone, alive: false, H, name: '강철거신', tip: '가슴의 주황색 핵을 노리세요',
-    fin: { title: '마지막 한 발!', text: '저격총으로 강철거신의 가슴 코어를 맞히세요', spots: [{ r: 3.3, at: () => core }], wide: 36, blast: 5.2, begin() { B.atk = null; beams.forEach(b => b.visible = false); } },
+    fin: { rush: [() => spawnDrones(1), () => port.spawn.crab(false, rand(-20, 20)), () => port.spawn.jelly(), at => { const q = at(10, 17); port.spawn.trooper(q.x, rand(13, 19), q.z); }], hurt: .34, host() { act = port.guest(scene, -CFG.half, rigBoxes); act.arena = rigArena; }, title: '마지막 한 발!', text: '저격총으로 강철거신의 가슴 코어를 맞히세요', spots: [{ r: 3.3, at: () => core }], wide: 36, blast: 5.2, begin() { B.atk = null; beams.forEach(b => b.visible = false); } },
     reset() { Object.assign(B, { alive: false, active: false, hp: B.maxHp = G && G.mode === 'easy' ? CFG.bossHpEasy : CFG.bossHp, lag: 1, a: Math.PI, R: 51, sink: -H - 6, atk: null, cd: 3, armL: 0, armR: 0, lean: 0, stepT: 0, seq: 0, rage: false, called: 0, dying: 0, hot: 0 }); o.visible = coreGlow.visible = false; beams.forEach(b => b.visible = false); },
     rise() {
       o.visible = coreGlow.visible = true; B.active = true; B.a = player.yaw + Math.PI; radio('boss'); sfx('roar', 1.4, .7); goal('');
@@ -1041,10 +1077,11 @@ function updatePlayer(dt) {
 function nextStage() { G.stage++; if (G.stage === 1) { G.wait = true; notice('두 번째 편대 접근', 2); after(1.2, () => radio('wave2')); after(2.8, () => spawnDrones(8)); } else if (G.stage === 2) { goal(''); after(2.2, () => boss.rise()); } }
 const WIN = { end: ['제주도를 되찾았어요', '용암대왕이 쓰러지고 백록담의 용암이 식었습니다. 바다와 숲과 산에 다시 바람이 붑니다.'] };
 function win(n) { store.set('check', ''); finish(...WIN[n]); const b = +store.get('best3.' + G.mode, 0); if (G.from === 'port' && (!b || G.t < b)) store.set('best3.' + G.mode, G.t.toFixed(1)); }
-function lose() { G.over = true; FX.slow = .3; goal(''); after(.7, () => { FX.slow = 1; finish('작전 실패', TIPS[G.world] ? TIPS[G.world](act.chief.active) : G.world === 'jungle' ? (act.chief.active ? '지네장로가 몸을 세우면 초록 원이 보이는 나무 뒤로 숨으세요. 땅속으로 들어가면 붉은 원이 멈춘 순간 옆으로 뛰면 됩니다.' : '꿀벌은 벌집을 부숴야 그만 나옵니다. 지네가 몸을 세우면 무지개 독이 오니 점프로 넘으세요. 개미는 물기 전에 몸을 젖히니 그때 뒤로 물러나세요.') : G.world === 'halla' ? (act.chief.active ? '용암대왕이 불을 모으면 초록 원이 보이는 바위 뒤로 숨고, 바닥에 붉은 길이나 주황 길이 보이면 옆으로 비키세요. 주위를 돌며 불을 뿜을 때는 안전한 쪽이 계속 바뀌니 함께 움직이세요. 약점은 빛나는 머리입니다.' : '장수말벌집은 해달의 감귤 유탄포로만 부서집니다. 로봇 호랭이가 웅크리면 옆으로 피하고, 하늘의 드래곤은 돌격 소총이나 저격총으로 잡으세요.') : G.world === 'port' ? (port.kraken.active ? '촉수가 솟으면 바닥의 붉은 띠에서 벗어나세요. 촉수를 둘 자르면 문어가 휘청거려 눈을 노리기 쉽습니다.' : '게는 산탄총, 뭉친 적은 조개 대포나 전기 작살, 먼 적은 저격총이 잘 듣습니다. 기름통을 쏘면 주변이 함께 터져요.' + (isTouch ? ' 무기는 오른쪽 아래를 눌러 바꿉니다.' : '')) : boss.active ? '오늘은 물러나지만 바다를 되찾으러 다시 옵니다. 광선은 컨테이너 뒤에서 피하고, 바닥 충격파는 점프로 넘어 보세요.' : '아직 포기하긴 일러요. 드론의 붉은 탄은 옆으로 움직이면 피할 수 있어요. 체력이 줄면 ' + (isTouch ? '교대 버튼을 눌러' : 'Q로 교대해') + ' 보세요.'); }); }
+function lose() { G.over = true; if (G.fin) { G.fin = null; endFinale(); } FX.slow = .3; goal(''); after(.7, () => { FX.slow = 1; finish('작전 실패', TIPS[G.world] ? TIPS[G.world](act.chief.active) : G.world === 'jungle' ? (act.chief.active ? '지네장로가 몸을 세우면 초록 원이 보이는 나무 뒤로 숨으세요. 땅속으로 들어가면 붉은 원이 멈춘 순간 옆으로 뛰면 됩니다.' : '꿀벌은 벌집을 부숴야 그만 나옵니다. 지네가 몸을 세우면 무지개 독이 오니 점프로 넘으세요. 개미는 물기 전에 몸을 젖히니 그때 뒤로 물러나세요.') : G.world === 'halla' ? (act.chief.active ? '용암대왕이 불을 모으면 초록 원이 보이는 바위 뒤로 숨고, 바닥에 붉은 길이나 주황 길이 보이면 옆으로 비키세요. 주위를 돌며 불을 뿜을 때는 안전한 쪽이 계속 바뀌니 함께 움직이세요. 약점은 빛나는 머리입니다.' : '장수말벌집은 해달의 감귤 유탄포로만 부서집니다. 로봇 호랭이가 웅크리면 옆으로 피하고, 하늘의 드래곤은 돌격 소총이나 저격총으로 잡으세요.') : G.world === 'port' ? (port.kraken.active ? '촉수가 솟으면 바닥의 붉은 띠에서 벗어나세요. 촉수를 둘 자르면 문어가 휘청거려 눈을 노리기 쉽습니다.' : '게는 산탄총, 뭉친 적은 조개 대포나 전기 작살, 먼 적은 저격총이 잘 듣습니다. 기름통을 쏘면 주변이 함께 터져요.' + (isTouch ? ' 무기는 오른쪽 아래를 눌러 바꿉니다.' : '')) : boss.active ? '오늘은 물러나지만 바다를 되찾으러 다시 옵니다. 광선은 컨테이너 뒤에서 피하고, 바닥 충격파는 점프로 넘어 보세요.' : '아직 포기하긴 일러요. 드론의 붉은 탄은 옆으로 움직이면 피할 수 있어요. 체력이 줄면 ' + (isTouch ? '교대 버튼을 눌러' : 'Q로 교대해') + ' 보세요.'); }); }
 const clock = s => `${s / 60 | 0}분 ${String(s % 60 | 0).padStart(2, '0')}초`;
 function finish(t, s) { const best = +store.get('best3.' + G.mode, 0); $('overTitle').textContent = t; $('overText').textContent = s; const rows = [['시간', clock(G.t)], ['명중률', Math.min(100, Math.round(G.hits / Math.max(1, G.shots) * 100)) + '%'], ['쓰러뜨린 적', G.kills]]; if (G.win && (best || G.from === 'port')) rows.push(['최고 기록', clock(!best ? G.t : G.from === 'port' ? Math.min(best, G.t) : best)]); $('stats').innerHTML = rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join(''); $('cont').hidden = !!G.win; $('cont').textContent = `${PLACES[G.check]}부터 이어서`; $('again').classList.toggle('go', !!G.win); $('again').textContent = G.win ? '다시 출격' : '처음부터'; show('over'); }
-function show(p) { if (!(p === 'over' && G && G.win)) hush(); $('toast').hidden = true; pickMode(false); armMode(false); $('hud').classList.remove('scoped'); if (G) G.scoped = false; if (port) setThermal(false); armory.open = p === 'armory'; $('menu').classList.toggle('arm', p === 'armory'); const ck = store.get('check', ''); const canResume = PLACES[ck] && ck !== 'port'; $('resumeRun').hidden = !canResume; if (canResume) $('resumeRun').textContent = `${PLACES[ck]}부터 이어서`; running = false; touch.release(); fireHeld = aimHeld = false; if (isTouch) setAim(false); for (const k in keys) keys[k] = false; if (document.pointerLockElement) document.exitPointerLock(); for (const n of ['title', 'paused', 'over', 'armory']) $(n).hidden = n !== p; $('menu').hidden = false; $('menu').classList.toggle('clear', p !== 'title' && p !== 'armory'); $('hud').hidden = p !== 'paused'; $('touch').hidden = true; if (audio.music) audio.music.gain.value = .14; }
+function resumeBtn() { const ck = store.get('check', ''), can = PLACES[ck] && ck !== 'port'; $('resumeRun').hidden = !can; if (can) $('resumeRun').textContent = `${PLACES[ck]}부터 이어서`; }
+function show(p) { if (!(p === 'over' && G && G.win)) hush(); $('toast').hidden = true; pickMode(false); armMode(false); $('hud').classList.remove('scoped'); if (G) G.scoped = false; if (port) setThermal(false); armory.open = p === 'armory'; $('menu').classList.toggle('arm', p === 'armory'); resumeBtn(); running = false; touch.release(); fireHeld = aimHeld = false; if (isTouch) setAim(false); for (const k in keys) keys[k] = false; if (document.pointerLockElement) document.exitPointerLock(); shutVip(); for (const n of ['title', 'paused', 'over', 'armory', 'fork']) $(n).hidden = n !== p; $('menu').hidden = false; $('menu').classList.toggle('clear', p !== 'title' && p !== 'armory'); $('hud').hidden = p !== 'paused'; $('touch').hidden = true; if (audio.music) audio.music.gain.value = .14; }
 // 마우스를 게임 화면에 잠근다. 클릭한 지 오래돼 브라우저가 거절하면 클릭하라고 알려 준다
 function relock() {
   if (isTouch || locked()) return; try { const r = $('view').requestPointerLock(); r && r.catch && r.catch(() => {}); } catch {}
@@ -1061,11 +1098,15 @@ const STORY = {
 };
 // 예전 영상과 섞이지 않게 파일에도 버전을 붙인다. 받는 동안에는 까만 화면 대신 첫 장면을 보여 준다
 const sceneLen = s => s[2] || 4.24, sceneAt = (S, k) => { let t = k * S.reduce((a, s) => a + sceneLen(s), 0), i = 0; while (i < S.length - 1 && (t -= sceneLen(S[i])) >= 0) i++; return i; };
-const introFile = (n, ext) => packSrc?.module.PACK.story[n] ? packSrc.url('intro/' + n, ext) : `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=29`;
-const introLoad = n => { const v = $('introV'); if (v.dataset.n !== n) { v.dataset.n = n; v.poster = introFile(n, 'jpg'); v.src = introFile(n, 'mp4'); v.preload = 'auto'; } return v; };
+const introFile = (n, ext) => packSrc?.module.PACK.story[n] ? packSrc.url('intro/' + n, ext) : `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=30`;
+const introLoad = n => { const v = $('introV'); if (v.dataset.n !== n) {
+  v.dataset.n = n; v.ready = null; const a = introFile(n, 'jpg'), b = introFile(n, 'mp4'), put = (p, s) => { if (v.dataset.n !== n) return; v.poster = p; v.src = s; v.preload = 'auto'; };
+  if (typeof b === 'string') put(a, b); else { v.removeAttribute('src'); v.removeAttribute('poster'); v.ready = Promise.all([a, b]).then(x => put(...x)).catch(e => { console.warn('intro', n, e); if (v.dataset.n === n) v.dataset.n = ''; }).then(() => { v.ready = null; }); }
+} return v; };
 let introOn = false;
 // 끝나거나 건너뛰면 풀린다. 영상을 못 틀면 바로 게임으로 넘어간다
-function intro(n) {
+async function intro(n) {
+  const p = introLoad(n).ready; if (p) { $('wait').hidden = false; await p; $('wait').hidden = true; if (!$('introV').dataset.n) return; }
   return new Promise(done => {
     const v = introLoad(n), box = $('intro'), T = $('introT'), ac = new AbortController(), on = (t, k, f) => t.addEventListener(k, f, { signal: ac.signal }); let src = null, buf = null, shown = -1, stall = 0;
     const quiet = () => { try { src && src.stop(); } catch {} src = null; };
@@ -1078,7 +1119,7 @@ function intro(n) {
     on(v, 'playing', () => { clearTimeout(stall); caption(); sound(); }); on(v, 'waiting', () => { quiet(); wait(); }); on(v, 'ended', end); on(v, 'error', end);
     on($('introSkip'), 'click', end); on($('introGo'), 'click', go); on(window, 'keydown', e => { if (['Enter', 'NumpadEnter', 'Space'].includes(e.code)) { e.preventDefault(); if (!e.repeat) end(); } });
     on(document, 'visibilitychange', () => { if (document.hidden) { v.pause(); quiet(); hush(); clearTimeout(stall); } else go(); });
-    fetch(introFile(n, 'mp3')).then(r => r.arrayBuffer()).then(b => audio.ctx.decodeAudioData(b)).then(b => { buf = b; sound(); }).catch(() => {});
+    Promise.resolve(introFile(n, 'mp3')).then(u => fetch(u)).then(r => r.arrayBuffer()).then(b => audio.ctx.decodeAudioData(b)).then(b => { buf = b; sound(); }).catch(() => {});
     if (v.error) return end(); try { v.currentTime = 0; } catch {} go();
   });
 }
@@ -1116,6 +1157,7 @@ function step(raw) {
   G.heroes.forEach((h, i) => { h.safe += dt; if (h.tox > 0) toxTick(h, i, dt); if (h.down > 0) { h.down -= dt; if (h.down <= 0) { h.down = 0; h.hp = 60; notice((i ? '해달' : '수달') + '이 돌아왔어요', 1.4); } } else if (!(h.tox > 0) && (i !== G.cur || h.safe > 6)) h.hp = Math.min(100, h.hp + dt * (i !== G.cur ? 5 : 4)); });
   updatePlayer(dt); camera.updateMatrixWorld(true); if (isTouch) { G.autoT = (G.autoT || 0) - dt; touchAim(dt); } if (fireHeld) fire(); updateDrones(dt); if (act) act.update(dt); boss.update(dt); updateHazards(dt); updateSurfs(dt); if (packGuns) packGuns.update(dt); mate.update(dt); updatePickups(dt); updateFX(dt);
   if (world === 'rig') G.lightning -= dt; if (G.lightning < 0) { G.lightning = rand(4, 11) * (boss.rage ? .5 : 1); skyFlash = 1; after(rand(.3, 1), () => sfx('boom', .35, .45)); }
+  if (finRetry && finRetry.on) { const b = bigFoe(); if (b && b.alive) { if (G.world === finRetry.world) { b.hp = Math.min(b.hp, b.maxHp * .3); b.lag = .3; notice('조금만 더! 거의 다 이겼어요!', 2.4); } finRetry = null; } }
   updateFinale(dt, raw); updateHUD(raw);
 }
 function ambience(dt) {
@@ -1141,6 +1183,15 @@ function frame(now) {
 /* ───────── VIP 회원 전용(아직 준비 중) ───────── */
 // 4·5판과 히든 스페셜 무기는 자리만 잡아 두었다. 후원과 코드 입력은 내용이 다 만들어진 뒤에 붙인다
 const VIP = [{ name: '히든 스페셜 무기', desc: '수달만 쓸 수 있는 VIP 회원 전용 무기예요. 어떤 무기일까요?' }, { name: '히든 스페셜 무기', desc: '해달만 쓸 수 있는 VIP 회원 전용 무기예요. 어떤 무기일까요?' }];
+// 3판을 깨면 여기서 끝낼지, 4판으로 이어 갈지 고른다
+function fork() { G.invul = 99; goal(''); const g = G; after(3.4, () => { if (g !== G || G.over) return; $('forkGo').classList.toggle('locked', !packSrc); show('fork'); }); }
+const openVip = () => { $('vipMsg').textContent = ''; $('vipCode').value = ''; $('vipBox').hidden = false; }, shutVip = () => $('vipBox').hidden = true;
+// 추가판을 게임에 붙이고 잠금 표시를 푼다
+async function vipReady(src) {
+  addPack(src); document.querySelectorAll('[data-vip]').forEach(b => { const n = VIP_STAGE[b.dataset.vip]; b.dataset.stage = n; b.classList.add('open'); b.innerHTML = `<b>${b.dataset.vip}판</b>${STAGES[n].slice(3)}`; });
+  resumeBtn(); loadVoices(); await readyGuns();
+}
+const VIP_STAGE = { 4: 'cave', 5: 'ieodo' };
 let toastT = 0; const toast = s => { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 2600); };
 // 정비 화면에 세워 둘 검은 그림자 모양
 function shadowGun(h) {
@@ -1221,16 +1272,25 @@ const armMode = on => { $('armGo').hidden = on; $('armModes').hidden = !on; };
 const pickMode = on => { $('mainBtns').hidden = on; $('modeBtns').hidden = !on; };
 $('sortie').onclick = () => { pickMode(true); introLoad(stagePick); }; $('modeBack').onclick = () => pickMode(false);
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => start(b.dataset.mode, stagePick, true));
-document.querySelectorAll('[data-stage]').forEach(b => b.onclick = () => { stagePick = b.dataset.stage; document.querySelectorAll('[data-stage]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
-document.querySelectorAll('[data-vip]').forEach(b => b.onclick = () => toast(`${b.dataset.vip}판은 VIP 회원 전용이에요. 열심히 준비 중이에요!`));
-$('resume').onclick = () => { initAudio(); play(); }; $('again').onclick = () => start(G.mode, stagePick); $('cont').onclick = () => start(G.mode, G.check); $('resumeRun').onclick = () => start(store.get('mode', 'normal'), store.get('check', 'port')); $('openArm').onclick = () => { armory.show(); show('armory'); }; $('armBack').onclick = () => show('title'); $('armGo').onclick = () => { armMode(true); introLoad(stagePick); }; $('armModeBack').onclick = () => armMode(false); $('quit').onclick = $('home').onclick = () => show('title');
+const pickStage = b => { stagePick = b.dataset.stage; document.querySelectorAll('[data-stage]').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+document.querySelectorAll('[data-stage]').forEach(b => b.onclick = () => pickStage(b));
+document.querySelectorAll('[data-vip]').forEach(b => b.onclick = () => b.dataset.stage ? pickStage(b) : vipOpen ? openVip() : toast(`${b.dataset.vip}판은 VIP 회원 전용이에요. 열심히 준비 중이에요!`));
+$('armLock').onclick = () => { if (vipOpen) openVip(); }; if (vipOpen) { $('armLock').textContent = 'VIP 코드로 열기'; $('armLock').classList.add('live'); }
+$('vipClose').onclick = shutVip; if (isTouch) { $('vipCode').readOnly = true; $('vipCode').onclick = () => { const s = prompt('VIP 코드를 입력해 주세요', $('vipCode').value); if (s !== null) $('vipCode').value = s; }; }   // 화면을 돌려 그리는 휴대폰에서는 기본 입력창이 더 편하다
+$('vipForm').onsubmit = async e => {
+  e.preventDefault(); const code = $('vipCode').value.trim(), msg = s => $('vipMsg').textContent = s; if (!code) return msg('코드를 입력해 주세요.'); if ($('vipGo').disabled) return; $('vipGo').disabled = true; msg('확인하는 중이에요.');
+  try { const src = await vipUnlock(code); if (!src) return msg('코드가 맞지 않아요. 다시 확인해 주세요.'); msg('열고 있어요.'); await vipReady(src); shutVip(); toast('VIP 회원이 되었어요! 4·5판과 스페셜 무기 2개가 열렸어요.'); $('forkGo').classList.remove('locked'); if (armory.open) armory.show(); }
+  catch (x) { console.error(x); msg('열지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); } finally { $('vipGo').disabled = false; }
+};
+$('forkEnd').onclick = () => { play(); introLoad('end'); ending('end'); }; $('forkGo').onclick = () => { if (!packSrc) return openVip(); play(); travel('cave'); };
+$('resume').onclick = () => { initAudio(); play(); }; $('again').onclick = () => start(G.mode, stagePick); $('cont').onclick = () => { if (finRetry) finRetry.on = true; start(G.mode, G.check); }; $('resumeRun').onclick = () => start(store.get('mode', 'normal'), store.get('check', 'port')); $('openArm').onclick = () => { armory.show(); show('armory'); }; $('armBack').onclick = () => show('title'); $('armGo').onclick = () => { armMode(true); introLoad(stagePick); }; $('armModeBack').onclick = () => armMode(false); $('quit').onclick = $('home').onclick = () => show('title');
 $('sens').value = opt.sens; $('vol').value = opt.vol; $('shakeAmt').value = opt.shake;
 $('sens').oninput = e => store.set('sens', opt.sens = +e.target.value); $('vol').oninput = e => { store.set('vol', opt.vol = +e.target.value); if (audio.master) audio.master.gain.value = opt.vol; }; $('shakeAmt').oninput = e => store.set('shake', opt.shake = +e.target.value);
 
 /* ───────── 불러오기 ───────── */
 // 휴대폰은 그래픽 메모리가 작아서 큰 그림을 다 올리면 모델이 까맣게 나온다. 줄인 파일을 assets/m에서 받는다
 const LITE = new Set(['hornet', 'hive', 'ant', 'bee', 'head', 'seg', 'tree', 'tiger', 'wyvern', 'dragon', 'magma', 'crab', 'kraken', 'ship', 'boat', 'rifle', 'cannon', 'shotgun', 'sniper', 'harpoon', 'citrus', 'abalone', 'mackerel', 'robot', 'sky', 'sky_port']);
-const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=29`;
+const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=30`;
 // 진행률 계산에 쓰는 파일 크기(KB). 어림값이면 충분하다
 const KB = { robot: 5000, sudal: 1200, haedal: 1250, cannon: 1250, rifle: 1060, drone: 450, kraken: 1045, crab: 710, ship: 745, boat: 750, harubang: 317 };
 let KIT = null;
@@ -1248,13 +1308,15 @@ async function load() {
   await Promise.all(jobs); $('loadText').textContent = '전장을 준비하는 중'; await new Promise(r => setTimeout(r, 60));   // 글자가 바뀐 화면을 한 번 그린 뒤 무거운 준비를 시작
   Object.assign(models, buildGuns()); resize(); buildWorld(floor); await breath(); initFX(); buildViewModels(); surfs.push(makeSurf(), makeSurf()); slug = makeSlug();
   const kit = KIT = { scene, models, V3, rand, clamp, damp, lerp, player, spark, puff, light, ring, explode, shake, sfx, glow, hurt, radio, notice, after, launch, isTouch, PACE, canvasTex, glowTex, puffTex, ringTex, FX, HIT, venom, jumpCue: on => $('tJump').classList.toggle('call', on), ray, sphereHit, collide, hitMark, gainUlt, drop, spawnDrones, bolt, bossBar, toBoss, checkpoint, quayTex: quay, said: true, G: () => G, drones: () => drones, blastDrones: (p, r, d) => { for (const e of [...drones]) if (e.o.position.distanceTo(p) < r) damageDrone(e, d, true); }, sees: m => { const v = tmp3.copy(camera.position).sub(m).clone(), l = v.length(); return trace(m, v.normalize(), l, true).type === null; },
-    puffTex, trace, arc, travel, enter, ending, clear: (a, b) => { const v = b.clone().sub(a), l = v.length(); return trace(a, v.normalize(), l, true).type === null; }, safe: s => G.invul = s, isFin, startFinale };
+    puffTex, trace, arc, travel, enter, ending: n => n || !(packSrc || vipOpen) ? ending(n) : fork(), clear: (a, b) => { const v = b.clone().sub(a), l = v.length(); return trace(a, v.normalize(), l, true).type === null; }, safe: s => G.invul = s, isFin, startFinale };
   port = acts.port = makePort(kit); port.chief = port.kraken;
   boss = makeBoss(); mate = makeMate(); reset('normal', 'port'); for (const k of port.kraken.arms) k.o.visible = true; port.kraken.o.visible = true; camera.position.set(0, 2, 15); await warm0(); reset('normal', 'rig'); store.set('check', keep);
   boss.o.visible = true; camera.position.set(0, 2, 10); boss.o.position.set(0, -10, -44); await warm0(); boss.reset(); $('loading').hidden = true; $('start').hidden = false; show('title'); requestAnimationFrame(frame);
   for (const n in STORY) new Image().src = introFile(n, 'jpg');
+  for (const n of ['rig', 'jungle', 'halla']) new Image().src = rushArt(n);
   for (const n of MUSIC) loadSound(n).then(() => startLoop(n));
   loadVoices(); loadGuns(); loadItems();
+  vipBoot().then(s => s && vipReady(s)).catch(e => console.warn('vip', e));
   fetchWild().catch(() => {});   // 2판과 3판은 첫 화면이 뜬 뒤에 조용히 받아 둔다
 }
 // 무기 4종은 첫 화면이 뜬 뒤에 받는다. 그전에는(못 받아도) guns.js가 코드로 만든 총을 쓴다.
@@ -1307,14 +1369,14 @@ function addPack(src) {
 }
 // 추가 무기: 모델을 받아 무기 목록 끝에 붙인다. 다음 출격부터 쓸 수 있다
 const readyGuns = async () => {
-  const { module: M, url } = packSrc, gl = new GLTFLoader(), got = await Promise.all(M.GUNS.map(w => gl.loadAsync(url(w.id, 'glb')))); if (packGuns) return;
+  const { module: M, url } = packSrc, gl = new GLTFLoader(), got = await Promise.all(M.GUNS.map(async w => gl.loadAsync(await url(w.id, 'glb')))); if (packGuns) return;
   packGuns = M.makeGuns({ ...KIT, act: () => act, boss: () => boss, port: () => port, trace, isFoe, blast, damageDrone });
   M.GUNS.forEach((w, k) => { const F = w.fit; models[w.id] = { scene: fitGun(got[k].scene, F) }; CFG.weapons.push(w); makeView(w, 6 + k).userData.muzzle.set(0, F.tip[0], -F.tip[1]); armory.renew(w.id); });
   packGuns.warm.forEach(o => o.visible = true); inBuffer(() => renderer.compile(scene, camera)); packGuns.warm.forEach(o => o.visible = false);
 };
 const readyPack = () => packBuild ||= (async () => {
   await readyWild(); const { module: M, url } = packSrc, gl = new GLTFLoader(), tl = new THREE.TextureLoader(), tex = {};
-  await Promise.all([...M.PACK.models.map(n => gl.loadAsync(url(n, 'glb')).then(g => models[n] = g)), ...M.PACK.tex.map(n => tl.loadAsync(url(n, 'jpg')).then(t => { t.colorSpace = THREE.SRGBColorSpace; if (n.startsWith('sky')) t.mapping = THREE.EquirectangularReflectionMapping; t.wrapS = THREE.RepeatWrapping; tex[n] = t; }))]);
+  await Promise.all([...M.PACK.models.map(async n => gl.loadAsync(await url(n, 'glb')).then(g => models[n] = g)), ...M.PACK.tex.map(async n => tl.loadAsync(await url(n, 'jpg')).then(t => { t.colorSpace = THREE.SRGBColorSpace; if (n.startsWith('sky')) t.mapping = THREE.EquirectangularReflectionMapping; t.wrapS = THREE.RepeatWrapping; tex[n] = t; }))]);
   const pm = new THREE.PMREMGenerator(renderer), was = world; for (const n in M.PACK.env) { const e = ENV[n]; e.sky = tex[M.PACK.env[n].sky]; e.map = pm.fromEquirectangular(e.sky).texture; }
   const w = M.build({ ...KIT, tex: { ...wildTex, ...tex } }, wild.kit), warm = Object.values(w.art).map(a => { a.s.position.set(0, 1, 5); return a.s; }); Object.assign(acts, w.acts); scene.add(...warm);
   for (const n in w.acts) { setWorld(n); camera.position.set(0, 2, 15); camera.rotation.set(0, 0, 0); step0(); } warm.forEach(s => { scene.remove(s); s.position.set(0, 0, 0); }); setWorld(was);
@@ -1330,4 +1392,4 @@ function step0() { upload(); ambience(.016); inBuffer(() => renderer.compile(sce
 async function warm0() { upload(); await breath(); ambience(.016); await inBuffer(() => renderer.compileAsync(scene, camera)); composer.render(); await breath(); }
 const breath = () => new Promise(r => setTimeout(r, 0));
 load().catch(e => { console.error(e); $('loadText').textContent = '게임을 불러오지 못했어요. 새로고침해 주세요. 계속 안 되면 크롬이나 사파리 최신 버전으로 열어 주세요.'; });
-if (debug) window.D = { get slope() { return slope; }, addPack, readyGuns, get packGuns() { return packGuns; }, THREE, CFG, player, FX, keys, scene, camera, start, step, swap, fire, ult, radio, hurt, get G() { return G; }, get boss() { return boss; }, get mate() { return mate; }, get drones() { return drones; }, get port() { return port; }, setWorld, pick, armory, acts, readyWild, travel, auto, QUALITY, setQuality, resize, composer, bloom, stepUlt, endUlt, art: WILD_ART, get world() { return world; }, get sun() { return sunLight; }, nearest, surfs, setAim, drop, get pickups() { return pickups; }, ITEMS, startFinale, isFin, reset, toBoss, gunPivot, show, store, nextStage, touch, render: () => { ambience(.016); composer.render(); }, hold: v => fireHeld = v, aim: v => aimHeld = v, run: v => running = v, trace, damageDrone, renderer };
+if (debug) window.D = { get slope() { return slope; }, addPack, readyGuns, get packGuns() { return packGuns; }, THREE, CFG, player, FX, keys, scene, camera, start, step, swap, fire, ult, radio, hurt, get G() { return G; }, get boss() { return boss; }, get mate() { return mate; }, get drones() { return drones; }, get port() { return port; }, setWorld, pick, armory, acts, readyWild, travel, auto, QUALITY, setQuality, resize, composer, bloom, stepUlt, endUlt, art: WILD_ART, get world() { return world; }, get sun() { return sunLight; }, nearest, surfs, setAim, drop, get pickups() { return pickups; }, ITEMS, startFinale, isFin, minions, RUSH, reset, toBoss, gunPivot, show, store, nextStage, touch, render: () => { ambience(.016); composer.render(); }, hold: v => fireHeld = v, aim: v => aimHeld = v, run: v => running = v, trace, damageDrone, renderer };

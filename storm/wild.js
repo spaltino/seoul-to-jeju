@@ -1,9 +1,9 @@
 // 2판 곶자왈과 3판 한라산. 공통 도구 → 적 → 2판 무대·지네장로 → 3판 무대·레드 드래곤 순서로 적혀 있습니다.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from './vendor/utils/BufferGeometryUtils.js';
-import { makeTrail } from './trail.js?v=29';
-import { makeRail } from './rail.js?v=29';
-import { makeMagma } from './magma.js?v=29';
+import { makeTrail } from './trail.js?v=30';
+import { makeRail } from './rail.js?v=30';
+import { makeMagma } from './magma.js?v=30';
 
 /* ───────── 밸런스: 숫자만 바꾸면 난이도가 달라집니다 ───────── */
 export const WILD = {
@@ -333,7 +333,7 @@ export function makeWild(K) {
     cent.reset = () => { Object.assign(cent, { alive: false, active: false, dying: 0, rage: false, stun: 0 }); cent.foe.safe = true; st = 'off'; head.visible = mark.visible = false; segs.forEach(g => { g.visible = false; }); };
     cent.rise = () => { cent.init(); radio('centi'); trail.length = 0; p.set(0, -14, -RING); n = seq = 0; ang = Math.PI; head.visible = true; segs.forEach(g => { g.visible = true; }); for (let i = 0; i < 14; i++) after(i * .2, () => { shake(.16); J.dirt(V3(rand(-5, 5), 0, -RING), 2, 5); }); after(2.2, () => { set('intro'); sfx('roar', 1.6, 1.15); }); after(4.2, () => { cent.alive = true; cent.foe.safe = false; K.bossBar(cent); notice('지네장로 출현', 2.6); shake(.8); }); after(7, () => radio('centi2')); };
     const spit = c => { for (let i = 0; i < c; i++) after(i * .12, () => cent.alive && !cent.dying && launch(p.clone().add(V3(0, 1.5, 0)), i, 0x4f8a1c)); sfx('screech', .7, .6, p); };
-    cent.fin = { title: '마지막 한 발!', text: '저격총으로 지네장로의 머리 코어를 맞히세요', wait: 2.6, spots: [{ r: 2.8, at: () => cent.core }], wide: 19, blast: .35 + N * .13, begin() { ang = Math.atan2(p.x, p.z); if (Math.hypot(Math.sin(ang) * RING - player.pos.x, Math.cos(ang) * RING - player.pos.z) < 24) ang = Math.atan2(-player.pos.x, -player.pos.z); set('fin'); } };
+    cent.fin = { hurt: .3, rush: [at => J.ant(false, at()), () => J.bee(), () => J.mini()], title: '마지막 한 발!', text: '저격총으로 지네장로의 머리 코어를 맞히세요', wait: 2.6, spots: [{ r: 2.8, at: () => cent.core }], wide: 19, blast: .35 + N * .13, begin() { ang = Math.atan2(p.x, p.z); if (Math.hypot(Math.sin(ang) * RING - player.pos.x, Math.cos(ang) * RING - player.pos.z) < 24) ang = Math.atan2(-player.pos.x, -player.pos.z); set('fin'); } };
     cent.move = dt => {
       const D = WILD.centipede, q = dt * PACE * (cent.rage ? 1.2 : 1), py = p.y; t += cent.stun > 0 ? 0 : q; mark.visible = false; let look = null;
       if (cent.dying) { p.y = damp(p.y, 1, 2, dt); head.rotation.z += dt * .5; }
@@ -475,7 +475,7 @@ export function makeWild(K) {
       after(3, () => { o.visible = true; set('rise'); p.set(CRATER.x, 0, CRATER.z); sfx('roar', 1.8, .7); }); after(5.6, () => { drag.alive = true; drag.foe.safe = false; K.bossBar(drag); notice('용암대왕 레드 드래곤 강림', 2.8); sfx('roar', 1.8, .85); shake(.9); set('hover'); }); after(8.4, () => radio('dragon2'));
     };
     const wing = s => { const v = V3(), e = body.matrixWorld.elements, k = Math.max(0, .27 * A.size.z - .1) * .42 * S; return () => { const f = flap.value * Math.sin(time.value * 3.2 + e[12] * .6 + e[14] * .5); return v.copy(at(.27 * s, .22, .17)).add(tmp.set(-s * k * Math.abs(f) * .3, k * f, 0)).applyMatrix4(o.matrixWorld); }; };
-    drag.fin = { title: '마지막 두 발!', text: '저격총으로 드래곤의 양 날개 코어를 한 발씩 맞히세요', wait: 2, spots: [{ r: 2.8, at: wing(-1) }, { r: 2.8, at: wing(1) }], wide: 30, blast: 4.9, begin() { set('fin'); cool(); } };
+    drag.fin = { hurt: .24, rush: [() => M.tiger(), () => M.wyvern(), at => M.bee(at().setY(13), true), at => M.magma(at(14, 21))], title: '마지막 두 발!', text: '저격총으로 드래곤의 양 날개 코어를 한 발씩 맞히세요', wait: 2, spots: [{ r: 2.8, at: wing(-1) }, { r: 2.8, at: wing(1) }], wide: 30, blast: 4.9, begin() { set('fin'); cool(); } };
     // 부채꼴로 퍼지는 불덩이. 바위 뒤로 피하거나 틈으로 빠져나간다
     const volley = c => { sfx('launcher', 1, .6, p); light(lips, 500, .2, 0xff6a20); const y = Math.atan2(player.pos.x - lips.x, player.pos.z - lips.z), d = Math.hypot(player.pos.x - lips.x, player.pos.z - lips.z), dy = player.pos.y + 1 - lips.y; for (let i = 0; i < c; i++) { const a = y + (i - (c - 1) / 2) * .2; M.orb(lips.clone(), V3(Math.sin(a) * d, dy, Math.cos(a) * d).setLength(drag.rage ? 21 : 18), 0xff6a20, 13, .12); } };
     drag.move = dt => {

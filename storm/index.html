@@ -28,7 +28,7 @@ VIEW.check = () => { if (matchMedia('(pointer:coarse)').matches && innerHeight >
 if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check); setInterval(VIEW.check, 1000);
 </script>
 <!-- 고쳐서 올릴 때마다 v 숫자를 올린다(game.js 맨 위 import 3개도). 안 올리면 예전 파일이 섞여 보인다 -->
-<link rel="stylesheet" href="style.css?v=29">
+<link rel="stylesheet" href="style.css?v=30">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -38,6 +38,7 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
   <div id="scope"><i></i><i></i><span>열상 T</span></div>
   <div id="cores" hidden><i></i><i></i></div><div id="corePtr" hidden></div>
   <div id="finish" class="big" role="status" hidden><b id="finTitle"></b><p id="finText"></p><span id="finHint"></span></div>
+  <div id="rushBar" hidden><span id="rushText"></span><div><i id="rushFill"></i></div></div>
   <div id="hurt"></div><div id="tox"></div>
   <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
   <div id="hit"></div>
@@ -64,6 +65,7 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
 </div>
 
 <div id="cutin" hidden><img src="assets/cutin.jpg" alt=""><p>합동 포격</p></div>
+<div id="rush" hidden><img id="rushImg" alt=""><b>총공격!</b><p>“대장이 위험하다,<br>모두 총공격 개시!”</p></div>
 <div id="speed" hidden></div>
 <div id="slain" role="status" hidden><b>격파!</b><span id="slainName"></span></div>
 <div id="fade"></div>
@@ -105,12 +107,25 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
     <dl class="keys" id="stats"></dl>
     <div class="buttons"><button class="go" id="cont"></button><button id="again">다시 출격</button><button id="home">처음으로</button></div>
   </div>
+  <div class="panel" id="fork" hidden>
+    <h1>한라산을 되찾았어요!</h1>
+    <p class="lead">그런데 땅 밑에서 수상한 울림이 들려와요. 여기서 엔딩을 볼까요, 끝까지 따라가 볼까요? 4판은 나중에 시작 화면에서도 고를 수 있어요.</p>
+    <div class="buttons"><button id="forkEnd">엔딩 보기</button><button class="go" id="forkGo">스페셜 엔딩을 향해 계속하기</button></div>
+  </div>
   <div id="armory" hidden>
     <header><h2>무기 정비하기</h2><button id="armBack">처음으로</button></header>
     <div id="armList"></div>
-    <section id="armInfo"><h1 id="armName"></h1><p id="armDesc"></p><dl id="armStats"></dl><p id="armWhere">출격할 곳 <b id="armStage"></b></p><p id="armLock">열심히 준비 중이에요!</p><button id="armGo">출격</button><div id="armModes" role="group" aria-label="난이도" hidden><button data-mode="easy">쉬움<small lang="en">Easy</small></button><button data-mode="normal">어려움<small lang="en">Hard</small></button><button id="armModeBack">뒤로</button></div></section>
+    <section id="armInfo"><h1 id="armName"></h1><p id="armDesc"></p><dl id="armStats"></dl><p id="armWhere">출격할 곳 <b id="armStage"></b></p><button id="armLock" type="button">열심히 준비 중이에요!</button><button id="armGo">출격</button><div id="armModes" role="group" aria-label="난이도" hidden><button data-mode="easy">쉬움<small lang="en">Easy</small></button><button data-mode="normal">어려움<small lang="en">Hard</small></button><button id="armModeBack">뒤로</button></div></section>
     <section id="armMods" aria-label="개조"></section>
   </div>
+  <div id="vipBox" role="dialog" aria-modal="true" aria-labelledby="vipTitle" hidden><form id="vipForm" autocomplete="off">
+    <h2 id="vipTitle">VIP 회원 전용이에요!</h2>
+    <p>코드 하나로 스페셜 무기 2개와 4·5판이 열려요. 5판까지 깨면 스페셜 엔딩을 볼 수 있어요.</p>
+    <a id="vipGive" href="https://litt.ly/xiao_otters" target="_blank" rel="noopener">후원하고 코드 받기</a>
+    <small>후원은 꼭 어른과 함께해 주세요.</small>
+    <div><input id="vipCode" aria-label="VIP 코드" placeholder="VIP 코드" maxlength="40" autocapitalize="characters" spellcheck="false"><button id="vipGo" type="submit">잠금 풀기</button></div>
+    <p id="vipMsg" role="status"></p><button id="vipClose" type="button">닫기</button>
+  </form></div>
 </main>
 <div id="intro" hidden>
   <video id="introV" muted playsinline preload="none"></video>
@@ -119,6 +134,6 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
   <button id="introSkip">건너뛰기</button>
 </div>
 <div id="wait" hidden><span id="waitText">다음 무대를 불러오는 중</span></div>
-<script type="module" src="game.js?v=29"></script>
+<script type="module" src="game.js?v=30"></script>
 </body>
 </html>
