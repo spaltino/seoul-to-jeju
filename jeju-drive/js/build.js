@@ -1,18 +1,18 @@
 // 건물: 창 안쪽의 깊이와 유리 반사, 비 얼룩, 현무암 벽, 기와를 화면에서 계산한다. 두 지도가 같은 재질을 나눠 쓴다
 import * as T from 'three';
-import { clamp, rng } from './map.js?v=132';
-import { HAZE, ZEN, NOISE, PHOTO } from './sky.js?v=132';
-import * as X from './tex.js?v=132';
+import { clamp, rng, whole } from './map.js?v=133';
+import { HAZE, ZEN, NOISE, PHOTO } from './sky.js?v=133';
+import * as X from './tex.js?v=133';
 
 // 벽 종류
 export const STUCCO = 0, APT = 1, GLASS = 2, STONE = 3, SHOP = 4, BRICK = 5, HALL = 6, GATE = 7, DINER = 8;
 const px = (a, n, srgb) => { const t = new T.DataTexture(a, n, n, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = T.SRGBColorSpace; t.needsUpdate = true; return t; };
 // 현무암을 쌓은 벽 한 장(3.2m): 알파에 높이
-function basalt(n) {
+function* basalt(n) {
   const R = rng(41), gx = 8, gy = 11, C = []; for (let j = 0; j < gy; j++) for (let i = 0; i < gx; i++) C.push([(i + .5 + (j % 2) * .5 + (R() - .5) * .55) / gx, (j + .5 + (R() - .5) * .5) / gy, 34 + R() * 46, R() * 10 - 4]);
   const H = new Float32Array(n * n), a = new Uint8Array(n * n * 4), b = new Uint8Array(n * n * 4);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const u = x / n, v = y / n, cj = v * gy | 0; let d1 = 9, d2 = 9, c = null; for (let j = cj - 2; j <= cj + 2; j++) for (let i = 0; i < gx; i++) { const q = C[((j + gy) % gy) * gx + i]; let dx = Math.abs(u - q[0]) % 1, dy = Math.abs(v - q[1]); if (dx > .5) dx = 1 - dx; if (dy > .5) dy = 1 - dy; const d = Math.hypot(dx * gx * .82, dy * gy); if (d < d1) { d2 = d1; d1 = d; c = q; } else if (d < d2) d2 = d; } const e = clamp((d2 - d1) * 3.2, 0, 1), pit = R() < .06 ? -.22 * R() : 0, h = Math.sqrt(e) * .85 + (R() - .5) * .07 + pit, k = y * n + x; H[k] = h; const l = e < .14 ? 20 + e * 90 : c[2] * (.72 + .42 * h) + (R() - .5) * 12 + pit * 90; a[k * 4] = clamp(l + c[3] * .7, 6, 255); a[k * 4 + 1] = clamp(l + c[3] * .2, 6, 255); a[k * 4 + 2] = clamp(l - c[3] * .4, 6, 255); a[k * 4 + 3] = clamp(h * 255, 0, 255); }
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const at = (i, j) => H[((j + n) % n) * n + (i + n) % n], k = (y * n + x) * 4, dx = (at(x - 1, y) - at(x + 1, y)) * 1.6, dy = (at(x, y - 1) - at(x, y + 1)) * 1.6, l = Math.hypot(dx, dy, 1); b[k] = 128 + dx / l * 127; b[k + 1] = 128 + dy / l * 127; b[k + 2] = 128 + 127 / l; b[k + 3] = 255; }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { if (!x) yield; const u = x / n, v = y / n, cj = v * gy | 0; let d1 = 9, d2 = 9, c = null; for (let j = cj - 2; j <= cj + 2; j++) for (let i = 0; i < gx; i++) { const q = C[((j + gy) % gy) * gx + i]; let dx = Math.abs(u - q[0]) % 1, dy = Math.abs(v - q[1]); if (dx > .5) dx = 1 - dx; if (dy > .5) dy = 1 - dy; const d = Math.hypot(dx * gx * .82, dy * gy); if (d < d1) { d2 = d1; d1 = d; c = q; } else if (d < d2) d2 = d; } const e = clamp((d2 - d1) * 3.2, 0, 1), pit = R() < .06 ? -.22 * R() : 0, h = Math.sqrt(e) * .85 + (R() - .5) * .07 + pit, k = y * n + x; H[k] = h; const l = e < .14 ? 20 + e * 90 : c[2] * (.72 + .42 * h) + (R() - .5) * 12 + pit * 90; a[k * 4] = clamp(l + c[3] * .7, 6, 255); a[k * 4 + 1] = clamp(l + c[3] * .2, 6, 255); a[k * 4 + 2] = clamp(l - c[3] * .4, 6, 255); a[k * 4 + 3] = clamp(h * 255, 0, 255); }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { if (!x) yield; const at = (i, j) => H[((j + n) % n) * n + (i + n) % n], k = (y * n + x) * 4, dx = (at(x - 1, y) - at(x + 1, y)) * 1.6, dy = (at(x, y - 1) - at(x, y + 1)) * 1.6, l = Math.hypot(dx, dy, 1); b[k] = 128 + dx / l * 127; b[k + 1] = 128 + dy / l * 127; b[k + 2] = 128 + 127 / l; b[k + 3] = 255; }
   return [px(a, n, 1), px(b, n)];
 }
 const SA = { value: null }, HEAD = `varying vec3 rp,rn;uniform sampler2D sa;uniform vec3 hz,zn;vec3 bE,bN;float bR;${NOISE}`;
@@ -74,8 +74,9 @@ const TILE_H = 'varying vec2 bU;';
 const TILE = `vec2 u=bU/vec2(.27,.34),w=fwidth(u);float f=1.-smoothstep(.22,.75,max(w.x,w.y)),x=fract(u.x)-.5,y=fract(u.y),v=h21(floor(u)),a=texture2D(sa,bU*.4).a,b=vn(bU*.5+rp.xz*.1),e=smoothstep(.0,.05+w.y,y)*smoothstep(1.,.96-w.y,y);vec3 X1=dFdx(rp),Y1=dFdy(rp);vec2 du=dFdx(bU),dv=dFdy(bU);vec3 Tt=normalize((X1*dv.y-Y1*du.y)*sign(du.x*dv.y-dv.x*du.y)+1e-6),Bt=normalize(cross(normalize(rn),Tt));if(dot(Bt,vec3(0.,1.,0.))<0.)Bt=-Bt;bN=(Tt*sin(x*6.28319)*.75-Bt*smoothstep(.72,1.,y)*.35)*f;
 diffuseColor.rgb*=mix(.86,(.72+.36*v)*mix(.45,1.,e)*(.70+.42*cos(x*6.28319)*.5+.21),f)*(.78+.36*a);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.095,.075),smoothstep(.55,.88,b)*.42);bR=.72;`;
 
-let once; export const mats = lo => once ||= (() => {
-  const n = lo ? 256 : 512, [bs, bsN] = basalt(n), g = new Uint8Array(4 * 4 * 4).fill(128), v = x => ({ value: x }), st = X.signs(); SA.value ||= px(g, 4);
+let BS, once; export const stones = function* (lo) { BS ||= yield* basalt(lo ? 256 : 512); }; // mats보다 먼저 부르면 끊어 가며 만든다
+export const mats = lo => once ||= (() => {
+  const n = lo ? 256 : 512, [bs, bsN] = BS ||= whole(basalt(n)), g = new Uint8Array(4 * 4 * 4).fill(128), v = x => ({ value: x }), st = X.signs(); SA.value ||= px(g, 4);
   const mk = (key, o, uni, vh, vb, fh, fb) => { const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .88, envMapIntensity: .55, ...o }); m.onBeforeCompile = s => { Object.assign(s.uniforms, { sa: SA, hz: v(HAZE), zn: v(ZEN) }, uni); VTX(s, vh, vb); FRG(s, fh, fb); }; m.customProgramCacheKey = () => key; return m; };
   return { wall: mk('건물벽', {}, { bs: v(bs), bsN: v(bsN), ph: PHOTO.map, po: PHOTO.on }, 'attribute vec2 bu;attribute vec4 bs;varying vec2 bU;varying vec4 bS;', 'bU=bu;bS=bs;', WALL_H, WALL), flat: mk('건물판', {}, {}, '', '', '', FLAT), tile: mk('기와', {}, {}, 'attribute vec2 bu;varying vec2 bU;', 'bU=bu;', TILE_H, TILE),
     sign: new T.MeshStandardMaterial({ map: st, roughness: .42, color: 0xd8d8d8, emissive: 0xffffff, emissiveMap: st, emissiveIntensity: .12, envMapIntensity: .6 }) };

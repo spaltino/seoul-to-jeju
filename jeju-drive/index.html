@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="data:,">
 <title>빨간차를 타고 제주를 달리자!!</title>
 <meta name="claude:search" content="수달과 해달이 제주공항에서 렌터카를 골라 이호테우해변 목마등대까지 달리는 3D 운전 게임. 실제 제주 도로와 지형을 줄여서 만들었고, 빠른 길과 바다 길 중 하나를 골라 감귤을 모으며 안전하게 운전한다. Browser 3D driving game set on Jeju Island, Korea.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
@@ -27,7 +28,7 @@ VIEW.check = () => { if (matchMedia('(pointer:coarse)').matches && innerHeight >
 if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check); setInterval(VIEW.check, 1000);
 </script>
 <!-- 고쳐서 올릴 때마다 v 숫자를 올린다. 안 올리면 예전 파일이 섞여 보인다 -->
-<link rel="stylesheet" href="style.css?v=132">
+<link rel="stylesheet" href="style.css?v=133">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -83,6 +84,6 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
 <div id="say" aria-hidden="true"></div><div id="toast" role="status"></div><div id="flash"></div><div id="fade"></div>
 <p id="credit">도로·건물 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) · 지형 Terrain Tiles (SRTM, USGS) · 실사 소재 Poly Haven (CC0) · 실제 지도를 줄여 만든 게임이라 거리와 모양이 다릅니다</p>
 <p id="ver" aria-label="게임 버전"></p>
-<script type="module" src="js/game.js?v=132"></script>
+<script type="module" src="js/game.js?v=133"></script>
 </body>
 </html>

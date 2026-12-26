@@ -1,10 +1,10 @@
 // 비자림로 숲길: 교래사거리의 들판 → 삼나무 숲 → 사려니숲길 입구
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { clamp, lerp, sm, rng } from './map.js?v=132';
-import { World, SUN, DAY } from './world.js?v=132';
-import { NOISE } from './sky.js?v=132';
-import * as X from './tex.js?v=132';
+import { clamp, lerp, sm, rng, rest, paced, whole } from './map.js?v=133';
+import { World, SUN, DAY } from './world.js?v=133';
+import { NOISE } from './sky.js?v=133';
+import * as X from './tex.js?v=133';
 
 const V = a => new T.Vector3(...a);
 // 삼나무 잎가지: 아래로 처지는 가는 잎
@@ -16,7 +16,7 @@ const fern = () => X.tx(X.cv(160, 512, (g, w, h) => { const R = rng(3), c = w / 
 
 export class Forest extends World {
   async build(step) {
-    const go = async (t, f) => { step(t); await new Promise(r => setTimeout(r)); f.call(this); };
+    const go = async (t, f) => { step(t); await rest(); await paced(f.call(this)); };
     await go('중산간 땅을 펼치는 중', this.ground); await go('비자림로를 까는 중', this.roads); await go('한라산을 세우는 중', this.far); await go('교래리 마을을 짓는 중', this.town); await go('사려니숲길 입구를 만드는 중', this.goal);
     await go('삼나무를 심는 중', this.trees); await go('고사리를 키우는 중', this.under); await go('풀을 심는 중', this.grass); await go('숲에 햇살을 내리는 중', this.beams); await go('표지판을 다는 중', this.signs); this.solve();
   }
@@ -41,7 +41,7 @@ export class Forest extends World {
     const dm = px((v, x, z) => { const n = nn(x * 3.1, z * 2.7); return [lerp(240, 30 + 95 * sm(.45, .8, n), v), lerp(120, 42, v), 0]; });
     this.dens = X.cv(W / 2, H / 2, g => { g.drawImage(dm, 0, 0, nx, nz, -1, -1, nx * 2, nz * 2); g.scale(.5, .5); g.translate(-C.x0, -C.z0); g.lineJoin = g.lineCap = 'round'; g.strokeStyle = 'rgba(214,58,0,.75)'; for (const r of C.roads) { line(g, r.p); g.lineWidth = r.w + 7; g.stroke(); } g.strokeStyle = g.fillStyle = '#000'; g.lineWidth = 2; for (const p of C.trail) { line(g, p); g.stroke(); } for (const r of C.roads) { line(g, r.p); g.lineWidth = r.w + 1.5; g.stroke(); } for (const b of C.bld) { line(g, b[2]); g.lineWidth = 3; g.closePath(); g.fill(); g.stroke(); } pad(g); });
     const ay = C.road(en.x, en.z) - .14; for (let k = 0; k < nx * nz; k++) { const d = Math.hypot(C.x0 + (k % nx) * c - lot.x, C.z0 + (k / nx | 0) * c - lot.z); if (d < 46 && C.rd[k] > 1) C.h[k] = lerp(lerp(C.h[k], ay, sm(0, 6, C.rd[k])), C.h[k], sm(24, 46, d)); } // 입구 앞은 평평하게
-    this.mesh(paint, W, H);
+    whole(this.mesh(paint, W, H));
   }
   // 가까우면 입체, 멀면 그림판으로 바꿔 그린다
   grove(list, parts, far, near, dist, cell = 40) {

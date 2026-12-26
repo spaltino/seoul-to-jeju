@@ -1,6 +1,6 @@
 // 불도저가 부수는 것(건물, 밭담, 나무, 기둥)과 바다 위의 물살
 import * as T from 'three';
-import { clamp, lerp, sm } from './map.js?v=132';
+import { clamp, lerp, sm } from './map.js?v=133';
 
 const cell = (W, x, z) => { const i = Math.floor(x / 10), j = Math.floor(z / 10); return W.hk ? W.hk(i, j) : (i + 2000) * 4096 + j + 2000; };
 const pkey = p => 'p' + Math.round(p[0] * 10) + ',' + Math.round(p[1] * 10);

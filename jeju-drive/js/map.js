@@ -3,6 +3,11 @@ import * as T from 'three';
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
 export const sm = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); };
 export const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+// 오래 걸리는 준비를 잘게 나눈다: function* 안의 yield가 끊어도 되는 자리이고, 25ms쯤 일하면 한 번 쉬어 화면이 멈추지 않는다.
+// 창이 가려져 있으면 브라우저가 쉬는 시간을 1초로 늘리므로 쉬지 않고 끝낸다
+export const rest = () => document.hidden ? null : new Promise(r => setTimeout(r, 0));
+export const paced = async g => { if (!g?.next) return g; let t = performance.now(), s; while (!(s = g.next()).done) if (performance.now() - t > 24) { await rest(); t = performance.now(); } return s.value; };
+export const whole = g => { if (!g?.next) return g; let s; while (!(s = g.next()).done); return s.value; }; // 한 번에 끝까지
 const i16 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Int16Array(u.buffer); };
 const HC = 12, hk = (i, j) => (i + 2000) * 4096 + j + 2000;
 

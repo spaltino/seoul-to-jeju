@@ -1,9 +1,9 @@
 // 실사 소재(Poly Haven, CC0)로 만드는 숲과 바다: 사진 질감의 땅과 도로, 삼나무, 고사리, 스캔한 바위
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { clamp, lerp, sm, rng } from './map.js?v=132';
-import { NOISE, PHOTO } from './sky.js?v=132';
-import * as X from './tex.js?v=132';
+import { clamp, lerp, sm, rng, whole } from './map.js?v=133';
+import { NOISE, PHOTO } from './sky.js?v=133';
+import * as X from './tex.js?v=133';
 
 const DIR = 'assets/real/', load = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(n)); i.src = DIR + n + '.webp?v=1'; });
 const wrap = (t, srgb) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; };
@@ -47,7 +47,7 @@ export const REAL = {
   cliffMat(tone, vc) { const m = new T.MeshStandardMaterial({ vertexColors: !!vc, roughness: .96, envMapIntensity: .35, side: T.DoubleSide }); m.onBeforeCompile = s => { s.uniforms.so = { value: this.re.soil }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 rp,rn;').replace('#include <project_vertex>', '#include <project_vertex>\nrp=(modelMatrix*vec4(transformed,1.)).xyz;rn=mat3(modelMatrix)*objectNormal;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 rp,rn;uniform sampler2D so;${NOISE}${CLIFF}`).replace('#include <color_fragment>', `#include <color_fragment>\nvec3 rk=cliff(so,rp,normalize(rn),vec3(${tone}));${vc ? 'float gn=smoothstep(.0,.05,diffuseColor.g-diffuseColor.r);diffuseColor.rgb=mix(rk,diffuseColor.rgb*(.55+.9*texture2D(so,rp.xz*.11).a),gn);' : 'diffuseColor.rgb=rk;'}`); }; m.customProgramCacheKey = () => '절벽' + tone + !!vc; return m; },
   // 땅: 숲은 낙엽 바닥, 밭과 길섶은 풀과 흙, 바닷가는 모래. 물가는 젖어서 짙다
   groundReal() {
-    const re = this.re; this.soil = re.soil; this.turf = X.turf(this.lo ? 256 : 512); const de = this.de, m = new T.MeshStandardMaterial({ map: this.gm.map, roughness: 1, envMapIntensity: .35 }), v = x => ({ value: x });
+    const re = this.re; this.soil = re.soil; this.turf = this.sod ||= whole(X.turf(this.lo ? 256 : 512)); const de = this.de, m = new T.MeshStandardMaterial({ map: this.gm.map, roughness: 1, envMapIntensity: .35 }), v = x => ({ value: x });
     m.onBeforeCompile = s => { Object.assign(s.uniforms, { so: v(re.soil), fl: v(re.floor), sa: v(re.sand), tu: v(this.turf), dn: v(de), soN: v(re.gravelN), flN: v(re.floorN), saN: v(re.sandN), uSn: this.uSn ||= v(0) });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 gP,gQ;').replace('#include <begin_vertex>', '#include <begin_vertex>\ngP=(modelMatrix*vec4(position,1.)).xyz;gQ=normal;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 gP,gQ;uniform sampler2D so,fl,sa,tu,dn,soN,flN,saN;uniform float uSn;vec3 gN;float gW,wt;${NOISE}${CLIFF}`)

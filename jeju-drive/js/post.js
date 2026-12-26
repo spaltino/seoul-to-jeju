@@ -29,6 +29,8 @@ vec3 k=gl_FragColor.rgb;float l=dot(k,vec3(.3,.59,.11));k=mix(vec3(l),k,mix(1.2,
     this.v = new T.Vector3(); this.f = new T.Vector3();
   }
   size(w, h, pr) { const W = Math.max(8, Math.round(w * pr)), H = Math.max(8, Math.round(h * pr)); this.rt.setSize(W, H); this.ha.setSize(W >> 1, H >> 1); this.dn.forEach((r, i) => r.setSize(Math.max(2, W >> i + 1), Math.max(2, H >> i + 1))); this.up.forEach((r, i) => r.setSize(Math.max(2, W >> i + 1), Math.max(2, H >> i + 1))); this.U.px.value.set(1 / W, 1 / H); }
+  // 마무리 셰이더도 그릴 자리에 맞춰 미리 만든다 (그래픽카드가 없으면 이 넷에만 17초가 걸린다)
+  compile() { const { R, cam } = this; for (const [q, t] of [[this.qHa, this.ha], [this.qD, this.dn[0]], [this.qU, this.up[0]], [this.qF, null]]) { R.setRenderTarget(t); R.compile(q._mesh, cam); } R.setRenderTarget(null); }
   render(o) {
     const { R, S, cam, U } = this; cam.updateMatrixWorld(); U.nf.value.set(cam.near, cam.far); U.pi.value.copy(cam.projectionMatrixInverse); U.vi.value.copy(cam.matrixWorld); U.gold.value = o.gold; U.spd.value = o.spd; U.foc.value = o.foc; U.dof.value = o.dof; U.t.value = o.t % 7 * 61;
     this.v.copy(cam.position).addScaledVector(U.sun.value, 4000).project(cam); const fr = cam.getWorldDirection(this.f).dot(U.sun.value); U.sp.value.set(this.v.x * .5 + .5, this.v.y * .5 + .5, Math.min(1, Math.max(0, fr * 2.4 - .7)));
