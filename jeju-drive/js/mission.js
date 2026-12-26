@@ -1,8 +1,8 @@
 // 코스마다 하나씩 있는 미니 미션
 // pick 길에서 줍기 · pass 옆을 지나가기 · stop 차 세우기 · slow 천천히 가기 · time 시간 안에 도착하기
 import * as T from 'three';
-import { clamp, lerp, sm, rng } from './map.js?v=134';
-import * as P from './props.js?v=134';
+import { clamp, lerp, sm, rng } from './map.js?v=135';
+import * as P from './props.js?v=135';
 
 export const MISSIONS = {
   saryeoni: { k: 'slow', what: 'deer', t: '노루 먼저 보내기', n: 3, m: 5, max: 30, ask: '미션! 속도를 줄이고 노루가 건널 때까지 기다려 주세요', ok: '노루 3마리가 무사히 길을 건넜어요' },

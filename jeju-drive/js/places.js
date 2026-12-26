@@ -1,8 +1,8 @@
 // 새 코스 10곳에만 있는 풍경: 청보리밭, 녹차밭, 메밀밭, 동백나무, 분홍 억새, 등대, 초가집, 주상절리, 조각 공원
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { clamp, lerp, sm, rng } from './map.js?v=134';
-import * as X from './tex.js?v=134';
+import { clamp, lerp, sm, rng } from './map.js?v=135';
+import * as X from './tex.js?v=135';
 const KX = Math.cos(33.38 * Math.PI / 180) * 111320 * .4, KZ = 110950 * .4, at = (la, lo) => [(lo - 126.55) * KX, -(la - 33.38) * KZ];
 const std = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: .8, envMapIntensity: .5, ...o }), box = (w, h, d, x, y, z) => new T.BoxGeometry(w, h, d).translate(x, y, z);
 const [GX, GZ] = at(33.1693, 126.2720), [BX, BZ] = at(33.4085, 126.2285), [UX, UZ] = at(33.505, 126.955);

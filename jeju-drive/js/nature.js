@@ -1,9 +1,9 @@
 // 제주 땅의 고화질 재질: 땅, 젖은 도로, 갓길, 현무암 돌담, 나무, 풀, 억새, 전봇대
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { clamp, lerp, sm, rng, whole } from './map.js?v=134';
-import { NOISE } from './sky.js?v=134';
-import * as X from './tex.js?v=134';
+import { clamp, lerp, sm, rng, whole } from './map.js?v=135';
+import { NOISE } from './sky.js?v=135';
+import * as X from './tex.js?v=135';
 
 const BUMP = 'vec3 bmp(vec3 p,vec3 n,float h,float k){vec3 sx=dFdx(p),sy=dFdy(p),r1=cross(sy,n),r2=cross(n,sx);float d=dot(sx,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(d)*n-k*g);}';
 const BACK = k => `{float bk=pow(max(dot(normalize(vViewPosition),-directLight.direction),0.),3.);outgoingLight+=diffuseColor.rgb*vec3(1.15,1.12,.5)*directLight.color*(bk*${k}+.05);}\n#include <opaque_fragment>`;
