@@ -31,7 +31,7 @@ section>*{pointer-events:auto}
 #credit{position:absolute;left:var(--l);right:var(--r);bottom:5px;margin:0;font-size:11px;color:#fff;text-shadow:0 1px 3px #000a;opacity:.9;transition:opacity .3s}#credit a{color:inherit}[data-mode=drive] #credit{opacity:0;visibility:hidden}
 #start{width:230px;margin-top:24px;font-size:21px;min-height:60px}
 #say{position:absolute;left:0;top:0;background:#fff;color:var(--ink);font-weight:700;font-size:18px;padding:8px 16px;border-radius:16px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}#say.on{opacity:1}#say:after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-8px;border:8px solid transparent;border-top-color:#fff;border-bottom:0}
-#skip{display:none;position:absolute;right:var(--r);bottom:var(--b);background:#fff7e8e6;border-radius:11px;padding:11px 18px;font-weight:700}[data-mode=board] #skip{display:block}[data-mode=board] #credit{opacity:0}
+
 /* 운전 화면: 도로 표지판 모양의 길 안내 */
 #nav{position:absolute;left:var(--l);top:var(--t);display:flex;gap:14px;align-items:center;background:var(--sign);color:#fff;border-radius:13px;padding:10px 20px 11px 13px;box-shadow:0 0 0 3px #fff,0 8px 26px #0004;min-width:236px}
 #arrow{width:52px;height:52px;fill:#fff;flex:none}#arrow path{display:none}#arrow[data-d=u] .u,#arrow[data-d=r] .r,#arrow[data-d=l] .l,#arrow[data-d=g] .g{display:block}

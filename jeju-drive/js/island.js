@@ -1,13 +1,13 @@
 // 제주 섬 전체: 길 찾기는 섬 전체를 한 번에, 풍경은 차 둘레만 조각(168m)으로 만들고 멀어지면 지운다
 import * as T from 'three';
-import { MILLS } from './courses.js?v=90';
+import { MILLS } from './courses.js?v=93';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { Course, clamp, lerp, sm, rng } from './map.js?v=90';
-import { World, SUN, HAZE } from './world.js?v=90';
-import { Forest } from './forest.js?v=90';
-import * as X from './tex.js?v=90';
-import { Bricks, mats, photo } from './build.js?v=90';
-import { PLACES, BEACHES, lift, inGapa, inBiya, inUdo, inBay } from './places.js?v=90';
+import { Course, clamp, lerp, sm, rng } from './map.js?v=93';
+import { World, SUN, HAZE } from './world.js?v=93';
+import { Forest } from './forest.js?v=93';
+import * as X from './tex.js?v=93';
+import { Bricks, mats, photo } from './build.js?v=93';
+import { PLACES, BEACHES, lift, inGapa, inBiya, inUdo, inBay } from './places.js?v=93';
 
 const CH = 168, NC = 32, HC = 12, SL = 8, AT = CH * SL, PX = 1024, hk = (i, j) => (i + 2000) * 4096 + j + 2000, ck = (i, j) => (i + 500) * 1000 + j + 500, mod = (a, n) => ((a % n) + n) % n;
 const FIELD = 1, WOOD = 2, GRASS = 3, TOWN = 4, ORANGE = 5, SCRUB = 6, BEACH = 7;
