@@ -1,20 +1,21 @@
 import * as T from 'three';
-import { Post } from './post.js?v=135';
+import { Post } from './post.js?v=138';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { Course, clamp, lerp, sm, rng, rest, paced, whole as drain } from './map.js?v=135';
-import { World, sky, SUN, HAZE, ZEN, SKY, DAY } from './world.js?v=135';
-import { PHOTO } from './sky.js?v=135';
-import { SHOPS } from './tex.js?v=135';
-import { CARS, buildCar, buildBus } from './cars.js?v=135';
-import { Rubble, Wreck, Wake, wave } from './smash.js?v=135';
-import { loadCrew, POSE } from './crew.js?v=135';
-import { sound } from './audio.js?v=135';
-import { GS } from './airport.js?v=135';
-import { WAYS } from './ways.js?v=135';
-import { COURSES } from './courses.js?v=135';
-import { SPOTS } from './spots.js?v=135'; const NC = COURSES.length, LIFT = { jeoji: 108, wimi: -28, jusang: 92, darang: -35, udo: -66, saebyeol: -84 }; // 이름표가 겹치지 않게 위아래로 비키는 정도
-import { Missions, MISSIONS } from './mission.js?v=135';
-import { MENU, PURSE, won, icon, meal, bag } from './burger.js?v=135';
+import { Course, clamp, lerp, sm, rng, rest, paced, whole as drain } from './map.js?v=138';
+import { World, sky, SUN, HAZE, ZEN, SKY, DAY } from './world.js?v=138';
+import { PHOTO } from './sky.js?v=138';
+import { SHOPS } from './tex.js?v=138';
+import { CARS, buildCar, buildBus } from './cars.js?v=138';
+import { Rubble, Wreck, Wake, wave } from './smash.js?v=138';
+import { loadCrew, POSE } from './crew.js?v=138';
+import { sound } from './audio.js?v=138';
+import { GS } from './airport.js?v=138';
+import { WAYS } from './ways.js?v=138';
+import { COURSES } from './courses.js?v=138';
+import { SPOTS } from './spots.js?v=138';
+import { VIP, locked, unlock } from './vip.js?v=138'; const NC = COURSES.length, LIFT = { jeoji: 108, wimi: -28, jusang: 92, darang: -35, udo: -66, saebyeol: -84 }; // 이름표가 겹치지 않게 위아래로 비키는 정도
+import { Missions, MISSIONS } from './mission.js?v=138';
+import { MENU, PURSE, won, icon, meal, bag } from './burger.js?v=138';
 
 // ===== 난이도와 느낌은 여기서 조절 =====
 const CFG = { limit: 60, traffic: 13, trafficLow: 8, goalR: 11, power: .68 };
@@ -37,7 +38,7 @@ function view() { G.vo = shift(); slide(1); }
 function slide(k) { const t = G.vt ||= shift(); if (k == 1) G.vo = [...(G.vt = shift())]; else for (let i = 0; i < 2; i++) G.vo[i] = lerp(G.vo[i], t[i], k); if (Math.abs(G.vo[0]) + Math.abs(G.vo[1]) > .5) cam.setViewOffset(V.w, V.h, G.vo[0], G.vo[1], V.w, V.h); else if (cam.view?.enabled) cam.clearViewOffset(); cam.updateProjectionMatrix(); }
 
 // ===== 상태 =====
-document.getElementById('ver').textContent = 'v.1.4'; // 사람이 보는 버전. 공개할 때마다 올린다 (?v= 번호는 캐시용으로 따로 센다)
+document.getElementById('ver').textContent = 'v.1.5'; // 사람이 보는 버전. 공개할 때마다 올린다 (?v= 번호는 캐시용으로 따로 센다)
 const G = window.DRIVE = { mode: 'load', car: 0, course: 'iho', dest: store.get('go') || 'iho', col: CARS.map(() => 0), sea: store.get('sea') ?? true, t: 0, time: 0, got: 0, safe: 100, camN: 0, auto: Q.has('auto') };
 const inp = { gas: 0, brake: 0, steer: 0, hand: 0 }, keys = {}; let C, W, me, K, fleet = [], traffic = [], fruit, chev, dust, toastT = 0, rub, wreck, wake, mis;
 // 목적지마다 다른 말과 숫자. 출발은 언제나 제주공항 1층 도착장. 좌표는 실제 위도와 경도
@@ -51,9 +52,9 @@ function use(n, k = 'coast') { swap(n); PHOTO.on.value = W.isReal && PHOTO.map.v
 function mist(k) { const w = C.isl && me ? sm(.3, 1, W.woody(me.x, me.z)) * (1 - sm(8, 45, me.alt)) : 0; G.wd = lerp(G.wd || 0, w, k); post.U.fog.value = lerp(.00042, .0030, G.wd) * (C.isl && G.mode != 'title' && cs().fog || 1); post.U.ray.value = lerp(1, 2.1, G.wd); post.U.re.value = W.isReal || 0; const g = W.isReal && C.isl && DAY.n == 'coast' ? G.wd : 0; hemi.intensity = DAY.s * (1 + 1.9 * g); hemi.color.copy(DAY.sky).lerp(LEAFY, .45 * g); }
 const LEAFY = new T.Color('#d9e8c0'); // 자유 주행으로 숲에 들어서면 잎 사이로 드는 빛만큼 그늘을 밝힌다
 // 제주 전체 지도는 차를 고르는 동안 뒤에서 준비한다
-let islP; const island = () => islP ||= (async () => { const [{ Island, IslandMap, toIsl, toIho, isl }, L, B] = await Promise.all([import('./island.js?v=135'), fetch('data/isl-land.json?v=2').then(r => r.json()), fetch('data/isl-road.json?v=6').then(r => r.json())]), c = new IslandMap(L, B, DEST), w = new Island(S, c, lo); w.G.visible = false; await w.build(t => { $('hwhat').textContent = t; }); const st = { C: c, W: w }; tour(st); IM = { C: c, W: w, toIsl, toIho, isl }; whole(); IM.outs = outs(); stages.isl = st; if (G.mode == 'pick' || G.mode == 'title') route(G.sea); return st; })().catch(e => { islP = null; throw e; });
+let islP; const island = () => islP ||= (async () => { const [{ Island, IslandMap, toIsl, toIho, isl }, L, B] = await Promise.all([import('./island.js?v=138'), fetch('data/isl-land.json?v=2').then(r => r.json()), fetch('data/isl-road.json?v=6').then(r => r.json())]), c = new IslandMap(L, B, DEST), w = new Island(S, c, lo); w.G.visible = false; await w.build(t => { $('hwhat').textContent = t; }); const st = { C: c, W: w }; tour(st); IM = { C: c, W: w, toIsl, toIho, isl }; whole(); IM.outs = outs(); stages.isl = st; if (G.mode == 'pick' || G.mode == 'title') route(G.sea); return st; })().catch(e => { islP = null; throw e; });
 // 실사 코스를 고를 때만 사진 소재를 내려받는다. 못 받으면 원래 모습으로 달린다
-const real = async () => { try { const M = await import('./real.js?v=135'); $('hwhat').textContent = '실사 숲과 바다를 불러오는 중'; const a = await M.assets(lo); for (const w of [IM.W, stages.iho.W]) if (!w.groundReal) Object.assign(w, M.REAL, { gl: R }); return a; } catch (e) { console.warn('실사 소재를 받지 못했어요', e); return null; } };
+const real = async () => { try { const M = await import('./real.js?v=138'); $('hwhat').textContent = '실사 숲과 바다를 불러오는 중'; const a = await M.assets(lo); for (const w of [IM.W, stages.iho.W]) if (!w.groundReal) Object.assign(w, M.REAL, { gl: R }); return a; } catch (e) { console.warn('실사 소재를 받지 못했어요', e); return null; } };
 // 공항 지도 가장자리에서 섬 지도로 이어지는 길
 function outs() { const A = stages.iho.C, o = []; for (const r of A.roads) if (r.t != 'lane' && !r.nl && !r.dt) for (const e of [0, 1]) { const q = A.at(r, e ? r.len : 0); if (A.inside(q.x, q.z, 12)) continue; const [x, z] = IM.toIsl(q.x, q.z), n = IM.C.near(x, z, 16, t => t.t != 'lane'); if (n && n.d < 8 && Math.abs(n.dx * q.dx + n.dz * q.dz) > .85) o.push({ k: r.o + (e ? r.n - 1 : 0), n, h: e ? [q.dx, q.dz] : [-q.dx, -q.dz] }); } return o; }
 function aim(x, z, name) { G.goal = { x, z, y: C.road(x, z), name }; W.goalRing.position.set(x, G.goal.y + 1.2, z); }
@@ -183,15 +184,15 @@ async function showCar() {
   const n = ++SH.n, L = $('show').children; try { const s = await shot(G.car, G.col[G.car]); if (n != SH.n) return; const on = $('show').querySelector('.on'); if (on && on.src == s) return; const m = on == L[0] ? L[1] : L[0]; m.src = s; await m.decode().catch(() => { }); if (n != SH.n) return; on?.classList.remove('on'); m.classList.add('on'); } catch { }
 }
 function pick(i, first) {
-  G.car = (i + CARS.length) % CARS.length; const c = CARS[G.car], g = fleet[G.car]; store.set('car', G.car); $('kind').textContent = c.kind; $('name').textContent = c.name; $('note').textContent = touch && c.fly ? '날기 단추를 누르면 하늘 100m로 날아오르고, 한 번 더 누르면 땅으로 내려와요.' : c.note;
+  G.car = (i + CARS.length) % CARS.length; const c = CARS[G.car], g = fleet[G.car]; store.set('car', G.car); const vp = VIP[c.id], lk = locked(c.id); $('kind').innerHTML = c.kind + (vp ? `<em class="vipT">${lk ? '🔒 ' : ''}VIP 후원자 전용</em>` : ''); $('panel').classList.toggle('vip', !!vp); $('go').textContent = lk ? '🍊 응원하고 열기' : '이 차로 코스 고르기'; $('name').textContent = c.name; if (vp) $('note').innerHTML = '<b>이 차를 타면</b>' + vp.map(a => `<span>${touch && a[1] || a[0]}</span>`).join(''); else $('note').textContent = c.note;
   const st = [['최고 속도', c.vmax / 160, c.vmax + 'km/h'], ['가속', c.acc / 9.6, ''], ['코너링', (c.grip - 6) / 5.4, ''], ['비포장길', 1 - c.off * .95, '']]; $('stats').innerHTML = st.map(([n, v, t]) => `<div><span>${n}</span><i><b style="width:${Math.round(clamp(v, .08) * 100)}%"></b></i><em>${t}</em></div>`).join('');
   $('cols').innerHTML = c.colors.map(([n, a, b], k) => `<button type="button" aria-label="${n}" aria-pressed="${k == G.col[G.car]}" data-k="${k}" style="--a:${a};--b:${c.open ? a : b}"></button>`).join(''); g.userData.setColor(G.col[G.car]);
-  $('tabs').innerHTML = CARS.map((c, k) => `<button type="button" data-i="${k}" aria-pressed="${k == G.car}"><small>${c.kind}</small>${c.name}</button>`).join(''); if (first) G.pc = null; route(G.sea); showCar();
+  $('tabs').innerHTML = CARS.map((c, k) => `<button type="button" data-i="${k}" aria-pressed="${k == G.car}" class="${VIP[c.id] ? 'vip' : ''}"><small>${VIP[c.id] ? (locked(c.id) ? '🔒 ' : '') + 'VIP 전용' : c.kind}</small>${c.name}</button>`).join(''); if (first) G.pc = null; route(G.sea); showCar();
 }
 function setCourse(n) { pickDest(n == 'iho' ? 'iho' : n == 'bija' ? 'saryeoni' : G.dest == 'iho' ? 'free' : G.dest); }
 function pickDest(id) { if (id != 'free' && !DEST.some(d => d.id == id)) id = 'iho'; G.dest = id; G.course = id == 'iho' ? 'iho' : 'isl'; store.set('go', id); D.dataset.course = id; if (D.dataset.step == 'trip') spotLoad(); for (const b of $('trips').children) b.setAttribute('aria-pressed', b.dataset.id == id); $('depart').textContent = cs().go; for (const g of $('ways').children) g.classList.toggle('on', g.dataset.id == id); $('ways').querySelector('.on') && $('ways').append($('ways').querySelector('.on')); $('tname').textContent = DEST.find(d => d.id == id)?.n || '자유 주행'; const mt = MISSIONS[id]?.t || (id == 'iho' ? '감귤 모으기 · 해안도로 체험' : ''); $('tmis').textContent = mt; $('tmis').hidden = !mt; $('tpic').style.backgroundImage = `url(assets/trip/${id}.jpg?v=3)`; if (id == 'iho') $('via').textContent = '노을과 목마등대. 공항 1층 도착장에서 해안길로 달려요.'; if (stage && G.mode != 'drive') route(G.sea); }
 // 차를 고른 다음 코스를 고른다
-function step(n) { D.dataset.step = n; if (n == 'trip') { route(G.sea); spotLoad(); } }
+function step(n) { if (n == 'trip' && locked(CARS[G.car].id)) { D.dataset.step = 'car'; return vipAsk(); } D.dataset.step = n; if (n == 'trip') { route(G.sea); spotLoad(); } }
 const t0 = () => C.near(...[0, 2].map(i => stages.iho.W.lot.car(G.car)[i]), 12, r => r == C.gate)?.s ?? GS.g1; // 출발 자리
 // 지금 상황에 맞게 길을 다시 잡는다. 해달버거에 들를 때는 드라이브스루가 먼저, 그다음이 목적지
 function target() { const id = cs().id; return IM.C.dest[id] || IM.C.dest.saryeoni; }
@@ -338,7 +339,15 @@ function wide(f, tall) { const a = V.w / V.h; return a > 1.2 ? Math.atan(Math.ta
 const UP = new T.Vector3(0, 1, 0), TITLE = [-2.9, 1.0, 6.5, .22, 1.3, .9];
 const kv = new T.Vector3(), put = (p, o, x, y, z, ry, s) => { if (p.g.parent != o) o.add(p.g); if (p.sit) p.sit.value = o == S ? 0 : 1; if (o != S && y < .5 && W.kerb && G.mode != 'drive') { kv.set(x, 0, z).applyMatrix4(o.matrixWorld); y += p.ky = lerp(p.ky || 0, W.kerb(kv.x, kv.z), .35); } p.g.position.set(x, y, z); p.g.rotation.set(0, ry, 0); p.g.scale.setScalar(s); };
 const sayT = { t: 0 }; function say(i, text, d = 1.6) { if (!K) return; $('say').textContent = text; $('say').classList.add('on'); sayT.t = d; sayT.p = K.both[i]; }
-function depart() { if (G.mode != 'pick') return; sound.wake(); document.activeElement?.blur(); begin(1); } // 코스를 고르면 바로 출발한다
+// 후원 안내와 감사 코드 입력
+function vipAsk() { $('vipMsg').textContent = ''; $('vipCode').value = ''; $('vipBox').hidden = false; $('vipGive').focus(); }
+function vipShut() { $('vipBox').hidden = true; $('go').focus(); }
+async function vipSend(e) {
+  e.preventDefault(); const code = $('vipCode').value.trim(), msg = s => $('vipMsg').textContent = s; if (!code) return msg('코드를 입력해 주세요.'); if ($('vipGo').disabled) return; $('vipGo').disabled = true; msg('확인하는 중이에요.');
+  try { if (!await unlock(code)) return msg('코드가 맞지 않아요. 다시 확인해 주세요.'); vipShut(); pick(G.car); sound.hop(1); toast('응원 고마워요! 노을, 하늘이, 파도, 쿵쾅이가 모두 열렸어요.', 4); }
+  catch (x) { console.warn('vip', x); msg('열지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); } finally { $('vipGo').disabled = false; }
+}
+function depart() { if (G.mode != 'pick') return; if (locked(CARS[G.car].id)) return step('trip'); sound.wake(); document.activeElement?.blur(); begin(1); } // 코스를 고르면 바로 출발한다
 function acting(dt) { // 지금 장면에 맞는 자리와 자세
   if (!K) return; const t = G.t, m = G.mode, c = CARS[G.car], q = c.seat, [su, hae] = K.both, seat = p => { const i = p == hae; put(p, fleet[G.car], i ? -q.x : q.x, q.y, q.z, 0, q.s); }; su.hat.visible = !(m == 'drive' && !c.open && !G.out); for (const p of K.both) p.thin(m == 'drive' && G.camN != 2); hae.g.visible = m != 'pick'; if (m != 'drive') { su.g.visible = m != 'pick'; K.paws.visible = false; const cn = m == 'order' && G.o.st == 'yum' ? .1 : .3; if (cam.near != cn) { cam.near = cn; cam.updateProjectionMatrix(); } }
   if (m == 'title') { const g = fleet[G.car], e = g.worldToLocal(cam.position.clone()); K.both.forEach((p, i) => { const [x, , z] = [[.56, 0, c.L / 2 + .88], [-.68, 0, c.L / 2 + .3]][i], on = (t + i * 1.2) % 3.4 < 2.1, w = Math.abs(Math.sin((t + i * .4) * 7)) * (on ? .17 : 0); p.y = lerp(p.y, w, 1 - Math.exp(-dt * 26)); put(p, g, x, p.y, z, Math.atan2(e.x - x, e.z - z), 1); p.pose(on ? POSE.glad(t + i) : POSE.idle(t, i * 2), dt, 12); }); }
@@ -415,10 +424,10 @@ G.step = (s, n = 1) => { for (let i = 0; i < n; i++) update(s); draw(); }; G.sim
 
 // ===== 조작 =====
 const KM = { ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'brake', KeyS: 'brake', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', Space: 'hand' };
-addEventListener('keydown', e => { if (G.spot) { if (!e.repeat && ['Enter', 'Space', 'Escape'].includes(e.code)) { e.preventDefault(); G.spotEnd(); } return; } if (G.film) { if (!e.repeat && ['Enter', 'Space', 'Escape'].includes(e.code)) { e.preventDefault(); filmEnd(); } return; } if (e.target.closest?.('button') && (e.code == 'Space' || e.code == 'Enter') && G.mode != 'drive') return; const k = KM[e.code]; if (G.mode == 'pick') { if (D.dataset.step == 'trip') { const b = [...$('trips').children], i = b.findIndex(x => x.dataset.id == G.dest), d = { l: -1, r: 1 }[k] || 0; if (d) pickDest(b[(i + d + b.length) % b.length].dataset.id); if (e.code == 'Enter') depart(); if (e.code == 'Escape') step('car'); return; } if (k == 'l') pick(G.car - 1); if (k == 'r') pick(G.car + 1); if (e.code == 'Enter') step('trip'); return; } if (G.mode == 'title') { if (e.code == 'Enter' || e.code == 'Space') { e.preventDefault(); opening(); } return; } if (G.mode == 'order') { if (G.o.st == 'menu' && !e.repeat) { const i = +e.key - 1; if (MENU[i]) cart(MENU[i].id); if (e.code == 'Enter' && !e.target.closest?.('button')) buy(); if (e.code == 'Escape') leave(); } return; } if (k) { keys[k] = 1; e.preventDefault(); } if (e.repeat || G.mode != 'drive') return; if (mis.q && /^(Digit|Numpad)[1-3]$/.test(e.code)) mis.answer(+e.code.at(-1) - 1); if (e.code == 'KeyC') G.camN = (G.camN + 1) % 4; if (e.code == 'KeyF' && !e.repeat) fly(); if (e.code == 'KeyR') back(); if (e.code == 'KeyM') mute(); if (e.code == 'KeyN') $('mapBox').click(); if (e.code == 'Escape') again(); });
+addEventListener('keydown', e => { if (!$('vipBox').hidden) { if (e.code == 'Escape') vipShut(); return; } if (G.spot) { if (!e.repeat && ['Enter', 'Space', 'Escape'].includes(e.code)) { e.preventDefault(); G.spotEnd(); } return; } if (G.film) { if (!e.repeat && ['Enter', 'Space', 'Escape'].includes(e.code)) { e.preventDefault(); filmEnd(); } return; } if (e.target.closest?.('button') && (e.code == 'Space' || e.code == 'Enter') && G.mode != 'drive') return; const k = KM[e.code]; if (G.mode == 'pick') { if (D.dataset.step == 'trip') { const b = [...$('trips').children], i = b.findIndex(x => x.dataset.id == G.dest), d = { l: -1, r: 1 }[k] || 0; if (d) pickDest(b[(i + d + b.length) % b.length].dataset.id); if (e.code == 'Enter') depart(); if (e.code == 'Escape') step('car'); return; } if (k == 'l') pick(G.car - 1); if (k == 'r') pick(G.car + 1); if (e.code == 'Enter') step('trip'); return; } if (G.mode == 'title') { if (e.code == 'Enter' || e.code == 'Space') { e.preventDefault(); opening(); } return; } if (G.mode == 'order') { if (G.o.st == 'menu' && !e.repeat) { const i = +e.key - 1; if (MENU[i]) cart(MENU[i].id); if (e.code == 'Enter' && !e.target.closest?.('button')) buy(); if (e.code == 'Escape') leave(); } return; } if (k) { keys[k] = 1; e.preventDefault(); } if (e.repeat || G.mode != 'drive') return; if (mis.q && /^(Digit|Numpad)[1-3]$/.test(e.code)) mis.answer(+e.code.at(-1) - 1); if (e.code == 'KeyC') G.camN = (G.camN + 1) % 4; if (e.code == 'KeyF' && !e.repeat) fly(); if (e.code == 'KeyR') back(); if (e.code == 'KeyM') mute(); if (e.code == 'KeyN') $('mapBox').click(); if (e.code == 'Escape') again(); });
 addEventListener('keyup', e => { const k = KM[e.code]; if (k) keys[k] = 0; }); addEventListener('blur', () => { for (const k in keys) keys[k] = 0; inp.gas = inp.brake = inp.steer = 0; });
 const hold = (e, f) => { const el = $(e); el.addEventListener('pointerdown', v => { v.preventDefault(); try { el.setPointerCapture(v.pointerId); } catch { } el.classList.add('on'); f(1); }); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, () => { el.classList.remove('on'); f(0); }); }; hold('gas', v => inp.gas = v); hold('brk', v => inp.brake = v);
 { const p = $('steer'), k = $('knob'); let id = null, x0 = 0; const w = () => p.offsetWidth * .34, mv = e => { if (e.pointerId !== id) return; const d = clamp((V.at(e)[0] - x0) / w(), -1, 1); inp.steer = Math.sign(d) * Math.abs(d) ** 1.35; k.style.transform = `translateX(${d * w()}px)`; }, up = e => { if (e.pointerId !== id) return; id = null; inp.steer = 0; k.style.transform = ''; p.classList.remove('on'); }; p.addEventListener('pointerdown', e => { if (id !== null) return; e.preventDefault(); id = e.pointerId; x0 = V.at(e)[0]; try { p.setPointerCapture(id); } catch { } p.classList.add('on'); }); p.addEventListener('pointermove', mv); p.addEventListener('pointerup', up); p.addEventListener('pointercancel', up); }
 const mute = () => { const o = sound.toggle(); $('snd').classList.toggle('off', !o); $('snd').setAttribute('aria-label', o ? '소리 끄기' : '소리 켜기'); };
-$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) pick(+b.dataset.i); }; $('cols').onclick = e => { const b = e.target.closest('button'); if (b) { G.col[G.car] = +b.dataset.k; pick(G.car); } }; $('via2').onclick = () => setVia(!G.stop); $('trips').onclick = e => { const b = e.target.closest('button'); if (b) pickDest(b.dataset.id); }; $('mapBox').onclick = () => { G.big = !G.big; island().catch(() => { }); }; $('rSea').onclick = () => route(true); $('rFast').onclick = () => route(false); $('go').onclick = () => step('trip'); $('tback').onclick = () => step('car'); $('depart').onclick = depart; $('start').onclick = opening; $('filmX').onclick = filmEnd; $('spotX').onclick = () => G.spotEnd?.(); $('snd').onclick = mute; $('cam').onclick = () => G.camN = (G.camN + 1) % 4; $('back').onclick = back; $('fly').onclick = fly; $('quit').onclick = () => again(); $('retry').onclick = () => begin(); $('other').onclick = () => again('trip'); $('foods').onclick = e => { const b = e.target.closest('button'); if (b) cart(b.dataset.id); }; $('buy').onclick = buy; $('pass').onclick = leave; $('freeB').onclick = () => again('free'); document.addEventListener('contextmenu', e => touch && e.preventDefault());
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) pick(+b.dataset.i); }; $('cols').onclick = e => { const b = e.target.closest('button'); if (b) { G.col[G.car] = +b.dataset.k; pick(G.car); } }; $('via2').onclick = () => setVia(!G.stop); $('trips').onclick = e => { const b = e.target.closest('button'); if (b) pickDest(b.dataset.id); }; $('mapBox').onclick = () => { G.big = !G.big; island().catch(() => { }); }; $('rSea').onclick = () => route(true); $('rFast').onclick = () => route(false); $('go').onclick = () => step('trip'); $('vipClose').onclick = vipShut; $('vipForm').onsubmit = vipSend; if (touch) { $('vipCode').readOnly = VIEW.rot; $('vipCode').onclick = () => { $('vipCode').readOnly = VIEW.rot; if (!VIEW.rot) return; const s = prompt('감사 코드를 입력해 주세요', $('vipCode').value); if (s !== null) $('vipCode').value = s; }; } $('tback').onclick = () => step('car'); $('depart').onclick = depart; $('start').onclick = opening; $('filmX').onclick = filmEnd; $('spotX').onclick = () => G.spotEnd?.(); $('snd').onclick = mute; $('cam').onclick = () => G.camN = (G.camN + 1) % 4; $('back').onclick = back; $('fly').onclick = fly; $('quit').onclick = () => again(); $('retry').onclick = () => begin(); $('other').onclick = () => again('trip'); $('foods').onclick = e => { const b = e.target.closest('button'); if (b) cart(b.dataset.id); }; $('buy').onclick = buy; $('pass').onclick = leave; $('freeB').onclick = () => again('free'); document.addEventListener('contextmenu', e => touch && e.preventDefault());
 boot().catch(e => { console.error(e); $('what').textContent = '게임을 불러오지 못했어요. 새로고침해 주세요.'; });

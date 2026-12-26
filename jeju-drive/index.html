@@ -28,7 +28,7 @@ VIEW.check = () => { if (matchMedia('(pointer:coarse)').matches && innerHeight >
 if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check); setInterval(VIEW.check, 1000);
 </script>
 <!-- 고쳐서 올릴 때마다 v 숫자를 올린다. 안 올리면 예전 파일이 섞여 보인다 -->
-<link rel="stylesheet" href="style.css?v=135">
+<link rel="stylesheet" href="style.css?v=138">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -49,6 +49,15 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
   </aside>
   <nav id="tabs" aria-label="렌터카 고르기"></nav>
 </section>
+
+<div id="vipBox" role="dialog" aria-modal="true" aria-labelledby="vipH" hidden><form id="vipForm" autocomplete="off">
+  <h2 id="vipH">VIP 후원자 전용 차예요!</h2>
+  <p>귤 한 박스로 응원해 주시면 감사 코드를 드려요. 코드를 넣으면 노을, 하늘이, 파도, 쿵쾅이가 모두 열려요.<br>붉은 폭풍에서 받은 코드도 그대로 쓸 수 있어요.</p>
+  <a id="vipGive" href="https://litt.ly/xiao_otters" target="_blank" rel="noopener">🍊 귤 한 박스 응원하기</a>
+  <small>후원은 꼭 어른과 함께해 주세요.</small>
+  <div><input id="vipCode" aria-label="감사 코드" placeholder="감사 코드" maxlength="40" autocapitalize="characters" spellcheck="false"><button id="vipGo" type="submit">잠금 풀기</button></div>
+  <p id="vipMsg" role="status"></p><button id="vipClose" type="button">닫기</button>
+</form></div>
 
 <section id="trip">
   <header><button type="button" id="tback" aria-label="차 고르기로 돌아가기"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg></button><h2>지도에서 달릴 길을 골라 주세요</h2></header>
@@ -84,6 +93,6 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
 <div id="say" aria-hidden="true"></div><div id="toast" role="status"></div><div id="flash"></div><div id="fade"></div>
 <p id="credit">도로·건물 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) · 지형 Terrain Tiles (SRTM, USGS) · 실사 소재 Poly Haven (CC0) · 실제 지도를 줄여 만든 게임이라 거리와 모양이 다릅니다</p>
 <p id="ver" aria-label="게임 버전"></p>
-<script type="module" src="js/game.js?v=135"></script>
+<script type="module" src="js/game.js?v=138"></script>
 </body>
 </html>
