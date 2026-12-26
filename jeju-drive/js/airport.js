@@ -1,11 +1,11 @@
 // 제주공항 1층 도착장: 게이트, 3층 출발 고가, 순환로, 주차장, 활주로 쪽 비행기. 길 모양은 실제 지도를 따른다
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { clamp, lerp, sm, rng } from './map.js?v=146';
-import { CARS, buildCar, buildBus } from './cars.js?v=146';
-import * as X from './tex.js?v=146';
-import { mark, claim, settle } from './smash.js?v=146';
-import { Bricks, mats, HALL, GATE, STUCCO } from './build.js?v=146';
+import { clamp, lerp, sm, rng } from './map.js?v=170';
+import { CARS, buildCar, buildBus } from './cars.js?v=170';
+import * as X from './tex.js?v=170';
+import { mark, claim, settle } from './smash.js?v=170';
+import { Bricks, mats, HALL, GATE, STUCCO } from './build.js?v=170';
 
 export const AP = { x: 818, z: -150, r: 165 }; // 공항 안쪽 범위
 // 순환로에서 도로 시작부터 잰 자리: 1층 앞 직선, 서쪽 굽이, 남쪽 굽이, 공항로로 나가는 곳, 사거리
@@ -50,7 +50,7 @@ export const AIRPORT = {
       for (let i = 1; i < st.length; i++) if (up(st[i].s) < 2.4) for (const c of [-3.5, 3.5]) this.solids.push([st[i - 1].x - st[i - 1].dz * c, st[i - 1].z + st[i - 1].dx * c, st[i].x - st[i].dz * c, st[i].z + st[i].dx * c]);
       for (const e of di ? [] : [0, st.length - 1]) { const q = st[e]; this.solids.push([q.x + q.dz * 3.4, q.z - q.dx * 3.4, q.x - q.dz * 3.4, q.z + q.dx * 3.4]); }
       for (let s = di ? 8 : 44; s < L - 6; s += 13) if (up(s) > 2.6) { const q = C.at(r, s), y0 = C.road(q.x, q.z), h = up(s); for (const c of [0, 2.6, -2.6]) { const x = q.x - q.dz * c, z = q.z + q.dx * c, e = C.near(x, z, 12); if (e && e.e < .75) continue; col.push(cy(.52, .52, h - 1.3, x, y0 + (h - 1.3) / 2 - .2, z, 18), new T.BoxGeometry(6.2, .75, 1.1).rotateY(Math.atan2(-q.dx, -q.dz)).translate(q.x, y0 + h - 1.25, q.z)); this.points.push([x, z, .62]); break; } }
-      if (!di) this.deckEnd = st[0];
+      if (!di) { this.deckEnd = st[0]; this.rampSt = st.map(q => ({ ...q, up: up(q.s) })); }
     });
     const cm = std(0xffffff, .92, { map: X.tx(X.cv(256, 256, (g, n) => { const r = rng(31); g.fillStyle = '#b9b6ad'; g.fillRect(0, 0, n, n); for (let i = 0; i < 5200; i++) { const v = 130 + r() * 90; g.fillStyle = `rgba(${v},${v - 2},${v - 8},.35)`; g.fillRect(r() * n, r() * n, 1 + r() * 3, 1 + r() * 3); } for (let i = 0; i < 26; i++) { const x = r() * n, q = g.createLinearGradient(0, 0, 0, n); q.addColorStop(0, 'rgba(70,66,58,.13)'); q.addColorStop(1, 'rgba(70,66,58,0)'); g.fillStyle = q; g.fillRect(x, 0, 2 + r() * 9, n * (.3 + r() * .7)); } }), { rep: 1 }) }); cm.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wp;').replace('#include <project_vertex>', '#include <project_vertex>\nwp=(modelMatrix*vec4(transformed,1.)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 wp;').replace('#include <map_fragment>', 'vec3 gn=abs(normalize(cross(dFdx(wp),dFdy(wp))));diffuseColor.rgb*=gn.y>.7?texture2D(map,wp.xz*.09).ggg*.92:texture2D(map,vec2((gn.x>gn.z?wp.z:wp.x)*.13,wp.y*.17)).rgb;'); };
     const flat = slab.map(g => { g.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2)); g.computeVertexNormals(); return g; }), cs = nu(col); cs.setAttribute('uv', new T.Float32BufferAttribute(new Float32Array(cs.attributes.position.count * 2), 2)); add(mergeGeometries(flat), cm, { cast: 1 }); add(cs, cm, { cast: 1 });

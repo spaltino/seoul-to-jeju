@@ -28,7 +28,7 @@ VIEW.check = () => { if (matchMedia('(pointer:coarse)').matches && innerHeight >
 if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check); setInterval(VIEW.check, 1000);
 </script>
 <!-- 고쳐서 올릴 때마다 v 숫자를 올린다. 안 올리면 예전 파일이 섞여 보인다 -->
-<link rel="stylesheet" href="style.css?v=146">
+<link rel="stylesheet" href="style.css?v=170">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -40,7 +40,7 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
 
 <section id="pick">
   <div id="show" aria-hidden="true"><img alt=""><img alt=""></div>
-  <header><p class="brand">제주 렌터카</p><h2>함께 달릴 차를<br>골라 주세요</h2></header>
+  <header><p class="brand">제주 렌터카</p><h2>함께 달릴 차를<br>골라 주세요</h2><button type="button" class="albO"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5h7l1.4 2.4H21V20H3V7.4h4.1zM12 17.4a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4z"/></svg>사진첩 <b class="albC">0/50</b></button></header>
   <aside id="panel">
     <div class="who"><small id="kind"></small><strong id="name"></strong><p id="note"></p></div>
     <div id="stats"></div>
@@ -60,7 +60,7 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
 </form></div>
 
 <section id="trip">
-  <header><button type="button" id="tback" aria-label="차 고르기로 돌아가기"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg></button><h2>지도에서 달릴 길을 골라 주세요</h2></header>
+  <header><button type="button" id="tback" aria-label="차 고르기로 돌아가기"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="3"/></svg></button><h2>지도에서 달릴 길을 골라 주세요</h2><button type="button" class="albO"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5h7l1.4 2.4H21V20H3V7.4h4.1zM12 17.4a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4z"/></svg>사진첩 <b class="albC">0/50</b></button></header>
   <div id="isle"><div id="art"><img src="assets/isle.webp?v=3" alt="제주도 전체 지도" draggable="false"><svg id="ways" viewBox="0 0 1600 900" aria-hidden="true"></svg><div id="trips" role="group" aria-label="코스 고르기"></div></div></div>
   <aside id="tcard"><div id="tpic"></div><h3 id="tname"></h3><p id="via"></p><p id="tmis" hidden></p><div id="routes"><button type="button" id="rSea"><b>바다 길</b><small></small></button><button type="button" id="rFast"><b>빠른 길</b><small></small></button></div><button type="button" id="via2" aria-pressed="true"><i></i><span><b>해달버거 들르기</b><small>도령로 159 드라이브스루</small></span></button><button type="button" id="depart">출발</button></aside>
 </section>
@@ -70,13 +70,12 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
   <div id="score"><div id="gotBox"><i class="orange"></i><b id="got">0</b><span>감귤</span></div><div><i class="shield"></i><b id="safe">100</b><span>안전</span></div></div>
   <div id="mis"><i></i><span id="misT"></span><b id="misN"></b></div>
   <div id="fare" role="status"></div>
-  <div id="self"><img id="selfI" alt="백록담 앞에서 찍은 수달과 해달의 셀카"><small>한라산 백록담에서</small></div>
   <div id="pola"><canvas id="polaC" width="480" height="320"></canvas><small>형제섬 앞에서</small></div>
   <div id="quiz"><p id="quizQ"></p><div id="quizA"></div></div>
   <div id="mapBox"><canvas id="map" width="516" height="318" aria-label="코스 지도"></canvas><small>© OpenStreetMap</small></div>
-  <div id="btns"><button type="button" id="cam" aria-label="시점 바꾸기"><svg viewBox="0 0 24 24"><path d="M4 7h11v10H4zM16 11l5-3v8l-5-3z"/></svg></button><button type="button" id="back" aria-label="도로로 돌아가기"><svg viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 1-6.7 5h2.7a4.5 4.5 0 1 0 4-2.5V11L7 6.5 12 2z"/></svg></button><button type="button" id="snd" aria-label="소리 끄기"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16 8.5q3 3.5 0 7M18.5 6q5 6 0 12" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" id="quit" aria-label="차 고르기로 나가기"><svg viewBox="0 0 24 24"><path d="M6 4.5 12 10.5 18 4.5 19.5 6 13.5 12 19.5 18 18 19.5 12 13.5 6 19.5 4.5 18 10.5 12 4.5 6z"/></svg></button></div>
-  <div id="gauge"><svg viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="36" class="bg"/><circle cx="44" cy="44" r="36" id="ring"/></svg><b id="spd">0</b><small>km/h</small><i id="lim">60</i></div>
-  <p id="hint"><b>WASD</b> 운전 <b>Space</b> 드리프트 <b>C</b> 시점 <b>N</b> 섬 전체 지도 <b>R</b> 도로 복귀 <b>M</b> 소리<span id="hintF"> <b>F</b> 날기·내리기</span></p>
+  <div id="btns"><button type="button" class="albO" aria-label="사진첩 열기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5h7l1.4 2.4H21V20H3V7.4h4.1zM12 17.4a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4z"/></svg></button><button type="button" id="cam" aria-label="시점 바꾸기"><svg viewBox="0 0 24 24"><path d="M4 7h11v10H4zM16 11l5-3v8l-5-3z"/></svg></button><button type="button" id="back" aria-label="도로로 돌아가기"><svg viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 1-6.7 5h2.7a4.5 4.5 0 1 0 4-2.5V11L7 6.5 12 2z"/></svg></button><button type="button" id="snd" aria-label="소리 끄기"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16 8.5q3 3.5 0 7M18.5 6q5 6 0 12" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" id="quit" aria-label="차 고르기로 나가기"><svg viewBox="0 0 24 24"><path d="M6 4.5 12 10.5 18 4.5 19.5 6 13.5 12 19.5 18 18 19.5 12 13.5 6 19.5 4.5 18 10.5 12 4.5 6z"/></svg></button></div>
+  <div id="gauge"><svg viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="36" class="bg"/><circle cx="44" cy="44" r="36" id="ring"/></svg><b id="spd">0</b><small>km/h</small><div id="fuel" role="img"><svg class="p" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h10v18H4z"/><path d="M14 8l4 3v7a1.6 1.6 0 0 0 3 0V9l-3-3" fill="none" stroke="currentColor" stroke-width="2"/></svg><svg class="e" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2 5 14h6l-2 8 10-13h-6z"/></svg><span><u id="fuelB"></u></span></div><i id="lim">60</i></div>
+  <p id="hint"><b>WASD</b> 운전 <b>Space</b> 드리프트 <b>C</b> 시점 <b>N</b> 섬 전체 지도 <b>P</b> 사진첩 <b>R</b> 도로 복귀 <b>M</b> 소리<span id="hintF"> <b>F</b> 날기·내리기</span></p>
   <button type="button" id="fly" aria-label="하늘로 날거나 땅으로 내리기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 12H15V20H9V12H4Z"/></svg><b id="flyT">날기</b><kbd>F</kbd></button>
   <div id="steer" aria-label="방향 조절"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg><i id="knob"></i><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></div>
   <button type="button" id="brk">멈춤</button><button type="button" id="gas">가속</button>
@@ -92,9 +91,11 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
 <section id="order"><div class="menu"><p class="brand">해달버거 드라이브스루</p><h2>뭐 먹고 갈까요?</h2><p id="purse"></p><div id="foods"></div><button type="button" id="buy" class="main">먹고 싶은 걸 골라 주세요</button><button type="button" id="pass">그냥 지나가기</button></div></section>
 <div id="spot"><video id="spotV" playsinline preload="none"></video><div id="spotC"><h2 id="spotN"></h2><p id="spotI"></p></div><p id="spotT"></p><button type="button" id="spotX">건너뛰기</button></div>
 <section id="hop"><div><p class="brand" id="hopS">제주의 큰길</p><h2 id="hopT">제주 섬</h2><div class="track"><i id="hbar"></i></div><p id="hwhat">큰길 지도를 준비하는 중</p></div></section>
-<div id="bubs" aria-hidden="true"></div><div id="say" aria-hidden="true"></div><div id="toast" role="status"></div><div id="flash"></div><div id="fade"></div>
+<div id="yum"><img id="yumI" alt="햄버거를 먹는 수달과 해달"><p id="yumT"></p></div>
+<div id="bubs" aria-hidden="true"></div><div id="say" aria-hidden="true"></div><div id="toast" role="status"></div><div id="self" aria-hidden="true"><img id="selfI" alt=""><small><span id="selfT"></span><b id="selfN"></b></small></div><div id="flash"></div>
+<section id="album" role="dialog" aria-modal="true" aria-labelledby="albH" hidden><div class="book"><header><h2 id="albH">제주 사진첩</h2><b class="albC">0/50</b><div class="track"><i id="albB"></i></div><button type="button" id="albX" aria-label="사진첩 닫기"><svg viewBox="0 0 24 24"><path d="M6 4.5 12 10.5 18 4.5 19.5 6 13.5 12 19.5 18 18 19.5 12 13.5 6 19.5 4.5 18 10.5 12 4.5 6z"/></svg></button></header><div id="albG"></div><div id="albV" hidden><button type="button" id="albP" aria-label="이전 사진"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button><figure><img id="albI" alt=""><figcaption><b id="albT"></b><span id="albW"></span></figcaption></figure><button type="button" id="albN" aria-label="다음 사진"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div></div></section><div id="fade"></div>
 <p id="credit">도로·건물 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) · 지형 Terrain Tiles (SRTM, USGS) · 실사 소재 Poly Haven (CC0) · 실제 지도를 줄여 만든 게임이라 거리와 모양이 다릅니다</p>
 <p id="ver" aria-label="게임 버전"></p>
-<script type="module" src="js/game.js?v=146"></script>
+<script type="module" src="js/game.js?v=170"></script>
 </body>
 </html>

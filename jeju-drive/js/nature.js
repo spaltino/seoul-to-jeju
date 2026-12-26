@@ -1,9 +1,9 @@
 // 제주 땅의 고화질 재질: 땅, 젖은 도로, 갓길, 현무암 돌담, 나무, 풀, 억새, 전봇대
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { clamp, lerp, sm, rng, whole } from './map.js?v=146';
-import { NOISE } from './sky.js?v=146';
-import * as X from './tex.js?v=146';
+import { clamp, lerp, sm, rng, whole } from './map.js?v=170';
+import { NOISE } from './sky.js?v=170';
+import * as X from './tex.js?v=170';
 
 const BUMP = 'vec3 bmp(vec3 p,vec3 n,float h,float k){vec3 sx=dFdx(p),sy=dFdy(p),r1=cross(sy,n),r2=cross(n,sx);float d=dot(sx,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(d)*n-k*g);}';
 const BACK = k => `{float bk=pow(max(dot(normalize(vViewPosition),-directLight.direction),0.),3.);outgoingLight+=diffuseColor.rgb*vec3(1.15,1.12,.5)*directLight.color*(bk*${k}+.05);}\n#include <opaque_fragment>`;
@@ -49,7 +49,7 @@ rP=smoothstep(.60,.70,vn(q*.21+31.)*.62+n1*.20+n2*.2+wt*.05)*smoothstep(.0,.5,e)
     for (const r of [...C.roads].reverse()) { yield; const P = [], I = [], U = [], D = []; r.lift = r.t == 'lane' ? .0 : r.t == 'art' ? .015 : r.t == 'main' ? .045 : r.t == 'gate' ? .038 : r.t == 'ap' ? .02 : .03; this.ribbon(P, I, U, r, 0, r.len, 0, r.w, r.lift, 3, D); this.caps(P, I, U, D, r, 0, r.len); const g = this.geo(P, I, U); g.setAttribute('rd', new T.Float32BufferAttribute(D, 4)); (rs[r.t] ||= []).push(g); }
     let o = 1; for (const k of ['lane', 'art', 'ap', 'main2', 'coast', 'gate', 'main']) if (rs[k]) { yield; this.add(mergeGeometries(rs[k]), this.roadMat(o++), { order: o * .01 }); }
     // 차선: 다른 도로와 겹치는 곳은 비운다
-    for (const r of C.roads) { yield; if (r.t == 'lane') continue; const free = []; let a = -1; for (let s = 0; s <= r.len; s += 2) { const q = C.at(r, s), n = C.near(q.x, q.z, 12, e => e != r && e.t != 'lane'), ok = !(n && n.e < 2.5) && s > 1 && s < r.len - 3; if (ok && a < 0) a = s; if ((!ok || s + 2 > r.len) && a >= 0) { if (s - a > 5) free.push([a, s]); a = -1; } } r.free = free;
+    for (const r of C.roads) { yield; if (r.t == 'lane') continue; const free = []; let a = -1; for (let s = 0; s <= r.len; s += 2) { const q = C.at(r, s), n = C.near(q.x, q.z, 12, e => e != r && e.t != 'lane'), ok = !(n && n.e < 2.5) && s > 1 && s < r.len - 3 && !(r.own && s > r.own[0] - 2 && s < r.own[1]); if (ok && a < 0) a = s; if ((!ok || s + 2 > r.len) && a >= 0) { if (s - a > 5) free.push([a, s]); a = -1; } } r.free = free;
       for (const [a, b] of free) { const e = r.w / 2 - .42, l = .06 + r.lift; for (const s of [-1, 1]) this.ribbon(W, WI, WU, r, a, b, s * e, .13, l); if (r.l == 4) { for (const s of [-.17, .17]) this.ribbon(Y, YI, YU, r, a, b, s, .13, l); for (let q = a + 2; q < b - 3; q += 9) for (const s of [-1, 1]) this.ribbon(W, WI, WU, r, q, q + 3.4, s * 3.35, .14, l); } else if (r.one) { if (r.w > 7) for (let q = a + 2; q < b - 3; q += 8) this.ribbon(W, WI, WU, r, q, q + 3.4, 0, .14, l); } else this.ribbon(Y, YI, YU, r, a, b, 0, .15, l); if (r.id < C.nm && b - a > 60) for (const [s, d] of [[a + 1, 1], [b - 5, -1]]) for (let x = -r.w / 2 + .8; x < r.w / 2 - .5; x += .95) this.ribbon(W, WI, WU, r, s, s + 3.4, x, .5, l); } }
     this.add(this.geo(W, WI, WU), this.paintMat(0xdedcd3), { order: .2 }); this.add(this.geo(Y, YI, YU), this.paintMat(0xe0a52a), { order: .2 }); yield* this.shoulder();
   },
@@ -99,7 +99,7 @@ rP=smoothstep(.60,.70,vn(q*.21+31.)*.62+n1*.20+n2*.2+wt*.05)*smoothstep(.0,.5,e)
     yield; this.scatter(palm, PL, { n: 'palm' }); yield; const q = lo ? .45 : 1, z = 1 / Math.sqrt(q);
     // 먼나무: 겨울에 빨간 열매가 달리는 제주 가로수
     const B1 = [[0, 4.9, .1, 1.15], [1.15, 4.1, .3, .95], [-1.05, 4.2, .45, .98], [.35, 4.0, -1.1, .95], [-.55, 3.75, -.8, .85], [.2, 3.7, 1.15, .9], [-.3, 5.6, -.2, .8]], B2 = [[.1, 5.2, 0, 1.0], [.95, 4.5, -.5, .9], [-1.2, 4.6, -.1, .85], [.1, 4.2, 1.0, .95], [-.4, 3.8, -1.05, .8], [1.1, 3.6, .7, .72]], br = b => mergeGeometries([seg([[0, -.3, 0], [.06, 1.3, .05], [-.04, 2.7, 0]], .19, .12, 7), ...b.slice(0, 5).map(c => seg([[-.04, 2.5, 0], [c[0] * .5, lerp(2.5, c[1], .55), c[2] * .5], [c[0], c[1] + .1, c[2]]], .085, .025, 5, 4))]), berry = this.leafMat(X.sprig('berry'), 1), leaf = this.leafMat(X.sprig('broad'), 1);
-    yield; const half = [[], []]; BR.forEach((t, i) => half[i % 2].push(t)); this.scatter([[this.crown(B1, 22 * q | 0, 1.35 * z, 11), berry], [br(B1), bark]], half[0], { n: 'holly' }); yield; this.scatter([[this.crown(B2, 24 * q | 0, 1.35 * z, 12), leaf], [br(B2), bark]], half[1], { n: 'broad' }); yield;
+    yield; const half = [[], []]; BR.forEach((t, i) => half[i % 2].push(t)); this.scatter([[this.crown(B1, 22 * q | 0, 1.35 * z, 11), berry], [br(B1), bark]], half[0], { n: 'holly' }); yield; this.scatter(this.round = [[this.crown(B2, 24 * q | 0, 1.35 * z, 12), leaf], [br(B2), bark]], half[1], { n: 'broad' }); this.leafy = leaf; yield;
     const PC = [[.3, 7.9, .1, 1.15, .42], [-1.0, 7.0, .5, 1.05, .38], [1.35, 6.6, -.4, 1.1, .38], [.1, 6.3, -1.3, 1.0, .38], [-.6, 5.6, -.7, .85, .36], [.9, 5.4, 1.0, .9, .36]]; this.scatter([[this.crown(PC, 24 * q | 0, 1.25 * z, 20), this.leafMat(X.leaves('pine'), 1.05)], [mergeGeometries([seg([[0, -.3, 0], [.25, 2.4, .1], [.02, 4.8, 0], [.3, 7.6, .1]], .24, .07, 8), ...PC.slice(1).map(c => seg([[.1, c[1] - .8, 0], [c[0] * .6, c[1] - .35, c[2] * .6], [c[0], c[1], c[2]]], .07, .02, 5, 4))]), pineB]], PN, { n: 'pine' }); yield;
     this.scatter([[this.crown([[0, 1.35, 0, .74], [.45, 1.02, .28, .58], [-.42, 1.05, .2, .6], [.05, 1.0, -.48, .58]], lo ? 5 : 10, lo ? 1.15 : .88, 31), this.leafMat(X.sprig('orange'), 1.05)]], OR, { far: 380, cell: 60 });
   },

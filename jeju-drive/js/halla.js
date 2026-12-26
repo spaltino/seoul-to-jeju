@@ -1,7 +1,8 @@
 // 한라산 꼭대기: 백록담 분화구와 전망대
 import * as T from 'three';
-import { clamp, lerp, sm, rng } from './map.js?v=146';
-import * as X from './tex.js?v=146';
+import { clamp, lerp, sm, rng } from './map.js?v=170';
+import * as X from './tex.js?v=170';
+import { Trails, trailD } from './trail.js?v=170';
 
 // 분화구 가운데와 크기, 물 높이, 전망대 자리(동쪽 능선)
 export const CR = { x: -637, z: 822, a: 104, b: 80, floor: 1023.2, rim: 1043, lake: 1024 }, DECK = { x: -526, z: 826, y: 1052, r: 20 };
@@ -16,8 +17,8 @@ export function summit(C) {
   // 데크 위에서는 데크 높이로 달린다
   const g = C.ground; C.ground = function (x, z, n) { return Math.abs(x - DECK.x) < 9.2 && Math.abs(z - DECK.z) < 14.2 ? DECK.y + .04 : g.call(this, x, z, n); };
 }
-// 전망대 앞은 바위를 세우지 않아 물이 보이게 한다
-export const calm = (x, z) => Math.hypot(x - DECK.x, z - DECK.z) < 75;
+// 전망대 앞은 바위를 세우지 않아 물이 보이게 하고, 탐방로 둘레도 고르게 둔다
+export const calm = (x, z) => Math.hypot(x - DECK.x, z - DECK.z) < 75 || trailD(x, z) < 13;
 // 물, 나무 데크, 난간, 표석. 가까이 갔을 때만 보인다
 export class Halla {
   constructor(W) {
@@ -30,9 +31,10 @@ export class Halla {
     const seg = this.seg = [[-w, -l, -w, l], [-w, -l, w, -l], [-w, l, w, l]]; for (const [x0, z0, x1, z1] of seg) { const L = Math.hypot(x1 - x0, z1 - z0), k = Math.round(L / 2), al = x1 == x0; for (let i = 0; i <= k; i++) bx(.12, 1.15, .12, lerp(x0, x1, i / k), .6, lerp(z0, z1, i / k), dark); for (const y of [.45, .8, 1.16]) bx(al ? .08 : L, y > 1 ? .1 : .06, al ? L : .08, (x0 + x1) / 2, y, (z0 + z1) / 2, wood); }
     // 표석
     const s = new T.Mesh(W.stone(12, 3, 1, 1, .5), rock); s.scale.set(1.15, 1.75, 1); s.position.set(-w + 2.4, 1.2, -l + 6.4); s.rotation.y = 1.25; s.castShadow = true; D.add(s); const t = new T.Mesh(new T.PlaneGeometry(1.2, 2.1), new T.MeshStandardMaterial({ transparent: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, map: X.tx(X.cv(256, 448, (c, a, b) => { c.clearRect(0, 0, a, b); c.fillStyle = '#17140f'; c.textAlign = 'center'; c.font = `84px ${X.FB}`; [...'백록담'].forEach((q, i) => c.fillText(q, a / 2, 100 + i * 100)); c.font = `44px ${X.FB}`; c.fillText('1,947m', a / 2, 385); })) })); t.position.set(-w + 2.4 + Math.sin(1.25) * .62, 1.35, -l + 6.4 + Math.cos(1.25) * .62); t.rotation.y = 1.25; D.add(t);
+    this.tr = new Trails(W);
     // 난간에는 부딪힌다
     for (const [a, b, e, f] of seg) { const m = Math.ceil(Math.hypot(e - a, f - b) / 7); for (let i = 0; i < m; i++) { const v = [DECK.x + lerp(a, e, i / m), DECK.z + lerp(b, f, i / m), DECK.x + lerp(a, e, (i + 1) / m), DECK.z + lerp(b, f, (i + 1) / m)], k = W.hk(Math.floor((v[0] + v[2]) / 20), Math.floor((v[1] + v[3]) / 20)), q = W.H.get(k); q ? q.push(v) : W.H.set(k, [v]); } }
   }
-  step(x, z) { this.g.visible = Math.hypot(x - CR.x, z - CR.z) < 2600; }
+  step(x, z) { this.tr.step(x, z); this.g.visible = Math.hypot(x - CR.x, z - CR.z) < 2600; }
   near(x, z, r) { return Math.hypot(x - DECK.x, z - DECK.z) < r; }
 }

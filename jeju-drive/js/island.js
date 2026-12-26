@@ -1,15 +1,17 @@
 // 제주 섬 전체: 길 찾기는 섬 전체를 한 번에, 풍경은 차 둘레만 조각(168m)으로 만들고 멀어지면 지운다
-import { summit, calm, Halla } from './halla.js?v=146';
+import { summit, calm, Halla } from './halla.js?v=170';
+import { trail, trailD, trailPaint } from './trail.js?v=170';
 import * as T from 'three';
-import { MILLS } from './courses.js?v=146';
+import { MILLS } from './courses.js?v=170';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { Course, clamp, lerp, sm, rng, whole } from './map.js?v=146';
-import { World, SUN, HAZE } from './world.js?v=146';
-import { Forest } from './forest.js?v=146';
-import * as X from './tex.js?v=146';
-import { Bricks, mats, photo } from './build.js?v=146';
-import { mark, claim, settle } from './smash.js?v=146';
-import { PLACES, BEACHES, lift, inGapa, inBiya, inUdo, inBay } from './places.js?v=146';
+import { Course, clamp, lerp, sm, rng, whole } from './map.js?v=170';
+import { World, SUN, HAZE } from './world.js?v=170';
+import { Forest } from './forest.js?v=170';
+import * as X from './tex.js?v=170';
+import { Bricks, mats, photo } from './build.js?v=170';
+import { mark, claim, settle } from './smash.js?v=170';
+import { lots, level, station, inLot, onLot } from './fuel.js?v=170';
+import { PLACES, BEACHES, lift, inGapa, inBiya, inUdo, inBay } from './places.js?v=170';
 
 const CH = 168, NC = 32, HC = 12, SL = 8, AT = CH * SL, PX = 1024, hk = (i, j) => (i + 2000) * 4096 + j + 2000, ck = (i, j) => (i + 500) * 1000 + j + 500, mod = (a, n) => ((a % n) + n) % n;
 const FIELD = 1, WOOD = 2, GRASS = 3, TOWN = 4, ORANGE = 5, SCRUB = 6, BEACH = 7;
@@ -50,6 +52,7 @@ export class IslandMap {
     for (const r of this.roads) { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (let i = 0; i < r.n; i++) { const x = r.p[i * 2], z = r.p[i * 2 + 1]; if (x < a) a = x; if (x > c) c = x; if (z < b) b = z; if (z > d) d = z; } r.bb = [a, b, c, d]; }
     // 목적지: 가장 가까운 큰길에 맞추고, 길 오른쪽에 입구 자리를 만든다
     this.dest = {}; for (const d of dest) { const [x, z] = isl(d.la, d.lo), n = this.near(x, z, 500, r => r.t != 'lane' && !r.one && r.len > 40 && (!d.road || r.name == d.road)); if (!n) continue; const s = clamp(n.s, 16, n.r.len - 16), q = this.at(n.r, s), k = d.head && q.dx * d.head[0] + q.dz * d.head[1] < 0 ? -1 : 1, dx = q.dx * k, dz = q.dz * k, o = n.r.w / 2 + 8.3, e = { ...d, r: n.r, s, x: q.x, z: q.z, dx, dz, lx: -dz, lz: dx }; e.ax = e.x + e.lx * o; e.az = e.z + e.lz * o; e.y = this.road(e.x, e.z) - .14; this.dest[d.id] = e; this.pads.push(e); }
+    lots(this, isl, 330); // 주유소
   }
   // 길 높이: 비탈에서도 길 폭 안은 거의 평평하게, 가운데 선의 높이를 따른다. 길이 만나는 곳은 서로 섞어 턱이 없다
   rise(x, z) {
@@ -58,7 +61,7 @@ export class IslandMap {
     if (!m) return null; let e = 1e9, s = 0, w = 0; const own = this.bil(this.rf, x, z); for (let k = 0; k < m; k++) { if (D[k] < e) e = D[k]; const a = 1 - sm(0, 20, D[k]) + 1e-4, g = a * a * a; s += g * this.bil(this.rf, X[k], Z[k]); w += g; } return [s / w * .84 + own * .16, e];
   }
   road(x, z) { const r = this.rise(x, z); return r ? r[0] : this.bil(this.rf, x, z); }
-  land(x, z) { const h = this.bil(this.raw, x, z), q = this.rise(x, z); if (!q || h < 0 && q[1] > 6) return h; const n = { e: q[1] }, t = sm(4.6, 20, n.e), v = (q[0] - .14) * (1 - t) + h * t; if (n.e > 1) for (const p of this.pads) { const d = Math.hypot(x - p.ax, z - p.az); if (d < 46) return lerp(lerp(v, p.y, sm(0, 6, n.e)), v, sm(22, 46, d)); } return v; }
+  land(x, z) { const h = this.bil(this.raw, x, z), q = this.rise(x, z); if (!q || h < 0 && q[1] > 6) return h; const n = { e: q[1] }, t = sm(4.6, 20, n.e), v = (q[0] - .14) * (1 - t) + h * t; if (n.e > 1) for (const p of this.pads) { const d = Math.hypot(x - p.ax, z - p.az); if (d < 46) return lerp(lerp(v, p.y, sm(0, 6, n.e)), v, sm(22, 46, d)); } return this.fh ? level(this, x, z, v, n.e) : v; }
   inside(x, z, m = 0) { return x > this.x0 + m && x < this.x1 - m && z > this.z0 + m && z < this.z1 - m; }
   pos() { const r = this.roads[0]; return [r.p[0], r.p[1]]; }
   // 갈림길끼리의 거리만 계산하므로 섬 전체라도 금방 끝난다. goals: [길, 거리, 그 뒤로 남은 길이]
@@ -174,7 +177,7 @@ export class Island extends Forest {
     const at = (u, v) => [d.ax + d.dx * u + d.lx * v, d.az + d.dz * u + d.lz * v], [x, z] = at(0, .5), y = this.C.land(x, z), ry = Math.atan2(-d.lx, -d.lz), m = this.rock({ k: .7, moss: .5, color: 0xe6e2da }), st = this.add(this.stone(5, 3, 2.6, 2, .7), m, { cast: 1 }); st.position.set(x, y + 1.25, z); st.rotation.y = ry; this.points.push([x, z, 1.9]); const w = this.add(new T.PlaneGeometry(4, 1), new T.MeshStandardMaterial({ map: X.word(d.n, '#1d1a16', null, 1024, 256, d.n.length > 6 ? 130 : 180), transparent: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4 })); w.position.set(x - d.lx * 1.5, y + 1.45, z - d.lz * 1.5); w.rotation.y = ry; w.userData.own = 1; this.place(d, at, y, ry);
     if (!['h1100', 'seongsan', 'gasiri', 'seogwipo', 'jeoji', 'gapado', 'biyang', 'darang', 'wimi', 'saebyeol', 'pyoseon'].includes(d.id)) for (const u of [-6, 6]) { const [a, b] = at(u, 1.5); this.scatter(this.K.palm.p, [[a, this.C.land(a, b) - .1, b, .9, u, 1, 0, 0]], { far: 320, cell: CH }); this.points.push([a, b, .3]); } d.lights = [at(-1, .5), at(1, .5)];
   }
-  pad(x, z) { for (const d of this.C.pads) { const u = (x - d.x) * d.dx + (z - d.z) * d.dz, v = (x - d.x) * d.lx + (z - d.z) * d.lz; if (u > -22 && u < 22 && v > 0 && v < 20) return true; } return false; }
+  pad(x, z) { for (const d of this.C.pads) { const u = (x - d.x) * d.dx + (z - d.z) * d.dz, v = (x - d.x) * d.lx + (z - d.z) * d.lz; if (u > -22 && u < 22 && v > 0 && v < 20) return true; } return trailD(x, z) < 2.4 || !!inLot(this.C, x, z); }
   patch(g, mat, N, L, fw, dens, extra, seed) { const e = World.prototype.patch.call(this, g, mat, N, L, fw, dens, extra, seed), f = mat.onBeforeCompile; mat.onBeforeCompile = s => { f(s); s.vertexShader = s.vertexShader.replace('*step(0.,u.x)*step(u.x,1.)*step(0.,u.y)*step(u.y,1.)', ''); }; mat.customProgramCacheKey = () => '섬풀' + seed; return e; }
 
   // ---------- 조각 하나 만들기: yield마다 쉬어 가며 화면이 끊기지 않게 한다 ----------
@@ -193,7 +196,7 @@ export class Island extends Forest {
     // 이 조각을 지나는 길 구간
     const S = new Map(); for (let a = 0; a < CH / HC; a++) for (let b = 0; b < CH / HC; b++) { const l = C.hash.get(hk(i * CH / HC + a, j * CH / HC + b)); if (l) for (let q = 0; q < l.length; q += 2) (S.get(l[q]) || S.set(l[q], []).get(l[q])).push(l[q + 1]); } const runs = []; for (const [r, l] of S) { l.sort((a, b) => a - b); let a = l[0], b = a; for (const k of [...l.slice(1), 1e9]) if (k == b + 1) b = k; else { runs.push([r, r.cum[a], r.cum[b + 1]]); a = b = k; } }
     const F = this.plots(x0, z0); yield; this.tint(i, j, h, F, C.bk.get(ck(i, j)) || []); yield; const L = {}, put = (k, x, z, s, ry, sy = 1, dy = 0, rx = 0, rz = 0) => (L[k] ||= []).push([x, C.land(x, z) + dy, z, s, ry, sy, rx, rz]), near = runs.some(r => r[0].t != 'lane') || C.near(x0 + CH / 2, z0 + CH / 2, 190);
-    yield* this.pave(runs, R); yield; yield* this.houses(C.bk.get(ck(i, j)) || [], R, c, this.fill(C.bk.get(ck(i, j)) || [], runs, x0, z0)); yield* this.verges(runs, R, put, c); yield* this.decor(runs, R, put); yield* this.decor2(runs, R, put); if (this.K.tea) yield* this.rows(F, R, put); if (near) yield* this.stones(F, x0, z0, R, put); yield* this.plant(F, x0, z0, h, R, put); yield* this.posts(i, j, c); yield* this.rays(runs, R); for (const d of C.pads) if (d.ax >= x0 && d.ax < x0 + CH && d.az >= z0 && d.az < z0 + CH) this.spot(d);
+    yield* this.pave(runs, R); yield; yield* this.houses(C.bk.get(ck(i, j)) || [], R, c, this.fill(C.bk.get(ck(i, j)) || [], runs, x0, z0)); yield* this.verges(runs, R, put, c); yield* this.decor(runs, R, put); yield* this.decor2(runs, R, put); if (this.K.tea) yield* this.rows(F, R, put); if (near) yield* this.stones(F, x0, z0, R, put); yield* this.plant(F, x0, z0, h, R, put); yield* trail(this, x0, z0, CH, put, R); yield* this.posts(i, j, c); yield* this.rays(runs, R); for (const d of C.pads) if (d.ax >= x0 && d.ax < x0 + CH && d.az >= z0 && d.az < z0 + CH) this.spot(d); for (const d of C.fuels) if (d.ax >= x0 && d.ax < x0 + CH && d.az >= z0 && d.az < z0 + CH) { station(this, d); yield; }
     for (const k in L) { const e = this.K[k]; if (e.grove) this.grove(L[k], e.p, e.far, e.near, e.dist, CH / 3); else this.scatter(e.p, L[k], { ...e.o, cell: e.o.cell || CH }); yield; }
   }
   // 밭 나누기: 섬 어디서나 같은 규칙으로 같은 밭이 나온다
@@ -208,7 +211,8 @@ export class Island extends Forest {
     // 길 둘레
     const rs = new Set(); for (let p = -2; p <= CH / HC + 1; p++) for (let q = -2; q <= CH / HC + 1; q++) { const l = C.hash.get(hk(i * CH / HC + p, j * CH / HC + q)); if (l) for (let e = 0; e < l.length; e += 2) rs.add(l[e]); } const line = (g, r) => { g.beginPath(); let on = 0; const p = r.p; for (let k = 0; k < r.n; k++) { const x = p[k * 2], z = p[k * 2 + 1], v = x > x0 - 40 && x < x0 + CH + 40 && z > z0 - 40 && z < z0 + CH + 40; if (v) g[on ? 'lineTo' : 'moveTo'](x, z); on = v; } g.stroke(); }; for (const [w, al, s] of [[5, .5, '#8d8263'], [2.2, .8, '#9d978a']]) { G.strokeStyle = snow ? '#c4ccd6' : s; G.globalAlpha = al; for (const r of rs) { G.lineWidth = r.w + w; line(G, r); } } G.globalAlpha = 1;
     if (snow) { D.fillStyle = '#000'; D.fillRect(x0, z0, CH, CH); } else { for (const r of rs) if (r.name == '녹산로') { G.strokeStyle = '#c2ab22'; G.lineWidth = r.w + 60; G.globalCompositeOperation = 'source-over'; G.globalAlpha = .55; line(G, r); G.globalAlpha = 1; D.strokeStyle = 'rgb(255,190,255)'; D.lineWidth = r.w + 60; line(D, r); } D.strokeStyle = 'rgba(238,92,0,.8)'; for (const r of rs) if (r.name != '녹산로') { D.lineWidth = r.w + 9; line(D, r); } } D.strokeStyle = D.fillStyle = '#000'; for (const r of rs) { D.lineWidth = r.w + 1.8; line(D, r); } for (const k of bl) { poly(D, this.rect(k)); D.fill(); }
-    for (const p of C.pads) if (Math.abs(p.ax - x0 - CH / 2) < CH && Math.abs(p.az - z0 - CH / 2) < CH) for (const [g, c] of [[G, '#8d8064'], [D, '#000']]) { const q = (u, v) => [p.ax + p.dx * u + p.lx * v, p.az + p.dz * u + p.lz * v]; poly(g, [q(-18, -8), q(18, -8), q(16, 4.6), q(-16, 4.6)]); g.fillStyle = c; g.fill(); } G.restore(); D.restore();
+    trailPaint(G, D, x0, z0, CH, snow);
+    for (const p of C.pads) if (Math.abs(p.ax - x0 - CH / 2) < CH && Math.abs(p.az - z0 - CH / 2) < CH) for (const [g, c] of [[G, '#8d8064'], [D, '#000']]) { const q = (u, v) => [p.ax + p.dx * u + p.lx * v, p.az + p.dz * u + p.lz * v]; poly(g, [q(-18, -8), q(18, -8), q(16, 4.6), q(-16, 4.6)]); g.fillStyle = c; g.fill(); } for (const p of C.fuels) if (Math.abs(p.ax - x0 - CH / 2) < CH && Math.abs(p.az - z0 - CH / 2) < CH) for (const [g, c] of [[G, '#8b8a82'], [D, '#000']]) { const q = (u, v) => [p.ax + p.dx * u + p.lx * v, p.az + p.dz * u + p.lz * v]; poly(g, [q(-18, -9), q(18, -9), q(18, 12.2), q(-18, 12.2)]); g.fillStyle = c; g.fill(); } G.restore(); D.restore();
   }
   rect(k, m = 1, b = this.C.bld) { const x = b[k] / 2, z = b[k + 1] / 2, w = b[k + 2] / 8 * m, d = b[k + 3] / 8 * m, a = b[k + 4] / 128 * Math.PI, c = Math.cos(a), s = Math.sin(a); return [[-w, -d], [w, -d], [w, d], [-w, d]].map(([u, v]) => [x + u * c - v * s, z + u * s + v * c]); }
   // 건물이 길을 밟는지: 모서리만 보면 길 위에 걸친 긴 건물을 놓치므로 벽을 따라 3m마다 본다
@@ -230,7 +234,7 @@ export class Island extends Forest {
   *houses(bl, R, c, more = []) {
     const C = this.C, Q = new Bricks(R, this.lo), BL = []; let t = 0;
     for (const it of [...bl, ...more]) {
-      const [b, k] = it.length ? [it, 0] : [C.bld, it]; let p = null; for (const m of [1, .82, .64]) { const e = this.rect(k, m, b); if (!this.over(e, b[k] / 2, b[k + 1] / 2)) { p = e; break; } } if (!p || b[k + 2] * b[k + 3] < 200) continue; const x = b[k] / 2, z = b[k + 1] / 2, w = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), d = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]), ar = w * d, y = Math.min(...p.map(v => C.land(v[0], v[1]))), town = C.cov(x, z) == TOWN; if (y < .6 || C.pads.some(e => e.clear && Math.hypot(x - e.x, z - e.z) < e.clear && (x - e.x) * e.lx + (z - e.z) * e.lz > 0)) continue; const m0 = mark(Q), s0 = this.solids.length; for (let i = 0; i < 4; i++) this.solids.push([...p[i], ...p[(i + 1) % 4]]);
+      const [b, k] = it.length ? [it, 0] : [C.bld, it]; let p = null; for (const m of [1, .82, .64]) { const e = this.rect(k, m, b); if (!this.over(e, b[k] / 2, b[k + 1] / 2)) { p = e; break; } } if (!p || b[k + 2] * b[k + 3] < 200) continue; const x = b[k] / 2, z = b[k + 1] / 2, w = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), d = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]), ar = w * d, y = Math.min(...p.map(v => C.land(v[0], v[1]))), town = C.cov(x, z) == TOWN; if (y < .6 || onLot(C, p) || C.pads.some(e => e.clear && Math.hypot(x - e.x, z - e.z) < e.clear && (x - e.x) * e.lx + (z - e.z) * e.lz > 0)) continue; const m0 = mark(Q), s0 = this.solids.length; for (let i = 0; i < 4; i++) this.solids.push([...p[i], ...p[(i + 1) % 4]]);
       const lv = b[k + 5], f = lv || (ar > 500 ? 2 : ar > 150 && town ? 2 + (R() * 3 | 0) : 1 + (R() * 1.6 | 0)); if (f < 2 && ar < 130) Q.house(p, y);
       else { const n = C.near(x, z, 34); let F = null; if (n) for (const e of Q.edges(p)) { const q = Math.hypot(e.mx - n.px, e.mz - n.pz); if (!F || q < F.q) F = { ...e, q }; } Q.block(p, y, f, F, town && f < 7 && n && n.e < 20 && R() < .8); } claim(Q, m0, p, y, this.solids.slice(s0), BL); if (++t % 3 == 0) yield;
     }
@@ -260,7 +264,7 @@ export class Island extends Forest {
     for (let b = 0; b < NC; b++) for (let a = 0; a < NC; a++) { const y = h[(b + 1) * w + a + 1]; if (y > -.5 && y < 1.1 && R() < (lo ? .4 : .8)) { const x = x0 + (a + R()) * d, z = z0 + (b + R()) * d; if (C.cov(x, z) == BEACH || this.sand(x, z) && R() < .9 || !this.free(x, z, 3)) continue; const s = .5 + R() * R() * 2.1; put(R() < .5 ? 'rock0' : 'rock1', x, z, s, R() * 6, .6 + R() * .4, .1); } } yield;
     // 숲: 길 가까이는 촘촘히, 먼 곳은 그림 나무로
     const st = (x, z) => Math.sin(x * .011 + Math.sin(z * .013) * 1.6) + Math.sin(z * .017 - x * .006), g = lo ? 7.6 : 6; for (let i = Math.floor(x0 / g); i < (x0 + CH) / g; i++) for (let j = Math.floor(z0 / g); j < (z0 + CH) / g; j++) { const x = (i + R() * .8) * g, z = (j + R() * .8) * g; if (++t % 120 == 0) yield; if (x < x0 || x >= x0 + CH || z < z0 || z >= z0 + CH) continue; const cv = C.cov(x, z), wd = cv == WOOD, sc = cv == SCRUB; if (!wd && !(sc && R() < .16)) continue; const n = C.near(x, z, 62), e = n ? n.e : 99, H = C.bil(C.raw, x, z) / C.kv; if (e < 2.6 || H < 3 || this.pad(x, z)) continue; if (this.isReal && H > 12) { const G = Math.hypot(C.bil(C.raw, x + 6, z) - C.bil(C.raw, x - 6, z), C.bil(C.raw, x, z + 6) - C.bil(C.raw, x, z - 6)) / 12; if (G > .78) { if (R() < .30) put('bush', x, z, 1.8 + R() * 2.6, R() * 6.28, .9, -.2); continue; } if (G > .6 && R() < .5) continue; } const deep = n && /비자림로|516로|1100로|남조로|산록/.test(n.r.name), ced = !inUdo(x, z) && !inBiya(x, z) && st(x, z) + (deep ? .9 : -.25) - (H > 1150 ? 1.4 : 0) > 0, k = .8 + R() * .5; if (e > 56) { if (R() < .42) put(ced ? 'cedarF' : 'wideF', x, z, k * (ced ? 1.05 : 1.25), R() * 6.28, .9 + R() * .3, -.2); } else if (ced ? R() < .86 : R() < .62) { put(ced ? (R() < .5 ? 'cedar0' : 'cedar1') : R() < .12 ? 'pine' : 'wide', x, z, k, R() * 6.28, .9 + R() * .22, -.15, (R() - .5) * .035, (R() - .5) * .035); if (e < 24) this.points.push([x, z, .34 * k]); } }
-    for (const f of F) { if (!f.in) continue; const n = C.near(f.x, f.z, 96); if (f.k == 'orange' && n && n.e < 90) { const [a, b, c, d] = f.q; for (let u = .1; u < .95; u += .1) for (let v = .12; v < .92; v += .14) { const x = lerp(lerp(a[0], b[0], u), lerp(d[0], c[0], u), v) + (R() - .5) * .8, z = lerp(lerp(a[1], b[1], u), lerp(d[1], c[1], u), v) + (R() - .5) * .8; if (this.free(x, z, 3)) { put('orange', x, z, .8 + R() * .35, R() * 6.28, 1, -.1); this.points.push([x, z, .7]); } } yield; } else for (let k = 0; k < 3; k++) if (R() < (f.k == 'grass' ? .22 : .4)) { const p = f.q[k], x = p[0] + R() * 3, z = p[1] + R() * 3; if (this.free(x, z, 5) && C.cov(x, z) != TOWN && C.bil(C.raw, x, z) > 2) { put(R() < .5 ? 'broad' : R() < .5 ? 'pine' : 'holly', x, z, .7 + R() * .6, R() * 6.28, 1, -.1); this.points.push([x, z, .35]); } } }
+    for (const f of F) { if (!f.in) continue; const n = C.near(f.x, f.z, 96); if (f.k == 'orange' && n && n.e < 90) { const [a, b, c, d] = f.q; for (let u = .1; u < .95; u += .1) for (let v = .12; v < .92; v += .14) { const x = lerp(lerp(a[0], b[0], u), lerp(d[0], c[0], u), v) + (R() - .5) * .8, z = lerp(lerp(a[1], b[1], u), lerp(d[1], c[1], u), v) + (R() - .5) * .8; if (this.free(x, z, 3)) { put('orange', x, z, .8 + R() * .35, R() * 6.28, 1, -.1); this.points.push([x, z, .7]); } } yield; } else for (let k = 0; k < 3; k++) if (R() < (f.k == 'grass' ? .22 : .4)) { const p = f.q[k], x = p[0] + R() * 3, z = p[1] + R() * 3; if (this.free(x, z, 5) && C.cov(x, z) != TOWN && C.bil(C.raw, x, z) > 2) { if (C.bil(C.raw, x, z) / C.kv > 1450) { put('bush', x, z, .5 + R() * .6, R() * 6.28, .85, -.06); continue; } put(R() < .5 ? 'broad' : R() < .5 ? 'pine' : 'holly', x, z, .7 + R() * .6, R() * 6.28, 1, -.1); this.points.push([x, z, .35]); } } }
   }
   // 큰길이 만나는 곳의 길 이름 표지판
   *posts(i, j, c) {

@@ -78,7 +78,7 @@ export class Course {
   pos(k) { const r = this.roads[this.own[k]], i = k - r.o; return [r.p[i * 2], r.p[i * 2 + 1]]; }
   plan(sea, goal = this.goalI ?? this.main.o + this.main.n - 1) { // 도착점부터 거꾸로 거리를 채운다. sea = 바다 길 우선
     const D = this.D = new Float64Array(this.N).fill(1e9), C = new Float64Array(this.N).fill(1e9), nx = this.nxt = new Int32Array(this.N).fill(-1), q = Array.isArray(goal) ? [...goal].sort((a, b) => a[0] - b[0]) : [[0, goal]]; for (const [d, k] of q) C[k] = D[k] = d; // 도착점이 여럿이면 [그 뒤로 남은 거리, 점]
-    const slow = Array.isArray(goal) ? k => this.roads[this.own[k]].t == 'lane' ? 1.5 : 1.03 : k => { const r = this.roads[this.own[k]]; const x = r == this.gate || r == this.south || r.rt || r.id < this.nm ? 1 : 1.8; return sea ? (r == this.main && r.cum[k - r.o] > this.fork + 4 || r == this.mid) ? 4 : x : r == this.sea && this.sea ? 3 : x; };
+    const slow = Array.isArray(goal) ? k => this.roads[this.own[k]].t == 'lane' ? 1.5 : 1.03 : k => { const r = this.roads[this.own[k]]; const x = r == this.gate || r == this.south || r.rt || r.mg || r.id < this.nm ? 1 : 1.8; return sea ? (r == this.main && r.cum[k - r.o] > this.fork + 4 || r == this.mid) ? 4 : x : r == this.sea && this.sea ? 3 : x; };
     while (q.length) { // 작은 지도라 간단한 이진 힙으로 충분하다
       const [d, u] = q[0], e = q.pop(); if (q.length) { q[0] = e; for (let i = 0; ;) { let c = i * 2 + 1; if (c >= q.length) break; if (c + 1 < q.length && q[c + 1][0] < q[c][0]) c++; if (q[c][0] >= q[i][0]) break;[q[c], q[i]] = [q[i], q[c]]; i = c; } }
       if (d > C[u]) continue; const a = this.adj[u];
