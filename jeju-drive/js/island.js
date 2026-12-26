@@ -1,14 +1,15 @@
 // 제주 섬 전체: 길 찾기는 섬 전체를 한 번에, 풍경은 차 둘레만 조각(168m)으로 만들고 멀어지면 지운다
+import { summit, calm, Halla } from './halla.js?v=146';
 import * as T from 'three';
-import { MILLS } from './courses.js?v=138';
+import { MILLS } from './courses.js?v=146';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { Course, clamp, lerp, sm, rng, whole } from './map.js?v=138';
-import { World, SUN, HAZE } from './world.js?v=138';
-import { Forest } from './forest.js?v=138';
-import * as X from './tex.js?v=138';
-import { Bricks, mats, photo } from './build.js?v=138';
-import { mark, claim, settle } from './smash.js?v=138';
-import { PLACES, BEACHES, lift, inGapa, inBiya, inUdo, inBay } from './places.js?v=138';
+import { Course, clamp, lerp, sm, rng, whole } from './map.js?v=146';
+import { World, SUN, HAZE } from './world.js?v=146';
+import { Forest } from './forest.js?v=146';
+import * as X from './tex.js?v=146';
+import { Bricks, mats, photo } from './build.js?v=146';
+import { mark, claim, settle } from './smash.js?v=146';
+import { PLACES, BEACHES, lift, inGapa, inBiya, inUdo, inBay } from './places.js?v=146';
 
 const CH = 168, NC = 32, HC = 12, SL = 8, AT = CH * SL, PX = 1024, hk = (i, j) => (i + 2000) * 4096 + j + 2000, ck = (i, j) => (i + 500) * 1000 + j + 500, mod = (a, n) => ((a % n) + n) % n;
 const FIELD = 1, WOOD = 2, GRASS = 3, TOWN = 4, ORANGE = 5, SCRUB = 6, BEACH = 7;
@@ -27,7 +28,7 @@ export class IslandMap {
     Object.assign(this, { isl: true, k: L.k, kv: L.kv, nx: L.nx, nz: L.nz, c: L.c, x0: L.x0, z0: L.z0, la: R.la, lo: R.lo, bld: R.bld, lane: null, s0: 0 }); this.x1 = this.x0 + (this.nx - 1) * this.c; this.z1 = this.z0 + (this.nz - 1) * this.c;
     const { nx, nz } = this, b = bytes(L.h), g = this.raw = new Float32Array(nx * nz), q = new Int16Array(nx * nz); let p = 0;
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i, a = i ? q[k - 1] : j ? q[k - nx] : 0, u = j ? q[k - nx] - (i ? q[k - nx - 1] : q[k - nx]) : 0; let d = b[p++]; if (d == 128) { d = b[p] | b[p + 1] << 8; p += 2; } else d = d << 24 >> 24; q[k] = a + u + d; g[k] = q[k] / L.q; }
-    this.cv = bytes(L.cv); this.cr = new Uint8Array(this.cv.length); this.cv.forEach((v, i) => { if (v == 9) { this.cv[i] = TOWN; this.cr[i] = 1; } }); lift(this); this.soft(); this.lay(R, dest);
+    this.cv = bytes(L.cv); this.cr = new Uint8Array(this.cv.length); this.cv.forEach((v, i) => { if (v == 9) { this.cv[i] = TOWN; this.cr[i] = 1; } }); lift(this); summit(this); this.soft(); this.lay(R, dest);
   }
   soft() { const { nx, nz } = this; let a = Float32Array.from(this.raw, v => Math.max(1.7, v)), b = new Float32Array(a.length); for (let n = 0; n < 2; n++) { for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; b[k] = (a[i ? k - 1 : k] + 2 * a[k] + a[i < nx - 1 ? k + 1 : k]) / 4; } for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; a[k] = (b[j ? k - nx : k] + 2 * b[k] + b[j < nz - 1 ? k + nx : k]) / 4; } } this.rf = a; }
   // 굽은 면으로 이어 읽는다(2차 스플라인): 격자가 성겨도 길이 꺾이지 않는다
@@ -131,7 +132,7 @@ export class Island extends Forest {
       for (let j = 0; j < Q; j++) for (let i = 0; i <= A; i++) { const a = i / A * 6.28319, u = i % A / A * 26, f = u % 1, p = pk[Math.floor(u) % 26] * (1 - f) + pk[(Math.floor(u) + 1) % 26] * f, n = Math.sin(a * 41) * .5 + Math.sin(a * 67 + 1) * .5, e = j > 3 && j < 8 ? 1 : 0, west = Math.max(0, -Math.cos(a)), r = RR[j] * (1 + (j > 5 ? n * .022 + west * .1 * (j - 5) / 6 : 0) + Math.sin(a * 3) * .03), y = HH[j] + (e ? (p - .45) * 20 + n * 2.4 : 0) + (j > 7 ? n * 2 : 0); P.push(sx + Math.cos(a) * r, y, sz + Math.sin(a) * r); const st = .5 + .5 * Math.sin(a * 97 + j * .4); c.copy(rock).lerp(dark, st * .75); c.lerp(gr, j < 4 ? 1 : j == 4 ? .7 : j == 5 ? .45 : j > 9 ? .75 : west * (.35 + .3 * p)); K.push(c.r, c.g, c.b); if (j < Q - 1 && i < A) { const k = j * (A + 1) + i, w = A + 1; I.push(k, k + 1, k + w, k + 1, k + w + 1, k + w); } }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('color', new T.Float32BufferAttribute(K, 3)); g.setIndex(I); g.computeVertexNormals(); this.peak = this.add(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: T.DoubleSide }), { recv: false }); this.peak0 = this.peak.material;
       for (let j = 0; j < C.nz; j++) for (let i = 0; i < C.nx; i++) { const d = Math.hypot(C.x0 + i * C.c - sx, C.z0 + j * C.c - sz), k = j * C.nx + i; if (d < 175 && C.raw[k] > 0) { C.cv[k] = 1; if (d < 125) C.raw[k] = Math.min(C.raw[k], 12); } } }
-    this.sights2();
+    this.sights2(); this.halla = new Halla(this);
     // 눈송이와 꽃잎: 카메라 둘레 상자 안에서 돌고 돈다
     const N = this.lo ? 1100 : 3600, P = new Float32Array(N * 3), R = rng(5); for (let i = 0; i < N * 3; i++) P[i] = R() * 60; const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); this.fl = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: this.uT, c: { value: new T.Vector3() }, k: { value: 0 }, h: { value: 900 }, pc: { value: new T.Vector3(1, .72, .8) } }, vertexShader: 'uniform float t,k,h;uniform vec3 c;varying float a,r;void main(){float s=fract(position.x*7.13);vec3 p=position;p.y-=t*mix(2.6,1.1,k)*(.7+s*.6);p.x+=t*mix(1.6,2.2,k)+sin(t*(.8+s)+position.z)*mix(.5,1.4,k);p.z+=cos(t*(.7+s)+position.x)*mix(.4,1.1,k);p=mod(p-c+30.,60.)-30.+c;vec4 q=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*q;gl_PointSize=min(mix(.12,.13,k)*(.6+s)*h/max(.6,-q.z),mix(16.,20.,k));a=smoothstep(30.,20.,-q.z)*smoothstep(.6,2.5,-q.z)*mix(.9,step(.62,s),k);r=t*(1.+s*2.)+s*9.;}', fragmentShader: 'uniform float k;uniform vec3 pc;varying float a,r;void main(){vec2 p=gl_PointCoord-.5;float c=cos(r),s=sin(r);p=mat2(c,-s,s,c)*p;p.y*=mix(1.,1.+.9*abs(sin(r*1.7)),k);float d=length(p)*2.;gl_FragColor=vec4(mix(vec3(.96,.98,1.),pc,k),a*(1.-smoothstep(mix(.2,.75,k),1.,d)));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' })); this.fl.frustumCulled = false; this.fl.visible = false; this.fl.renderOrder = 7; this.G.add(this.fl);
   }
@@ -184,7 +185,7 @@ export class Island extends Forest {
   }
   *make(i, j, c) {
     const C = this.C, x0 = i * CH, z0 = j * CH, R = rng(i * 7919 + j * 104729 + 11), d = CH / NC, w = NC + 3, h = new Float32Array(w * w), V = [0, .25, .5, .75, 1].every(a => [0, .25, .5, .75, 1].every(b => C.bil(C.raw, x0 + a * CH, z0 + b * CH) < -4 && !C.near(x0 + a * CH, z0 + b * CH, 30)));
-    for (let b = 0; b < w; b++) { for (let a = 0; a < w; a++) h[b * w + a] = V ? -9 : C.land(x0 + (a - 1) * d, z0 + (b - 1) * d); if (b % 6 == 5) yield; } if (this.isReal && !V) for (let b = 0; b < w; b++) for (let a = 0; a < w; a++) { const q = b * w + a, y = h[q]; if (y < 14) continue; const x = x0 + (a - 1) * d, z = z0 + (b - 1) * d, G = Math.hypot(C.bil(C.raw, x + 6, z) - C.bil(C.raw, x - 6, z), C.bil(C.raw, x, z + 6) - C.bil(C.raw, x, z - 6)) / 12, k = sm(.62, 1.0, G); if (k > 0 && !C.near(x, z, 24)) h[q] = y + k * ((1 - Math.abs(Math.sin(x * .11 + Math.sin(z * .07) * 1.7))) * 11 + (1 - Math.abs(Math.sin(z * .13 - x * .05 + 1))) * 9 + Math.sin(x * .31 + z * .27) * 2 - 9); }
+    for (let b = 0; b < w; b++) { for (let a = 0; a < w; a++) h[b * w + a] = V ? -9 : C.land(x0 + (a - 1) * d, z0 + (b - 1) * d); if (b % 6 == 5) yield; } if (this.isReal && !V) for (let b = 0; b < w; b++) for (let a = 0; a < w; a++) { const q = b * w + a, y = h[q]; if (y < 14) continue; const x = x0 + (a - 1) * d, z = z0 + (b - 1) * d, G = Math.hypot(C.bil(C.raw, x + 6, z) - C.bil(C.raw, x - 6, z), C.bil(C.raw, x, z + 6) - C.bil(C.raw, x, z - 6)) / 12, k = sm(.62, 1.0, G); if (k > 0 && !C.near(x, z, 24) && !calm(x, z)) h[q] = y + k * ((1 - Math.abs(Math.sin(x * .11 + Math.sin(z * .07) * 1.7))) * 11 + (1 - Math.abs(Math.sin(z * .13 - x * .05 + 1))) * 9 + Math.sin(x * .31 + z * .27) * 2 - 9); }
     const n = NC + 1, P = new Float32Array(n * n * 3), N = new Float32Array(n * n * 3), U = new Float32Array(n * n * 2), si = mod(i, SL) * NC, sj = mod(j, SL) * NC, v = new T.Vector3(); let lo = 1e9, hi = -1e9, land = 0;
     for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const k = b * n + a, q = (b + 1) * w + a + 1, y = h[q]; if (y > -.6) land = 1; lo = Math.min(lo, y); hi = Math.max(hi, y); P.set([x0 + a * d, y, z0 + b * d], k * 3); v.set(h[q - 1] - h[q + 1], d * 2, h[q - w] - h[q + w]).normalize().toArray(N, k * 3); U.set([(x0 + a * d) / AT, 1 - (z0 + b * d) / AT], k * 2); if (a < NC && b < NC) this.hd[(sj + b) * SL * NC + si + a] = T.DataUtils.toHalfFloat(y); }
     this.dirty = 1; if (!land) { this.tint(i, j, null, [], []); return; }
@@ -278,7 +279,7 @@ export class Island extends Forest {
   fix(c) { const put = (x, z, v) => { const k = hk(Math.floor(x / 10), Math.floor(z / 10)), l = this.H.get(k); if (!l) this.H.set(k, [v]); else if (!l.includes(v)) l.push(v); else return; c.keys.push(k, v); }; for (const s of c.solids) { const L = Math.hypot(s[2] - s[0], s[3] - s[1]), n = Math.ceil(L / 4) || 1; for (let i = 0; i <= n; i++) put(lerp(s[0], s[2], i / n), lerp(s[1], s[3], i / n), s); } for (const p of c.points) put(p[0], p[1], p); this.wreck?.again(this, c); }
   drop(k, c) { c.dead = 1; this.ch.delete(k); for (let i = 0; i < c.keys.length; i += 2) { const l = this.H.get(c.keys[i]); if (l) { const n = l.indexOf(c.keys[i + 1]); if (n >= 0) l.splice(n, 1); if (!l.length) this.H.delete(c.keys[i]); } } for (const m of c.g.children) { if (m.isInstancedMesh) m.dispose(); if (m.geometry && !this.keep.has(m.geometry)) m.geometry.dispose(); if (m.userData.own && m.material.map) { m.material.map.dispose(); m.material.dispose(); } } this.G.remove(c.g); }
   update(t, cam, focus) {
-    if (!this.hold) this.pump(focus.x, focus.z, this.ms ?? 4); super.update(t, cam, focus); this.fl.material.uniforms.c.value.copy(cam.position); for (const g of this.mills) { g.visible = Math.hypot(g.position.x - cam.position.x, g.position.z - cam.position.z) < (this.lo ? 1500 : 2800); if (g.visible) g.userData.b.rotation.z = -t * g.userData.w; } const x = cam.position.x, z = cam.position.z; for (const c of this.ch.values()) if (c.ok) for (const l of c.lod) { const d = Math.hypot(l[1] - x, l[2] - z), v = d < l[3]; if (l[4]) { l[0].visible = d < l[5]; l[4].visible = v && !l[0].visible; } else l[0].visible = v; }
+    if (!this.hold) this.pump(focus.x, focus.z, this.ms ?? 4); super.update(t, cam, focus); this.halla.step(cam.position.x, cam.position.z); this.fl.material.uniforms.c.value.copy(cam.position); for (const g of this.mills) { g.visible = Math.hypot(g.position.x - cam.position.x, g.position.z - cam.position.z) < (this.lo ? 1500 : 2800); if (g.visible) g.userData.b.rotation.z = -t * g.userData.w; } const x = cam.position.x, z = cam.position.z; for (const c of this.ch.values()) if (c.ok) for (const l of c.lod) { const d = Math.hypot(l[1] - x, l[2] - z), v = d < l[3]; if (l[4]) { l[0].visible = d < l[5]; l[4].visible = v && !l[0].visible; } else l[0].visible = v; }
     if (this.dirty && t - (this.dt || 0) > .25) { this.dirty = 0; this.dt = t; this.gm.map.needsUpdate = this.de.needsUpdate = this.ht.needsUpdate = true; }
   }
 }

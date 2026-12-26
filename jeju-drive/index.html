@@ -28,7 +28,7 @@ VIEW.check = () => { if (matchMedia('(pointer:coarse)').matches && innerHeight >
 if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check); setInterval(VIEW.check, 1000);
 </script>
 <!-- 고쳐서 올릴 때마다 v 숫자를 올린다. 안 올리면 예전 파일이 섞여 보인다 -->
-<link rel="stylesheet" href="style.css?v=138">
+<link rel="stylesheet" href="style.css?v=146">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -69,6 +69,8 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
   <div id="nav"><svg id="arrow" data-d="u" viewBox="0 0 48 48" aria-hidden="true"><path class="u" d="M24 5 37 20H29V43H19V20H11Z"/><path class="r" d="M43 19 29 31V24H20Q17 24 17 27V43H7V26Q7 14 19 14H29V7Z"/><path class="l" d="M5 19 19 31V24H28Q31 24 31 27V43H41V26Q41 14 29 14H19V7Z"/><path class="g" d="M12 5H17V43H12ZM17 7H40L33 15 40 23H17Z"/></svg><div><b id="act">직진</b><span id="road"></span><small id="left"></small></div></div>
   <div id="score"><div id="gotBox"><i class="orange"></i><b id="got">0</b><span>감귤</span></div><div><i class="shield"></i><b id="safe">100</b><span>안전</span></div></div>
   <div id="mis"><i></i><span id="misT"></span><b id="misN"></b></div>
+  <div id="fare" role="status"></div>
+  <div id="self"><img id="selfI" alt="백록담 앞에서 찍은 수달과 해달의 셀카"><small>한라산 백록담에서</small></div>
   <div id="pola"><canvas id="polaC" width="480" height="320"></canvas><small>형제섬 앞에서</small></div>
   <div id="quiz"><p id="quizQ"></p><div id="quizA"></div></div>
   <div id="mapBox"><canvas id="map" width="516" height="318" aria-label="코스 지도"></canvas><small>© OpenStreetMap</small></div>
@@ -90,9 +92,9 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
 <section id="order"><div class="menu"><p class="brand">해달버거 드라이브스루</p><h2>뭐 먹고 갈까요?</h2><p id="purse"></p><div id="foods"></div><button type="button" id="buy" class="main">먹고 싶은 걸 골라 주세요</button><button type="button" id="pass">그냥 지나가기</button></div></section>
 <div id="spot"><video id="spotV" playsinline preload="none"></video><div id="spotC"><h2 id="spotN"></h2><p id="spotI"></p></div><p id="spotT"></p><button type="button" id="spotX">건너뛰기</button></div>
 <section id="hop"><div><p class="brand" id="hopS">제주의 큰길</p><h2 id="hopT">제주 섬</h2><div class="track"><i id="hbar"></i></div><p id="hwhat">큰길 지도를 준비하는 중</p></div></section>
-<div id="say" aria-hidden="true"></div><div id="toast" role="status"></div><div id="flash"></div><div id="fade"></div>
+<div id="bubs" aria-hidden="true"></div><div id="say" aria-hidden="true"></div><div id="toast" role="status"></div><div id="flash"></div><div id="fade"></div>
 <p id="credit">도로·건물 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) · 지형 Terrain Tiles (SRTM, USGS) · 실사 소재 Poly Haven (CC0) · 실제 지도를 줄여 만든 게임이라 거리와 모양이 다릅니다</p>
 <p id="ver" aria-label="게임 버전"></p>
-<script type="module" src="js/game.js?v=138"></script>
+<script type="module" src="js/game.js?v=146"></script>
 </body>
 </html>
