@@ -30,14 +30,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 label{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:18px 0;font-size:16px}
 #paused h1,#over h1{font-size:clamp(40px,calc(var(--vw)*7),68px);margin-bottom:20px}
 #paused .buttons,#over .buttons{margin-top:28px}
-input[type=range]{width:220px;accent-color:var(--orange)}
+input[type=range]{width:220px;accent-color:var(--orange)}#paused label:has(output){justify-content:flex-start}#paused label input[type=range]{margin-left:auto}#paused output{min-width:3em;text-align:right;font-variant-numeric:tabular-nums}
 
 :where(.wide) #title{position:absolute;top:0;bottom:0;margin:0;width:calc(100% - 2*clamp(24px,calc(var(--vw)*6),80px));display:flex;flex-direction:column}
 :where(.wide) #title h1{font-size:clamp(44px,calc(var(--vw)*7),84px)}
 :where(.wide) #title .lead{margin:10px 0 0;font-size:17px}
 :where(.wide) #start{flex:1;display:flex;flex-direction:column;justify-content:space-between;margin-top:18px}
 :where(.wide) #loading{margin-top:20px;width:320px}
-:where(.wide) #title .keys{grid-template-columns:repeat(8,auto);justify-content:space-between;gap:12px}
+:where(.wide) #title .keys{grid-template-columns:repeat(9,auto);justify-content:space-between;gap:12px}
 :where(.wide) #title .keys div{flex-direction:column;gap:2px}
 :where(.wide) #title .keys dt{min-width:0}
 :where(.wide) #title .keys dd{color:var(--ink)}
@@ -47,15 +47,16 @@ input[type=range]{width:220px;accent-color:var(--orange)}
 #hurt{position:absolute;inset:0;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(190,10,0,.75))}
 #cross,#hit,#threat{position:absolute;left:50%;top:50%}
 #cross{--g:8px}
-#cross i{position:absolute;background:var(--ink);box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+#cross i{position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.8),0 0 4px rgba(0,0,0,.6)}
 #cross i:nth-child(1),#cross i:nth-child(2){width:2px;height:9px;left:-1px}
 #cross i:nth-child(3),#cross i:nth-child(4){height:2px;width:9px;top:-1px}
 #cross i:nth-child(1){bottom:var(--g)}#cross i:nth-child(2){top:var(--g)}
 #cross i:nth-child(3){right:var(--g)}#cross i:nth-child(4){left:var(--g)}
-#cross b{position:absolute;left:-1.5px;top:-1.5px;width:3px;height:3px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 1px rgba(0,0,0,.55)}
+#cross b{position:absolute;left:-1.5px;top:-1.5px;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.8),0 0 4px rgba(0,0,0,.6)}
 #hit{width:34px;height:34px;margin:-17px;opacity:0;transform:rotate(45deg);background:linear-gradient(var(--c,#fff),var(--c,#fff)) center/2px 100% no-repeat,linear-gradient(var(--c,#fff),var(--c,#fff)) center/100% 2px no-repeat;-webkit-mask:radial-gradient(circle,transparent 7px,#000 8px);mask:radial-gradient(circle,transparent 7px,#000 8px)}
 #threat{width:260px;height:260px;margin:-130px;opacity:0}
-#threat::before{content:"";position:absolute;left:50%;top:0;width:90px;height:16px;margin-left:-45px;background:radial-gradient(ellipse at 50% 100%,var(--red),transparent 70%)}
+#threat::before{content:"";position:absolute;left:50%;top:0;width:120px;height:20px;margin-left:-60px;background:radial-gradient(ellipse at 50% 100%,#ff3a1e,transparent 70%)}
+#threat::after{content:"";position:absolute;left:50%;top:-14px;width:34px;height:24px;margin-left:-17px;background:#ff3a1e;clip-path:polygon(50% 0,100% 100%,50% 72%,0 100%)}#threat{filter:drop-shadow(0 0 2px #000)}
 #boss{position:absolute;top:max(18px,var(--st));left:50%;width:min(620px,calc(var(--vw)*60));transform:translateX(-50%)}
 #boss .row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
 #boss b{font-size:20px;font-weight:800}#boss span{font-size:14px;color:#ffd0a8}
@@ -86,10 +87,10 @@ input[type=range]{width:220px;accent-color:var(--orange)}
 #slots{display:flex;gap:6px;justify-content:flex-end;margin-bottom:8px}
 #slots i{font-style:normal;font-size:13px;padding:4px 9px;background:rgba(10,14,16,.5);color:rgba(246,236,230,.7)}#slots b{margin-right:5px}
 #slots i.on{background:var(--ink);color:#1a1210;text-shadow:none;font-weight:700}
-#scope{position:absolute;inset:0;display:none;background:radial-gradient(circle at center,transparent 0 calc(var(--vh)*41),#000 calc(var(--vh)*41.6))}
-#scope i{position:absolute;left:50%;top:50%;background:rgba(255,90,50,.9)}#scope i:nth-child(1){width:1px;height:calc(var(--vh)*82);transform:translate(-50%,-50%);-webkit-mask:linear-gradient(#000 47%,transparent 47% 53%,#000 53%);mask:linear-gradient(#000 47%,transparent 47% 53%,#000 53%)}
-#scope i:nth-child(2){height:1px;width:calc(var(--vh)*82);transform:translate(-50%,-50%);-webkit-mask:linear-gradient(90deg,#000 47%,transparent 47% 53%,#000 53%);mask:linear-gradient(90deg,#000 47%,transparent 47% 53%,#000 53%)}
-#scope span{position:absolute;left:50%;top:calc(50% + calc(var(--vh)*34));transform:translateX(-50%);font-size:13px;color:#ff9a70}.touch #scope span{display:none}
+#scope{position:absolute;inset:0;display:none;background:radial-gradient(circle at center,transparent 0 calc(var(--vm)*41),#000 calc(var(--vm)*41.6))}
+#scope i{position:absolute;left:50%;top:50%;background:rgba(255,90,50,.9)}#scope i:nth-child(1){width:1px;height:calc(var(--vm)*82);transform:translate(-50%,-50%);-webkit-mask:linear-gradient(#000 47%,transparent 47% 53%,#000 53%);mask:linear-gradient(#000 47%,transparent 47% 53%,#000 53%)}
+#scope i:nth-child(2){height:1px;width:calc(var(--vm)*82);transform:translate(-50%,-50%);-webkit-mask:linear-gradient(90deg,#000 47%,transparent 47% 53%,#000 53%);mask:linear-gradient(90deg,#000 47%,transparent 47% 53%,#000 53%)}
+#scope span{position:absolute;left:50%;top:calc(50% + calc(var(--vm)*34));transform:translateX(-50%);font-size:13px;color:#ff9a70}.touch #scope span{display:none}
 .scoped #scope{display:block}.scoped #cross{display:none}
 #fade{position:fixed;inset:0;background:#050303;opacity:0;pointer-events:none;transition:opacity .9s}#fade.on{opacity:1}
 
@@ -136,6 +137,9 @@ input[type=range]{width:220px;accent-color:var(--orange)}
 :where(.short) #armStats div{margin-bottom:4px;font-size:13px}
 :where(.short) #armGo{padding:10px;margin-top:4px}
 :where(.short) #armList button{min-height:48px;flex-shrink:0}
+/* 낮은 화면: 왼쪽 줄은 수달, 오른쪽 줄은 해달. 무기 8개가 한 번에 보인다 */
+:where(.short) #armory{grid-template-columns:232px 1fr 190px;padding-left:max(14px,var(--sl));padding-right:max(14px,var(--sr))}
+.short #armList{display:grid;grid-auto-flow:column;grid-template:auto repeat(4,minmax(48px,1fr))/1fr 1fr;gap:5px 6px}.short #armList button{padding:6px 8px}.short #armList button span{font-size:13px}.short #armList small{font-size:11px}
 
 /* touch */
 #touch{position:fixed;inset:0;pointer-events:none}

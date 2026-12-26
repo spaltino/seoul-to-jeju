@@ -284,9 +284,9 @@ export function makePort(K) {
   // 이어서 출격할 수 있는 지점(물결 번호)
   const CHECK = { port: 0, sky: 2, both: 4, kraken: 5 };
   const alive = () => foes.filter(e => e.counted).length + K.drones().length + S.pending;
-  function next() { S.wave++; S.busy = false; const w = WAVES[S.wave]; const c = Object.keys(CHECK).find(k => CHECK[k] === S.wave); if (c) K.checkpoint(c); if (w.title) notice(w.title, 2.4); w.run(); }
+  function next() { S.wave++; S.busy = S.first = false; const w = WAVES[S.wave]; const c = Object.keys(CHECK).find(k => CHECK[k] === S.wave); if (c) K.checkpoint(c); if (w.title) notice(w.title, 2.4); w.run(); }
   function reset() { host = group; edge = EDGE; solids = boxes; for (const e of [...foes]) if (e.type !== 'tent' && e.type !== 'kraken') remove(e); foes.length = 0; for (const b of orbs) b.o.removeFromParent(); orbs.length = 0; S.pending = 0; S.on = false; S.busy = false; kraken.reset(); }
-  function start(from) { reset(); for (const [x, z] of [[-9, -11.8], [8, -15.8], [18.8, -7.4], [-19.5, -8.2], [2, -5], [-11.5, 6.6], [17.8, 11.4], [-24, 14], [-5, -22.5], [23, -14.5]]) barrel(x, z); S.wave = (CHECK[from] ?? 0) - 1; S.on = true; S.busy = true; after(1.1, next); }
+  function start(from) { reset(); for (const [x, z] of [[-9, -11.8], [8, -15.8], [18.8, -7.4], [-19.5, -8.2], [2, -5], [-11.5, 6.6], [17.8, 11.4], [-24, 14], [-5, -22.5], [23, -14.5]]) barrel(x, z); S.wave = (CHECK[from] ?? 0) - 1; S.on = S.busy = S.first = true; after(1.1, next); }
   function live(dt) {
     for (const e of [...foes]) if (!e.dead) e.update(dt);
     for (let i = orbs.length; i--;) { const b = orbs[i], p = b.o.position; b.life -= dt; tmp.set(player.pos.x - p.x, player.pos.y + 1 - p.y, player.pos.z - p.z); const d = tmp.length(); b.v.lerp(tmp.setLength(9.5), 1 - Math.exp(-1.1 * dt)); p.addScaledVector(b.v, dt); if (rand() < dt * 24) spark(p, 1, 0xb060ff, 1, .09, .4); if (d < .95) hurt(PORT.jelly.dmg, p.clone().sub(b.v)); if (d < .95 || b.life < 0 || p.y < .1 || solids.some(q => q.containsPoint(p))) { spark(p, 14, 0xb070ff, 6, .09, .4); b.o.removeFromParent(); b.o.material.dispose(); orbs.splice(i, 1); } }

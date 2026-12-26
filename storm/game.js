@@ -6,10 +6,10 @@ import { RenderPass } from './vendor/postprocessing/RenderPass.js';
 import { ShaderPass } from './vendor/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from './vendor/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/postprocessing/OutputPass.js';
-import { buildGuns } from './guns.js?v=39';
-import { makePort } from './port.js?v=39';
-import { makeWild } from './wild.js?v=39';
-import { vipOpen, vipHome, vipBoot, vipUnlock } from './vip.js?v=39';
+import { buildGuns } from './guns.js?v=40';
+import { makePort } from './port.js?v=40';
+import { makeWild } from './wild.js?v=40';
+import { vipOpen, vipHome, vipBoot, vipUnlock } from './vip.js?v=40';
 
 // 오른쪽 위 버전 표시. 지금 실행 중인 이 파일 주소의 v 숫자를 그대로 쓴다 (27 → v.2.7)
 document.getElementById('ver').textContent = 'v.' + ((new URL(import.meta.url).searchParams.get('v') || 0) / 10).toFixed(1);
@@ -39,8 +39,8 @@ const CFG = {
   ult: { boss: .25, foe: 950, r: 45 },   // 합동 포격: 왕은 최대 체력의 25%, 나머지는 r(m) 안에서 foe만큼 피해
   dmg: { bolt: 9, missile: 22, laser: 42, slam: 28 },
   bossPower: .7,   // PC에서 강철거신 공격(미사일, 광선, 충격파)의 세기. 1이면 원래대로
-  // 휴대폰에서만 적용. pace는 적 공격 속도, hurt는 받는 피해, magnet은 조준점이 따라붙는 범위(라디안), fov는 가로 화면 시야각
-  touch: { pace: .78, hurt: .8, magnet: .24, pull: 1.3, fov: 60 },
+  // 휴대폰에서만 적용. pace는 적 공격 속도, hurt는 받는 피해, magnet은 조준점이 따라붙는 범위(라디안), fov는 가로 화면 시야각, lookY는 위아래 조준 속도(좌우가 1)
+  touch: { pace: .78, hurt: .8, magnet: .24, pull: 1.3, fov: 60, lookY: .6 },
 };
 
 const $ = id => document.getElementById(id);
@@ -144,7 +144,7 @@ function loop(n, g, out) {
 // 수달과 해달의 목소리. 첫 화면이 뜬 뒤 받아 두고, 늦게 도착한 대사는 틀지 않는다
 const VO = { raw: {}, src: null, id: 0, done: Promise.resolve() };
 let packSrc = null, packGuns = null; const packHas = k => !!packSrc && (k in packSrc.module.PACK.lines || !!packSrc.module.PACK.voices?.includes(k));
-const loadVoice = k => VO.raw[k] ||= Promise.resolve(packHas(k) ? packSrc.url('voice/' + k, 'mp3') : `assets/voice/${k}.mp3?v=39`).then(u => fetch(u)).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
+const loadVoice = k => VO.raw[k] ||= Promise.resolve(packHas(k) ? packSrc.url('voice/' + k, 'mp3') : `assets/voice/${k}.mp3?v=40`).then(u => fetch(u)).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
 function hush() { VO.id++; if (VO.src) { try { VO.src.stop(); } catch {} VO.src = null; } if (audio.duck) audio.duck.gain.setTargetAtTime(1, audio.ctx.currentTime, .15); }
 async function speak(k, got) {
   hush(); if (!audio.ctx) return; const id = VO.id, t = performance.now(); let buf;
@@ -473,6 +473,8 @@ const WHERE = { rig: 'rig', jungle: 'trail', grove: 'jungle', jungle2: 'jungle',
 const SAY = { jungle: 'toJungle', halla: 'toHalla' }, NEXT = { rig: 'jungle', jungle: 'halla', halla: 'end' }, TIPS = { rail: () => '호랭이가 웅크렸다 뛰어오르거나 드래곤이 내리꽂을 때 쏘면 피해가 3배예요. 날아오는 용암 덩이도 쏘면 터집니다. 선로가 끊기면 용암 틈을 점프로 넘으세요.', trail: () => '벌집에 가까이 가면 벌떼가 깨어나요. 출발한 자리에서 수달의 한라 저격총으로 먼저 부수세요. 개미는 구멍 두 개를 해달의 감귤 유탄포로 막아야 그만 나옵니다.' };   // 다음 판으로 갈 때 대사, 다음 판, 졌을 때 도움말(추가 판)
 const STAGES = { port: '1판 제주항', jungle: '2판 곶자왈', halla: '3판 한라산' };
 let stagePick = 'port';
+// 이어하기 지점이 속한 판. PLACES는 판 순서대로 적혀 있다
+const stageOf = ck => { let s = 'port'; for (const k in PLACES) { if (STAGES[k]) s = k; if (k === ck) return s; } return 'port'; };
 const checkpoint = k => { G.check = k; store.set('check', k); };
 function pick(slot) { if (slot >= slotN() || G.slot[G.cur] === slot || G.over || G.slay || finLock()) return; G.slot[G.cur] = slot; G.wi = slotAt(G.cur, slot); G.cool = .28; player.kick = .15; setView(); sfx('reload', .45, 1.7); }
 const cycle = k => pick((G.slot[G.cur] + k + slotN()) % slotN());
@@ -489,7 +491,10 @@ function reset(mode, from = 'port') {
   boss.reset(); FX.shake = FX.flash = 0; FX.slow = 1; fireHeld = aimHeld = false; setView(); mate.setHero(1); mate.o.position.set(player.pos.x + 3.6, 0, player.pos.z - 4.5);
   $('boss').hidden = true; goal(''); G.bar = null;
   if (act) act.start(from); else { checkpoint('rig'); after(1, () => radio('start')); after(2.2, () => spawnDrones(5)); }
+  cleanHUD();
 }
+// 판을 시작하거나 옮길 때 이전 판의 대사와 알림을 지우고, 체력과 목표를 첫 장면부터 지금 상태로 맞춘다
+function cleanHUD() { hush(); radioTimer = noticeTimer = 0; for (const n of ['radio', 'notice']) $(n).classList.remove('on'); updateHUD(0); }
 // 상단 목표. 첫 줄은 할 일, 둘째 줄은 남은 수. 할 일이 바뀔 때만 잠깐 강조한다
 let goalNow = '';
 function goal(t) {
@@ -515,7 +520,7 @@ function travel(n) {
     $('wait').hidden = true; if (g !== G) return; if (G.cine) endUlt();
     timers.length = 0; for (const a of [drones, bolts, shells, missiles, pickups, waves]) { for (const e of a) { scene.remove(e.o); if (e.mark) scene.remove(e.mark); } a.length = 0; }
     for (const k in acts) acts[k].reset(); boss.reset(); FX.slow = 1; G.world = WHERE[n] || n; G.stage = 0; G.said = new Set(G.ultReady ? ['ult'] : []); setWorld(G.world); $('boss').hidden = true; G.bar = null; G.heroes.forEach(h => { h.hp = 100; h.down = h.tox = 0; });
-    place(); player.vel.set(0, 0, 0); player.yaw = 0; player.pitch = Math.atan(slope); mate.o.position.set(player.pos.x + 3.6, 0, player.pos.z - 4.5); act.start(n); G.invul = 3; last = performance.now();
+    place(); player.vel.set(0, 0, 0); player.yaw = 0; player.pitch = Math.atan(slope); mate.o.position.set(player.pos.x + 3.6, 0, player.pos.z - 4.5); act.start(n); cleanHUD(); G.invul = 3; last = performance.now();
     after(.6, () => { $('fade').classList.remove('on'); notice(STAGES[n], 2); });
   });
 }
@@ -540,7 +545,7 @@ function swap(force) {
 }
 
 function hurt(n, from) {
-  if (G.over || G.invul > 0) return; const h = G.heroes[G.cur]; h.hp -= n * G.hurtK; h.safe = 0; G.hurt = Math.min(1, (G.hurt || 0) + n * .025); shake(n * .011);
+  if (G.over || G.invul > 0) return; const h = G.heroes[G.cur]; h.hp -= n * G.hurtK; h.safe = 0; const big = n >= 4; G.hurt = Math.min(1, (G.hurt || 0) + (big ? Math.max(.4, n * .025) : n * .025)); shake(n * .011); if (big && isTouch && navigator.userActivation?.hasBeenActive) try { navigator.vibrate(25); } catch {}   // 광선처럼 조금씩 이어지는 피해는 작게 표시
   if (from) { const a = Math.atan2(from.x - player.pos.x, from.z - player.pos.z) - player.yaw; $('threat').style.transform = `rotate(${Math.PI - a}rad)`; G.threat = 1; }
   if (h.hp <= 0) faint(h);
 }
@@ -734,7 +739,7 @@ function updateRush(F, dt) {
   const to = V3(player.pos.x, player.pos.y + .3, player.pos.z), h = G.heroes[G.cur]; for (let i = 0; i < 6; i++) tracer(at, to.clone().add(V3(rand(-3, 3), 0, rand(-3, 3))), i % 2 ? 0xffb050 : 0xff4a1a, rand(.15, .4), .4); for (let i = 0; i < 5; i++) after(i * .06, () => explode(to.clone().add(V3(rand(-5, 5), 0, rand(-5, 5))), rand(2, 4), 0xff6a20, i % 2));
   ring(V3(to.x, .15, to.z), 14, .7, 0xff6a28); shake(1); FX.flash = .25; sfx('boom', 1.8, .6); if (G.invul <= 0) { h.hp = Math.max(Math.min(h.hp, 8), h.hp - easyAt(RUSH.dmg) * clamp(n / F.total, .35, 1)); h.safe = 0; G.hurt = 1; } notice('합동포격을 맞았어요! 어서 왕의 코어를 쏘세요!', 1.8);
 }
-const rushArt = w => `assets/rush/${w}.jpg?v=39`;
+const rushArt = w => `assets/rush/${w}.jpg?v=40`;
 function endFinale() { $('hud').classList.remove('rush'); $('rush').hidden = $('rushBar').hidden = true; if (rushOrb) rushOrb.visible = false; $('finish').hidden = $('cores').hidden = $('corePtr').hidden = true; $('tAim').classList.remove('call'); $('hud').classList.remove('fin'); }
 const finOpen = () => { const F = G.fin; return F && F.armed && F.t > Math.max(F.b.fin.wait || 1.2, F.b.fin.rush ? RUSH.show : 0); };
 function updateFinale(dt, raw) {
@@ -752,7 +757,7 @@ function updateFinale(dt, raw) {
   const near = left.map(q => ({ q, o: off(q) })).sort((a, b) => Math.hypot(...a.o) - Math.hypot(...b.o))[0];
   if (!aimHeld) { F.steer = true; F.to = null; } else if (F.steer && near && open) { if (!F.to || F.to.done) F.to = near.q; const [y, x] = off(F.to); if (Math.hypot(y, x) < .06) F.steer = false; else { const k = 1 - Math.exp(-9 * raw); player.yaw += y * k; player.pitch = clamp(player.pitch + x * k, -1.35, 1.45); } }
   // 코어 표시: 저격경 안에 있으면 빛나는 코어, 밖이면 가장자리 화살표
-  const R = VIEW.h * .41, marks = $('cores').children; let seen = false; $('cores').hidden = !sc;
+  const R = Math.min(VIEW.w, VIEW.h) * .41, marks = $('cores').children; let seen = false; $('cores').hidden = !sc;
   F.spots.forEach((q, i) => { const m = marks[i], v = LAST.tm.copy(q.p).project(camera), x = v.x * VIEW.w / 2, y = -v.y * VIEW.h / 2, ok = sc && !q.done && v.z < 1 && Math.hypot(x, y) < R; m.hidden = !ok; if (ok) { seen = true; const d = q.r * 1.25 * VIEW.h / (2 * Math.tan(camera.fov * Math.PI / 360) * q.p.distanceTo(eye)); m.style.width = m.style.height = d + 'px'; m.style.transform = `translate(${x - d / 2}px,${y - d / 2}px)`; } });
   for (let i = F.spots.length; i < marks.length; i++) marks[i].hidden = true;
   const ptr = $('corePtr'); ptr.hidden = !sc || seen || !near; if (!ptr.hidden) { const a = Math.atan2(-near.o[1], -near.o[0]); ptr.style.transform = `translate(${Math.cos(a) * R * .6}px,${Math.sin(a) * R * .6}px) rotate(${a}rad)`; }
@@ -1088,9 +1093,9 @@ const WIN = { end: ['제주도를 되찾았어요', '용암대왕이 쓰러지�
 function win(n) { store.set('check', ''); finish(...WIN[n]); const b = +store.get('best3.' + G.mode, 0); if (G.from === 'port' && (!b || G.t < b)) store.set('best3.' + G.mode, G.t.toFixed(1)); }
 function lose() { G.over = true; if (G.fin) { G.fin = null; endFinale(); } FX.slow = .3; goal(''); after(.7, () => { FX.slow = 1; finish('작전 실패', TIPS[G.world] ? TIPS[G.world](act.chief.active) : G.world === 'jungle' ? (act.chief.active ? '지네장로가 몸을 세우면 초록 원이 보이는 나무 뒤로 숨으세요. 땅속으로 들어가면 붉은 원이 멈춘 순간 옆으로 뛰면 됩니다.' : '꿀벌은 벌집을 부숴야 그만 나옵니다. 지네가 몸을 세우면 무지개 독이 오니 점프로 넘으세요. 개미는 물기 전에 몸을 젖히니 그때 뒤로 물러나세요.') : G.world === 'halla' ? (act.chief.active ? '용암대왕이 불을 모으면 초록 원이 보이는 바위 뒤로 숨고, 바닥에 붉은 길이나 주황 길이 보이면 옆으로 비키세요. 주위를 돌며 불을 뿜을 때는 안전한 쪽이 계속 바뀌니 함께 움직이세요. 약점은 빛나는 머리입니다.' : '장수말벌집은 해달의 감귤 유탄포로만 부서집니다. 로봇 호랭이가 웅크리면 옆으로 피하고, 하늘의 드래곤은 돌격 소총이나 저격총으로 잡으세요.') : G.world === 'port' ? (port.kraken.active ? '촉수가 솟으면 바닥의 붉은 띠에서 벗어나세요. 촉수를 둘 자르면 문어가 휘청거려 눈을 노리기 쉽습니다.' : '게는 산탄총, 뭉친 적은 조개 대포나 전기 작살, 먼 적은 저격총이 잘 듣습니다. 기름통을 쏘면 주변이 함께 터져요.' + (isTouch ? ' 무기는 오른쪽 아래를 눌러 바꿉니다.' : '')) : boss.active ? '오늘은 물러나지만 바다를 되찾으러 다시 옵니다. 광선은 컨테이너 뒤에서 피하고, 바닥 충격파는 점프로 넘어 보세요.' : '아직 포기하긴 일러요. 드론의 붉은 탄은 옆으로 움직이면 피할 수 있어요. 체력이 줄면 ' + (isTouch ? '교대 버튼을 눌러' : 'Q로 교대해') + ' 보세요.'); }); }
 const clock = s => `${s / 60 | 0}분 ${String(s % 60 | 0).padStart(2, '0')}초`;
-function finish(t, s) { const best = +store.get('best3.' + G.mode, 0); $('overTitle').textContent = t; $('overText').textContent = s; const rows = [['시간', clock(G.t)], ['명중률', Math.min(100, Math.round(G.hits / Math.max(1, G.shots) * 100)) + '%'], ['쓰러뜨린 적', G.kills]]; if (G.win && (best || G.from === 'port')) rows.push(['최고 기록', clock(!best ? G.t : G.from === 'port' ? Math.min(best, G.t) : best)]); $('stats').innerHTML = rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join(''); $('cont').hidden = !!G.win; $('cont').textContent = `${PLACES[G.check]}부터 이어서`; $('again').classList.toggle('go', !!G.win); $('again').textContent = G.win ? '다시 출격' : '처음부터'; show('over'); }
+function finish(t, s) { const best = +store.get('best3.' + G.mode, 0); $('overTitle').textContent = t; $('overText').textContent = s; const rows = [['시간', clock(G.t)], ['명중률', Math.min(100, Math.round(G.hits / Math.max(1, G.shots) * 100)) + '%'], ['쓰러뜨린 적', G.kills]]; if (G.win && (best || G.from === 'port')) rows.push(['최고 기록', clock(!best ? G.t : G.from === 'port' ? Math.min(best, G.t) : best)]); $('stats').innerHTML = rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join(''); const top = !!G.win || G.check === stageOf(G.check); $('cont').hidden = top; $('cont').textContent = `${PLACES[G.check]}부터 이어서`; $('again').classList.toggle('go', top); $('again').textContent = G.win ? '다시 출격' : '판 처음부터 다시'; show('over'); }
 function resumeBtn() { const ck = store.get('check', ''), can = PLACES[ck] && ck !== 'port'; $('resumeRun').hidden = !can; if (can) $('resumeRun').textContent = `${PLACES[ck]}부터 이어서`; }
-function show(p) { if (!(p === 'over' && G && G.win)) hush(); $('toast').hidden = true; pickMode(false); armMode(false); $('hud').classList.remove('scoped'); if (G) G.scoped = false; if (port) setThermal(false); armory.open = p === 'armory'; $('menu').classList.toggle('arm', p === 'armory'); resumeBtn(); running = false; touch.release(); fireHeld = aimHeld = false; if (isTouch) setAim(false); for (const k in keys) keys[k] = false; if (document.pointerLockElement) document.exitPointerLock(); shutVip(); for (const n of ['title', 'paused', 'over', 'armory', 'fork']) $(n).hidden = n !== p; $('menu').hidden = false; $('menu').classList.toggle('clear', p !== 'title' && p !== 'armory'); $('hud').hidden = p !== 'paused'; $('touch').hidden = true; if (audio.music) audio.music.gain.value = .14; }
+function show(p) { if (!(p === 'over' && G && G.win)) hush(); $('toast').hidden = true; pickMode(false); armMode(false); $('hud').classList.remove('scoped'); if (G) G.scoped = false; if (port) setThermal(false); armory.open = p === 'armory'; $('menu').classList.toggle('arm', p === 'armory'); resumeBtn(); running = false; touch.release(); fireHeld = aimHeld = false; if (isTouch) setAim(false); for (const k in keys) keys[k] = false; if (document.pointerLockElement) document.exitPointerLock(); shutVip(); for (const n of ['title', 'paused', 'over', 'armory', 'fork']) $(n).hidden = n !== p; $('menu').hidden = false; $('menu').classList.toggle('clear', p !== 'title' && p !== 'armory'); $('hud').hidden = true; $('touch').hidden = true; if (audio.music) audio.music.gain.value = .14; }
 // 마우스를 게임 화면에 잠근다. 클릭한 지 오래돼 브라우저가 거절하면 클릭하라고 알려 준다
 function relock() {
   if (isTouch || locked()) return; try { const r = $('view').requestPointerLock(); r && r.catch && r.catch(() => {}); } catch {}
@@ -1107,7 +1112,7 @@ const STORY = {
 };
 // 예전 영상과 섞이지 않게 파일에도 버전을 붙인다. 받는 동안에는 까만 화면 대신 첫 장면을 보여 준다
 const sceneLen = s => s[2] || 4.24, sceneAt = (S, k) => { let t = k * S.reduce((a, s) => a + sceneLen(s), 0), i = 0; while (i < S.length - 1 && (t -= sceneLen(S[i])) >= 0) i++; return i; };
-const introFile = (n, ext) => packSrc?.module.PACK.story[n] ? packSrc.url('intro/' + n, ext) : `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=39`;
+const introFile = (n, ext) => packSrc?.module.PACK.story[n] ? packSrc.url('intro/' + n, ext) : `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=40`;
 const introLoad = n => { const v = $('introV'); if (v.dataset.n !== n) {
   v.dataset.n = n; v.ready = null; const a = introFile(n, 'jpg'), b = introFile(n, 'mp4'), put = (p, s) => { if (v.dataset.n !== n) return; v.poster = p; v.src = s; v.preload = 'auto'; };
   if (typeof b === 'string') put(a, b); else { v.removeAttribute('src'); v.removeAttribute('poster'); v.ready = Promise.all([a, b]).then(x => put(...x)).catch(e => { console.warn('intro', n, e); if (v.dataset.n === n) v.dataset.n = ''; }).then(() => { v.ready = null; }); }
@@ -1123,7 +1128,8 @@ async function intro(n) {
     const wait = () => { clearTimeout(stall); stall = setTimeout(end, 9000); };
     const end = () => { if (!introOn) return; introOn = false; ac.abort(); clearTimeout(stall); clearInterval(tick); quiet(); hush(); v.pause(); box.hidden = true; done(); };
     const caption = () => { const i = sceneAt(STORY[n], v.currentTime / (v.duration || 1e9)); if (i === shown) return; shown = i; const [who, text] = STORY[n][i]; T.className = who === '수달' ? 'blue' : who === '해달' ? 'pink' : who ? 'gold' : ''; T.innerHTML = (who ? `<b>${who}</b> ` : '') + text; if (who) speak(`intro_${n}${i + 1}`); else hush(); };
-    const go = () => { $('introGo').hidden = true; wait(); const r = v.play(); if (r) r.catch(e => { if (!introOn || e.name === 'AbortError') return; if (e.name === 'NotAllowedError') { clearTimeout(stall); $('introGo').hidden = false; } else end(); }); };
+    const go = tap => { $('introGo').hidden = true; wait(); const r = v.play(); if (r) r.catch(e => { if (!introOn || e.name === 'AbortError') return; if (e.name === 'NotAllowedError' && !(tap && tap.type)) {   // 눌렀는데도 막히면 기다리지 않고 게임으로 넘어간다
+      clearTimeout(stall); $('introGo').hidden = false; } else end(); }); };
     introOn = true; if (document.pointerLockElement) document.exitPointerLock(); T.textContent = ''; box.hidden = false; $('introSkip').textContent = isTouch ? '건너뛰기' : '건너뛰기 (Enter)'; if (audio.music) audio.music.gain.value = .12; const tick = setInterval(caption, 100);
     on(v, 'playing', () => { clearTimeout(stall); caption(); sound(); }); on(v, 'waiting', () => { quiet(); wait(); }); on(v, 'ended', end); on(v, 'error', end);
     on($('introSkip'), 'click', end); on($('introGo'), 'click', go); on(window, 'keydown', e => { if (['Enter', 'NumpadEnter', 'Space'].includes(e.code)) { e.preventDefault(); if (!e.repeat) end(); } });
@@ -1150,7 +1156,8 @@ function updateHUD(dt) {
   G.hitT = Math.max(0, (G.hitT || 0) - dt); $('hit').style.opacity = G.hitT > 0 ? 1 : 0;
   $('cross').style.setProperty('--g', (5 + Math.hypot(player.vel.x, player.vel.z) * .8 + player.recoil * 190) * (1 - player.ads * .6) + 'px');
   const bb = G.bar; if (bb) { const k = Math.max(0, bb.hp / bb.maxHp); bb.lag = damp(bb.lag, k, 3, dt); $('bossHp').style.transform = `scaleX(${k})`; $('bossLag').style.transform = `scaleX(${bb.lag})`; }
-  if (act) { const w = act.WAVES[act.S.wave], n = act.alive(); goal(!w || !w.goal ? '' : (act.S.broke && w.goal2 || w.goal) + (w && w.left ? '\n' + w.left() : n ? `\n남은 적 ${n}` : '')); } else if (G.stage < 2) goal('드론을 모두 격추하세요' + (drones.length ? `\n남은 드론 ${drones.length}` : ''));
+  if (act) { const w = act.S.first ? null : act.WAVES[act.S.wave], n = act.alive();   // 첫 물결이 시작되기 전에는 이전 물결의 목표를 보여 주지 않는다
+    goal(!w || !w.goal ? '' : (act.S.broke && w.goal2 || w.goal) + (w && w.left ? '\n' + w.left() : n ? `\n남은 적 ${n}` : '')); } else if (G.stage < 2) goal('드론을 모두 격추하세요' + (drones.length ? `\n남은 드론 ${drones.length}` : ''));
   if (radioTimer > 0 && (radioTimer -= dt) <= 0) $('radio').classList.remove('on'); if (noticeTimer > 0 && (noticeTimer -= dt) <= 0) $('notice').classList.remove('on');
 }
 const setT2 = (e, v) => { if (e.textContent !== v) e.textContent = v; };
@@ -1230,7 +1237,7 @@ function shadowGun(h) {
   return g;
 }
 
-const loadUltra = () => [0, 1].forEach(h => new GLTFLoader().loadAsync(`assets/ultra${h}.glb?v=39`).then(g => { if (packGuns) return; g.scene.traverse(o => { if (o.isMesh) o.material = ultraMat[h]; }); models['vip' + h] = { scene: g.scene }; armory.renew('vip' + h); }).catch(() => {}));
+const loadUltra = () => [0, 1].forEach(h => new GLTFLoader().loadAsync(`assets/ultra${h}.glb?v=40`).then(g => { if (packGuns) return; g.scene.traverse(o => { if (o.isMesh) o.material = ultraMat[h]; }); models['vip' + h] = { scene: g.scene }; armory.renew('vip' + h); }).catch(() => {}));
 // 그림자 뒤로 퍼지는 빛살과 반짝이는 별
 function ultraGlow() {
   const o = new THREE.Group(), pal = [[0x0f7dff, 0x7fdcff], [0xff5a1e, 0xffd36a]].map(a => a.map(c => new THREE.Color(c))), N = isTouch ? 34 : 60, pos = new Float32Array(N * 3), k = new Float32Array(N * 2);
@@ -1270,7 +1277,8 @@ const armory = {
 
 /* ───────── 입력 ───────── */
 const locked = () => document.pointerLockElement === $('view');
-function look(dx, dy, k = 1) { const s = .0021 * opt.sens * k * lerp(1, cw().zoom / 85, player.ads); player.yaw -= dx * s; player.pitch = clamp(player.pitch - dy * s, -1.35, 1.45); player.sway.x = clamp(player.sway.x - dx * .00022, -.04, .04); player.sway.y = clamp(player.sway.y - dy * .00022, -.04, .04); }
+// 휴대폰은 위아래를 천천히 움직인다. 좌우와 같은 빠르기면 조금만 밀어도 하늘이나 바닥을 보게 된다
+function look(dx, dy, k = 1) { if (isTouch) dy *= CFG.touch.lookY; const s = .0021 * opt.sens * k * lerp(1, cw().zoom / 85, player.ads); player.yaw -= dx * s; player.pitch = clamp(player.pitch - dy * s, -1.35, 1.45); player.sway.x = clamp(player.sway.x - dx * .00022, -.04, .04); player.sway.y = clamp(player.sway.y - dy * .00022, -.04, .04); }
 addEventListener('keydown', e => { if (!running) return; if (['Space', 'Tab'].includes(e.code) || e.code.startsWith('Arrow')) e.preventDefault(); if (e.repeat) return; keys[e.code] = true; if (e.code === 'KeyQ') swap(); if (e.code === 'KeyF') ult(); if (/^Digit[1234]$/.test(e.code)) pick(+e.code[5] - 1); if (e.code === 'KeyT') { G.thermal = !G.thermal; if (G.scoped) sfx('reload', .3, 2.2); } if (e.code === 'Escape' || e.code === 'KeyP') show('paused'); });
 addEventListener('keyup', e => keys[e.code] = false);
 addEventListener('mousemove', e => { if (running && !isTouch) look(e.movementX, e.movementY); });
@@ -1325,14 +1333,15 @@ $('vipForm').onsubmit = async e => {
   catch (x) { console.error(x); msg('열지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); } finally { $('vipGo').disabled = false; }
 };
 $('forkEnd').onclick = () => { play(); introLoad('end'); ending('end'); }; $('forkGo').onclick = () => { if (!packSrc) return openVip(); play(); travel('cave'); };
-$('resume').onclick = () => { initAudio(); play(); }; $('again').onclick = () => start(G.mode, stagePick); $('cont').onclick = () => { if (finRetry) finRetry.on = true; start(G.mode, G.check); }; $('resumeRun').onclick = () => start(store.get('mode', 'normal'), store.get('check', 'port')); $('openArm').onclick = () => { armory.show(); show('armory'); }; $('armBack').onclick = () => show('title'); $('armGo').onclick = () => { armMode(true); introLoad(stagePick); ahead(stagePick); }; $('armModeBack').onclick = () => armMode(false); $('quit').onclick = $('home').onclick = () => show('title');
+$('resume').onclick = () => { initAudio(); play(); }; $('again').onclick = () => start(G.mode, G.win ? stagePick : stageOf(G.check)); $('restart').onclick = () => start(G.mode, stageOf(G.check)); $('cont').onclick = () => { if (finRetry) finRetry.on = true; start(G.mode, G.check); }; $('resumeRun').onclick = () => start(store.get('mode', 'normal'), store.get('check', 'port')); $('openArm').onclick = () => { armory.show(); show('armory'); }; $('armBack').onclick = () => show('title'); $('armGo').onclick = () => { armMode(true); introLoad(stagePick); ahead(stagePick); }; $('armModeBack').onclick = () => armMode(false); $('quit').onclick = $('home').onclick = () => show('title');
 $('sens').value = opt.sens; $('vol').value = opt.vol; $('shakeAmt').value = opt.shake;
+for (const n of ['sens', 'vol', 'shakeAmt']) { const f = () => $(n + 'V').textContent = Math.round($(n).value * 100) + '%'; $(n).addEventListener('input', f); f(); }
 $('sens').oninput = e => store.set('sens', opt.sens = +e.target.value); $('vol').oninput = e => { store.set('vol', opt.vol = +e.target.value); if (audio.master) audio.master.gain.value = opt.vol; }; $('shakeAmt').oninput = e => store.set('shake', opt.shake = +e.target.value);
 
 /* ───────── 불러오기 ───────── */
 // 휴대폰은 그래픽 메모리가 작아서 큰 그림을 다 올리면 모델이 까맣게 나온다. 줄인 파일을 assets/m에서 받는다
 const LITE = new Set(['hornet', 'hive', 'ant', 'bee', 'head', 'seg', 'tree', 'tiger', 'wyvern', 'dragon', 'magma', 'crab', 'kraken', 'ship', 'boat', 'rifle', 'cannon', 'shotgun', 'sniper', 'harpoon', 'citrus', 'abalone', 'mackerel', 'robot', 'sky', 'sky_port']);
-const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=39`;
+const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=40`;
 // 진행률 계산에 쓰는 파일 크기(KB). 어림값이면 충분하다
 const KB = { robot: 5000, sudal: 1200, haedal: 1250, cannon: 1250, rifle: 1060, drone: 450, kraken: 1045, crab: 710, ship: 745, boat: 750, harubang: 317 };
 let KIT = null;

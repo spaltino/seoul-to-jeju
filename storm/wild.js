@@ -1,9 +1,9 @@
 // 2판 곶자왈과 3판 한라산. 공통 도구 → 적 → 2판 무대·지네장로 → 3판 무대·레드 드래곤 순서로 적혀 있습니다.
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from './vendor/utils/BufferGeometryUtils.js';
-import { makeTrail } from './trail.js?v=39';
-import { makeRail } from './rail.js?v=39';
-import { makeMagma } from './magma.js?v=39';
+import { makeTrail } from './trail.js?v=40';
+import { makeRail } from './rail.js?v=40';
+import { makeMagma } from './magma.js?v=40';
 
 /* ───────── 밸런스: 숫자만 바꾸면 난이도가 달라집니다 ───────── */
 export const WILD = {
@@ -190,9 +190,9 @@ export function makeWild(K) {
     T.few = n => Math.max(1, Math.round(n * (isTouch ? .7 : 1) * (G().mode === 'easy' ? .75 : 1)));
     T.soon = (s, fn) => { S.pending++; after(s, () => { S.pending--; fn(); }); };
     T.alive = () => foes.filter(e => e.counted).length + S.pending;
-    const next = T.next = () => { S.wave++; S.busy = S.broke = false; const w = T.WAVES[S.wave], c = Object.keys(T.CHECK).find(k => T.CHECK[k] === S.wave); if (c) K.checkpoint(c); if (w.title) notice(w.title, 2.4); w.run(); };
+    const next = T.next = () => { S.wave++; S.busy = S.broke = S.first = false; const w = T.WAVES[S.wave], c = Object.keys(T.CHECK).find(k => T.CHECK[k] === S.wave); if (c) K.checkpoint(c); if (w.title) notice(w.title, 2.4); w.run(); };
     T.reset = () => { for (const e of [...foes]) if (e !== T.chief.foe) remove(e); foes.length = 0; for (const b of orbs) group.remove(b.o); orbs.length = 0; if (T.clean) T.clean(); S.pending = 0; S.on = S.busy = S.broke = false; T.showCover(player.pos, 0); T.chief.reset(); };
-    T.start = from => { T.reset(); S.wave = (T.CHECK[from] ?? 0) - 1; S.on = S.busy = true; after(1.4, next); };
+    T.start = from => { T.reset(); S.wave = (T.CHECK[from] ?? 0) - 1; S.on = S.busy = S.first = true; after(1.4, next); };
     T.update = dt => {
       for (const e of [...foes]) if (!e.dead) e.update(dt); if (T.flow) T.flow(dt);
       for (let i = orbs.length; i--;) { const b = orbs[i], p = b.o.position; b.life -= dt * PACE; tmp.set(player.pos.x - p.x, player.pos.y + 1 - p.y, player.pos.z - p.z); const d = tmp.length(); b.v.lerp(tmp.setLength(b.v.length()), 1 - Math.exp(-b.home * dt)); p.addScaledVector(b.v, dt * PACE); if (rand() < dt * 30) spark(p, 1, b.color, 1.4, .12, .45); if (d < 1) hurt(b.dmg, p.clone().sub(b.v)); if (d < 1 || b.life < 0 || p.y < .1 || boxes.some(q => q.containsPoint(p))) { puff(p, 1.8, .25, b.color, 1, null, 1.6, .9); spark(p, 14, b.color, 7, .1, .45); group.remove(b.o); b.o.material.dispose(); orbs.splice(i, 1); } }
