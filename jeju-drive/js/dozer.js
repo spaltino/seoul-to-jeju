@@ -1,7 +1,7 @@
 // 불도저 '쿵쾅이': 무한궤도, 큰 삽날, 유리 운전석. 앞쪽이 +z, 위가 +y
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { plate } from './tex.js?v=133';
+import { plate } from './tex.js?v=134';
 
 export function buildDozer(c, ci, M, { box, cyl, rbox, tube }) {
   const B = {}, add = (k, ...g) => (B[k] ||= []).push(...g), g = new T.Group(), hw = c.hw, tx = hw - .24, st = c.seat;

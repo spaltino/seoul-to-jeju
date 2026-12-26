@@ -1,6 +1,6 @@
 // 그림 재료. 사진 파일 없이 모두 코드로 그린다
 import * as T from 'three';
-import { rng, clamp } from './map.js?v=133';
+import { rng, clamp } from './map.js?v=134';
 export const cv = (w, h, f, back = false) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d', { willReadFrequently: back }), w, h); return c; };
 export const tx = (c, o = {}) => { const t = new T.CanvasTexture(c); if (!o.lin) t.colorSpace = T.SRGBColorSpace; if (o.rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = o.an ?? 8; if (o.flip === false) t.flipY = false; return t; };
 export const F = '"IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans KR",sans-serif', FB = '"Black Han Sans","Apple SD Gothic Neo",sans-serif';

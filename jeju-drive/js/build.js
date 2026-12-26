@@ -1,8 +1,8 @@
 // 건물: 창 안쪽의 깊이와 유리 반사, 비 얼룩, 현무암 벽, 기와를 화면에서 계산한다. 두 지도가 같은 재질을 나눠 쓴다
 import * as T from 'three';
-import { clamp, rng, whole } from './map.js?v=133';
-import { HAZE, ZEN, NOISE, PHOTO } from './sky.js?v=133';
-import * as X from './tex.js?v=133';
+import { clamp, rng, whole } from './map.js?v=134';
+import { HAZE, ZEN, NOISE, PHOTO } from './sky.js?v=134';
+import * as X from './tex.js?v=134';
 
 // 벽 종류
 export const STUCCO = 0, APT = 1, GLASS = 2, STONE = 3, SHOP = 4, BRICK = 5, HALL = 6, GATE = 7, DINER = 8;

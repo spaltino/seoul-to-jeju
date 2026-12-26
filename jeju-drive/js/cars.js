@@ -1,9 +1,9 @@
 // 렌터카 모형. 앞쪽이 +z, 위가 +y. 수치만 고치면 모양과 성능이 바뀐다
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { clamp, sm } from './map.js?v=133';
-import { plate } from './tex.js?v=133';
-import { buildDozer } from './dozer.js?v=133';
+import { clamp, sm } from './map.js?v=134';
+import { plate } from './tex.js?v=134';
+import { buildDozer } from './dozer.js?v=134';
 
 // top: 차체 윗선 [앞뒤 위치, 높이] · roof: 지붕선 · wz: 바퀴 위치 · wr: 바퀴 반지름
 export const CARS = [
