@@ -1,13 +1,13 @@
 // 제주 섬 전체: 길 찾기는 섬 전체를 한 번에, 풍경은 차 둘레만 조각(168m)으로 만들고 멀어지면 지운다
 import * as T from 'three';
-import { MILLS } from './courses.js?v=93';
+import { MILLS } from './courses.js?v=104';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { Course, clamp, lerp, sm, rng } from './map.js?v=93';
-import { World, SUN, HAZE } from './world.js?v=93';
-import { Forest } from './forest.js?v=93';
-import * as X from './tex.js?v=93';
-import { Bricks, mats, photo } from './build.js?v=93';
-import { PLACES, BEACHES, lift, inGapa, inBiya, inUdo, inBay } from './places.js?v=93';
+import { Course, clamp, lerp, sm, rng } from './map.js?v=104';
+import { World, SUN, HAZE } from './world.js?v=104';
+import { Forest } from './forest.js?v=104';
+import * as X from './tex.js?v=104';
+import { Bricks, mats, photo } from './build.js?v=104';
+import { PLACES, BEACHES, lift, inGapa, inBiya, inUdo, inBay } from './places.js?v=104';
 
 const CH = 168, NC = 32, HC = 12, SL = 8, AT = CH * SL, PX = 1024, hk = (i, j) => (i + 2000) * 4096 + j + 2000, ck = (i, j) => (i + 500) * 1000 + j + 500, mod = (a, n) => ((a % n) + n) % n;
 const FIELD = 1, WOOD = 2, GRASS = 3, TOWN = 4, ORANGE = 5, SCRUB = 6, BEACH = 7;
@@ -212,7 +212,7 @@ export class Island extends Forest {
   // 건물이 길을 밟는지: 모서리만 보면 길 위에 걸친 긴 건물을 놓치므로 벽을 따라 3m마다 본다
   over(p, x, z) { const C = this.C, bad = (x, z) => { const n = C.near(x, z, 10); return n && n.e < 1.1; }; if (bad(x, z)) return true; for (let i = 0; i < 4; i++) { const a = p[i], b = p[(i + 1) % 4], m = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3); for (let j = 0; j < m; j++) if (bad(a[0] + (b[0] - a[0]) * j / m, a[1] + (b[1] - a[1]) * j / m)) return true; } return false; }
   *pave(runs, R) {
-    const C = this.C, M = this.M, A = { lane: [[], [], [], []], art: [[], [], [], []], main: [[], [], [], []] }, W = [[], [], []], Y = [[], [], []], K = [[], [], []]; for (const [r, a, b] of runs) { const g = A[r.t]; this.ribbon(g[0], g[1], g[2], r, a, b, 0, r.w, r.lift, 3, g[3]); yield; }
+    const C = this.C, M = this.M, A = { lane: [[], [], [], []], art: [[], [], [], []], main: [[], [], [], []] }, W = [[], [], []], Y = [[], [], []], K = [[], [], []]; for (const [r, a, b] of runs) { const g = A[r.t]; this.ribbon(g[0], g[1], g[2], r, a, b, 0, r.w, r.lift, 3, g[3]); this.caps(g[0], g[1], g[2], g[3], r, a, b); yield; }
     for (const [k, m, o] of [['lane', M.rl, .01], ['art', M.ra, .02], ['main', M.rm, .04]]) if (A[k][1].length) { const g = this.geo(...A[k]); g.setAttribute('rd', new T.Float32BufferAttribute(A[k][3], 4)); this.add(g, m, { order: o }); }
     for (const [r, a0, b0] of runs) { if (r.t == 'lane') continue; let a = -1, cut = a0 < 2; for (let s = a0; ; s = Math.min(b0, s + 2)) { const q = C.at(r, s), n = C.near(q.x, q.z, 12, e => e != r && e.t != 'lane'), ok = !(n && n.e < 2.5) && s > 1 && s < r.len - 2, end = s >= b0; if (ok && a < 0) a = s; if ((!ok || end) && a >= 0) { const b = ok ? s : s - 2; if (b - a > 1.5) this.lines(W, Y, r, a, b, cut, !ok); a = -1; } if (!ok) cut = true; if (end) break; } yield;
       if (r.w > 8) for (const k of [-1, 1]) { let p = -1; for (let s = a0; ; s = Math.min(b0, s + 4)) { const q = C.at(r, s), e = r.w / 2 + 1.6, x = q.x - q.dz * k * e, z = q.z + q.dx * k * e, n = C.near(x, z, 12, t => t != r), ok = C.cov(x, z) == TOWN && !(n && n.e < 1.6), end = s >= b0; if (ok && p < 0) p = s; if ((!ok || end) && p >= 0) { const b = ok ? s : s - 4; if (b > p) this.ribbon(...K, r, p, b, k * e, 2.9, .13); p = -1; } if (end) break; } } }

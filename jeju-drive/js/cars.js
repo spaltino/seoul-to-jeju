@@ -1,8 +1,8 @@
 // 렌터카 모형. 앞쪽이 +z, 위가 +y. 수치만 고치면 모양과 성능이 바뀐다
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { clamp, sm } from './map.js?v=93';
-import { plate } from './tex.js?v=93';
+import { clamp, sm } from './map.js?v=104';
+import { plate } from './tex.js?v=104';
 
 // top: 차체 윗선 [앞뒤 위치, 높이] · roof: 지붕선 · wz: 바퀴 위치 · wr: 바퀴 반지름
 export const CARS = [
@@ -14,6 +14,9 @@ export const CARS = [
     L: 4.5, hw: .95, g: .32, wr: .42, wz: [1.42, -1.36], top: [[-2.25, .98], [-2.12, 1.08], [-1.5, 1.12], [.75, 1.12], [1.35, 1.1], [2.02, 1.02], [2.25, .8]], roof: [[-2.16, 1.1], [-2.02, 1.55], [-1.72, 1.78], [-.6, 1.84], [.3, 1.77], [1.02, 1.12]], rz: [-1.78, .3], bz: -.28, cw: .86, tap: .11, sh: .13, re: .2, lamp: 'box', clad: 1, rack: 2, seat: { x: .4, z: -.1, y: .42, s: 1.05 } },
   { id: 'noeul', name: '노을', kind: '오픈카', note: '바람을 맞으며 달리는 오픈카. 가장 빠르지만 길을 벗어나면 느려요.', plate: '05허 0808', vmax: 156, acc: 8.4, grip: 11, off: .8, colors: [['빨강', '#c4161c', '#c08a55'], ['노을', '#c8432f', '#e9d8bd'], ['크림', '#efe5cf', '#7a3b25'], ['밤바다', '#1e3656', '#d9c4a0']],
     L: 4.15, hw: .88, g: .18, wr: .35, wz: [1.34, -1.24], top: [[-2.07, .7], [-1.9, .87], [-1.3, .92], [.3, .88], [1.1, .82], [1.75, .7], [2.07, .5]], sh: .19, re: .32, cw: .76, lamp: 'round', open: 1, seat: { x: .35, z: -.3, y: .47, s: 1 } },
+  // 하늘을 나는 차. sky: 떠 있을 때의 최고 속도 · fly: 떠오르는 높이(m)
+  { id: 'haneul', name: '하늘이', kind: '하늘을 나는 차', note: 'F를 누르면 하늘 100m로 날아오르고, 한 번 더 누르면 땅으로 내려와요.', plate: '77하 1004', vmax: 130, sky: 190, fly: 100, acc: 8.8, grip: 9.8, off: .35, ev: 1, colors: [['빨강', '#c4161c', '#c4161c'], ['하늘', '#4fa3d8', '#4fa3d8'], ['구름', '#eef1f0', '#eef1f0'], ['밤하늘', '#27365f', '#27365f']],
+    L: 4.2, hw: .9, g: .22, wr: .36, wz: [1.34, -1.32], top: [[-2.1, .8], [-1.9, .94], [-1.4, .97], [.6, .93], [1.3, .84], [1.85, .7], [2.1, .52]], roof: [[-1.75, .95], [-1.35, 1.27], [-.8, 1.5], [-.2, 1.56], [.4, 1.46], [1.24, .9]], rz: [-1.1, .3], bz: -.36, cw: .78, tap: .2, sh: .15, re: .24, lamp: 'bar', seat: { x: .35, z: -.16, y: .235, s: .92 } },
 ];
 const herm = (K, z) => { // 부드러운 윤곽선
   if (z <= K[0][0]) return K[0][1]; const n = K.length - 1; if (z >= K[n][0]) return K[n][1]; let i = 0; while (K[i + 1][0] < z) i++;
@@ -60,7 +63,7 @@ export function buildCar(c, ci = 0, simple = false) {
   if (!c.open) {
     const belt = Math.min(c.roof[0][1], c.roof[c.roof.length - 1][1]) - .03, peak = Math.max(...c.roof.map(r => r[1])), tap = y => c.tap * clamp((y - belt) / (peak - belt), 0, 1.2) ** 1.25, rf = z => herm(c.roof, z), R0 = c.roof[0][0], R1 = c.roof[c.roof.length - 1][0], N = 30, G = [];
     for (let i = 0; i <= N; i++) { const z = R0 + (R1 - R0) * i / N; G.push({ z, hw: c.cw + .03 - .1 * sm(.2, R1, z), y0: belt - .05, y1: rf(z), r: .1, cr: .03 }); } add('glass', loft(G, tap));
-    const hw = z => c.cw + .03 - .1 * sm(.2, R1, z), Rf = []; for (let i = 0; i <= 14; i++) { const z = c.rz[0] - .1 + (c.rz[1] - c.rz[0] + .16) * i / 14, y = rf(z); Rf.push({ z, hw: hw(z) + .014, y0: y - .085, y1: y + .018, r: .1, cr: .032 }); } add('paint2', loft(Rf, tap));
+    const hw = z => c.cw + .03 - .1 * sm(.2, R1, z), Rf = []; for (let i = 0; i <= 14; i++) { const z = c.rz[0] - .1 + (c.rz[1] - c.rz[0] + .16) * i / 14, y = rf(z); Rf.push({ z, hw: hw(z) + .014, y0: y - .085, y1: y + .018, r: .1, cr: .032 }); } if (!c.fly) add('paint2', loft(Rf, tap));
     for (const s of [-1, 1]) {
       const e = (z, k = .035) => { const y = rf(z) - k; return [s * (hw(z) - tap(y) - .045), y, z]; }, run = (a, b) => Array.from({ length: 7 }, (_, i) => e(a + (b - a) * i / 6));
       add('paint2', tube(run(c.rz[1], R1 - .02), .036), tube(run(c.rz[0], R0 + .03), .055)); const yb = rf(c.bz) - .06; add('dark', tube([[s * (hw(c.bz) + .006), belt, c.bz], [s * (hw(c.bz) - tap(yb * .5 + belt * .5) + .006), (yb + belt) / 2, c.bz], [s * (hw(c.bz) - tap(yb) + .004), yb, c.bz]], .03, 4));
@@ -106,11 +109,13 @@ export function buildCar(c, ci = 0, simple = false) {
     if (!c.clad) add('dark', rbox(bw * 2, .17, .1, .045, 0, c.g + .11, zb + .035)); for (const s of [-1, 1]) add('lampR', rbox(.17, .032, .03, .012, s * bw * .84, c.g + .225, zb + .012));
     add('dark', tube([[-w, y1 - .04, zb + .05], [-w * .97, y0 + .05, zb + .006], [-w * .86, y0, zb + .002], [0, y0 - .012, zb - .002], [w * .86, y0, zb + .002], [w * .97, y0 + .05, zb + .006], [w, y1 - .04, zb + .05]], .0065, 40));
     if (c.lamp == 'bar') { add('dark', rbox(xl * 2.26, .105, .06, .04, 0, yt + .025, zr + .03)); add('chrome', rbox(.13, .022, .012, .008, 0, yt - .085, zb - .004)); }
-    const zs = c.roof[0][0] + (c.rz[0] - c.roof[0][0]) * .62, ys = herm(c.roof, zs); add('paint2', rbox(c.cw * 1.42, .026, .26, .012, 0, ys + .045, zs + .03).rotateX(0)); add('lampR', box(.34, .014, .012, 0, ys + .04, zs - .115));
+    const zs = c.roof[0][0] + (c.rz[0] - c.roof[0][0]) * .62, ys = herm(c.roof, zs); if (!c.fly) { add('paint2', rbox(c.cw * 1.42, .026, .26, .012, 0, ys + .045, zs + .03).rotateX(0)); add('lampR', box(.34, .014, .012, 0, ys + .04, zs - .115)); }
+    if (c.fly) for (const s of [-1, 1]) { // 꼬리 날개
+      const h = new T.Shape(); h.moveTo(-.42, 0); h.lineTo(.4, 0); h.quadraticCurveTo(.12, .1, -.2, .5); h.quadraticCurveTo(-.3, .6, -.46, .58); h.lineTo(-.42, 0); const q = new T.ExtrudeGeometry(h, { depth: .035, bevelEnabled: true, bevelSize: .014, bevelThickness: .014, bevelSegments: 2, curveSegments: 8 }).rotateY(-Math.PI / 2).rotateZ(-s * .2).translate(s * .66 + .018, top(-1.66) - .03, -1.62); add('paint', q); add('lampR', box(.03, .2, .02, s * .745, top(-1.66) + .34, -2.09, 0, 0, -s * .2)); }
   }
   // ---- 재료별로 합치기 ----
   const g = new T.Group(), [, c1, c2] = c.colors[ci], pm = (h) => simple ? new T.MeshStandardMaterial({ color: h, roughness: .32, metalness: .1 }) : new T.MeshPhysicalMaterial({ color: new T.Color(h).multiplyScalar(.82), roughness: .34, metalness: .35, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.35 });
-  const m = { ...M, glass: clear, paint: pm(c1), paint2: pm(c.open ? c1 : c2), lampR: new T.MeshStandardMaterial({ color: 0xb01412, emissive: 0xff1c10, emissiveIntensity: .5, roughness: .25 }) };
+  const m = { ...M, glass: c.fly && !simple ? (shared.dome ||= new T.MeshPhysicalMaterial({ color: 0x4f7f93, roughness: .03, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: 2.6, transparent: true, opacity: .36, depthWrite: false })) : clear, paint: pm(c1), paint2: pm(c.open ? c1 : c2), lampR: new T.MeshStandardMaterial({ color: 0xb01412, emissive: 0xff1c10, emissiveIntensity: .5, roughness: .25 }) };
   for (const k of ['paint', 'paint2', 'glass', 'dark', 'chrome', 'misc', 'lampW', 'lampR', 'amber']) if (B[k].length) { const l = B[k].map(q => { q.deleteAttribute('uv'); return q.index ? q.toNonIndexed() : q; }), e = new T.Mesh(mergeGeometries(l), m[k]); e.castShadow = !/lamp|amber/.test(k) && (simple || k != 'glass'); if (k == 'glass' && !simple) e.renderOrder = 3; e.receiveShadow = k != 'glass'; g.add(e); }
   if (B.wind) g.add(new T.Mesh(B.wind, new T.MeshPhysicalMaterial({ color: 0xcfe4ea, transparent: true, opacity: .22, roughness: .03, side: T.DoubleSide, depthWrite: false })));
   if (!simple) { const pt = new T.MeshStandardMaterial({ map: plate(c.plate), roughness: .5 }), pg = new T.PlaneGeometry(.46, .115), a = new T.Mesh(pg, pt), b = new T.Mesh(pg, pt); a.position.set(0, c.g + (c.lamp == 'bar' ? .2 : .17), zf + (c.lamp == 'bar' ? .05 : c.clad ? .15 : .115)); b.position.set(0, c.lamp == 'round' ? c.g + .34 : c.g + .42, zr - .035); b.rotation.y = Math.PI; g.add(a, b); }
@@ -120,7 +125,14 @@ export function buildCar(c, ci = 0, simple = false) {
   const rr = c.wr * .62; for (const s of [1]) { rim.push(cyl(rr, .05, tw * .28, 0, 0, 'x', 24), cyl(.055, .07, tw * .42, 0, 0, 'x', 12)); if (c.lamp == 'round') rim.push(cyl(rr * .62, .05, tw * .4, 0, 0, 'x', 24)); else for (let i = 0; i < (c.clad ? 6 : 5); i++) rim.push(box(.045, rr * .92, c.clad ? .075 : .06, tw * .42, rr * .5, 0).rotateX(i * Math.PI * 2 / (c.clad ? 6 : 5))); rim.push(new T.TorusGeometry(rr, .02, 6, 26).rotateY(Math.PI / 2).translate(tw * .44, 0, 0)); }
   const rg = mergeGeometries(rim.map(q => { q.deleteAttribute('uv'); return q.toNonIndexed(); }));
   c.wz.forEach((z, i) => { for (const s of [1, -1]) { const o = new T.Group(), w = new T.Group(), t = new T.Mesh(tg, M.tire), r = new T.Mesh(rg, M.chrome); if (s < 0) r.rotation.y = Math.PI; t.castShadow = true; w.add(t, r); o.add(w); o.position.set(s * (c.hw - tw / 2 + .015), wy, z); g.add(o); wheels.push({ o, w, f: i == 0 }); } });
-  return Object.assign(g, { userData: { doors, sw, door(k) { for (const d of doors) { d.h.visible = d.hole.visible = k > .01; d.h.rotation.y = -d.s * k * 1.15; d.mat.color.copy(m.paint.color); } }, spec: c, wheels, tail: m.lampR, paint: m.paint, paint2: m.paint2, setColor(i) { const [, a, b] = c.colors[i]; m.paint.color.set(a); m.paint2.color.set(c.open ? a : b); } } });
+  // ---- 네 모서리의 둥근 날개: 땅에서는 차 옆에 붙어 있고, 뜰 때 바깥으로 펴진다 ----
+  const fans = []; if (c.fly) {
+    const RR = .4, hoop = new T.LatheGeometry([[RR, -.06], [RR + .05, -.045], [RR + .062, .02], [RR + .03, .065], [RR - .012, .05], [RR, -.06]].map(p => new T.Vector2(...p)), 40), hub = mergeGeometries([cyl(.06, .1, 0, 0, 0, 'y', 16), box(RR * 2, .016, .03, 0, -.035, 0), box(.03, .016, RR * 2, 0, -.035, 0)].map(q => { q.deleteAttribute('uv'); return q.toNonIndexed(); })), bl = mergeGeometries([0, 1, 2, 3, 4].map(i => { const q = box(RR - .07, .008, .085, RR / 2 + .02, .012, 0, .32).rotateY(i * Math.PI * 2 / 5); q.deleteAttribute('uv'); return q.toNonIndexed(); })), blur = new T.CircleGeometry(RR - .02, 32).rotateX(-Math.PI / 2).translate(0, .014, 0);
+    const glow = new T.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide }), disc = new T.MeshBasicMaterial({ color: 0x20262a, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide }), gr = new T.TorusGeometry(RR + .02, .016, 6, 40).rotateX(Math.PI / 2).translate(0, -.062, 0);
+    for (const s of [-1, 1]) for (const z of c.wz) { const o = new T.Group(), b = new T.Mesh(bl, M.dark), h = new T.Mesh(hoop, M.chrome), y = top(z) + .13; h.castShadow = b.castShadow = true; o.add(h, new T.Mesh(hub, M.dark), b, new T.Mesh(blur, disc), new T.Mesh(gr, glow)); o.position.y = y; const a = new T.Mesh(cyl(.035, 1, .5, 0, 0, 'x', 10), M.chrome); a.position.set(s * .5, y - .05, z); g.add(o, a); fans.push({ o, b, a, s, z }); }
+    fans.set = (k, sp) => { for (const f of fans) { const x = lerp1(c.hw + .06, c.hw + .62, k); f.o.position.x = f.s * x; f.o.position.z = f.z; f.b.rotation.y = sp * f.s; f.a.scale.x = f.s * (x - .5 - RR); f.o.rotation.z = f.s * .06 * k; } disc.opacity = .34 * k; glow.opacity = .9 * k; f0(k); }; const lerp1 = (a, b, t) => a + (b - a) * t, f0 = k => { for (const f of fans) f.b.visible = k < .97; }; fans.set(0, 0);
+  }
+  return Object.assign(g, { userData: { fans: c.fly ? fans : null, doors, sw, door(k) { for (const d of doors) { d.h.visible = d.hole.visible = k > .01; d.h.rotation.y = -d.s * k * 1.15; d.mat.color.copy(m.paint.color); } }, spec: c, wheels, tail: m.lampR, paint: m.paint, paint2: m.paint2, setColor(i) { const [, a, b] = c.colors[i]; m.paint.color.set(a); m.paint2.color.set(c.open ? a : b); } } });
 }
 // 버스: 제주 시내버스 느낌의 파란 버스
 export function buildBus(hex = '#2c7fc4') {

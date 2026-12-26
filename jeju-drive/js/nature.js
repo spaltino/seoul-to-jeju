@@ -1,9 +1,9 @@
 // 제주 땅의 고화질 재질: 땅, 젖은 도로, 갓길, 현무암 돌담, 나무, 풀, 억새, 전봇대
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { clamp, lerp, sm, rng } from './map.js?v=93';
-import { NOISE } from './sky.js?v=93';
-import * as X from './tex.js?v=93';
+import { clamp, lerp, sm, rng } from './map.js?v=104';
+import { NOISE } from './sky.js?v=104';
+import * as X from './tex.js?v=104';
 
 const BUMP = 'vec3 bmp(vec3 p,vec3 n,float h,float k){vec3 sx=dFdx(p),sy=dFdy(p),r1=cross(sy,n),r2=cross(n,sx);float d=dot(sx,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(d)*n-k*g);}';
 const BACK = k => `{float bk=pow(max(dot(normalize(vViewPosition),-directLight.direction),0.),3.);outgoingLight+=diffuseColor.rgb*vec3(1.15,1.12,.5)*directLight.color*(bk*${k}+.05);}\n#include <opaque_fragment>`;
@@ -21,6 +21,11 @@ export const NATURE = {
   // ---------- 도로: 비 갠 뒤의 윤기, 바퀴 자국, 땜질, 가장자리 흙 ----------
   ribbon(P, I, U, r, a, b, off, w, lift, st = 3, D) { // 도로 r의 a~b 구간, 가운데에서 off만큼 옆, 너비 w
     const C = this.C, n = Math.max(1, Math.ceil((b - a) / st)); for (let i = 0; i <= n; i++) { const s = a + (b - a) * i / n, q = C.at(r, s), q2 = C.at(r, Math.min(r.len, s + 1.5)), q1 = C.at(r, Math.max(0, s - 1.5)); let dx = q1.dx + q2.dx, dz = q1.dz + q2.dz; const L = Math.hypot(dx, dz) || 1, rx = -dz / L, rz = dx / L, k = P.length / 3; for (const e of [off - w / 2, off + w / 2]) { const x = q.x + rx * e, z = q.z + rz * e; P.push(x, C.road(x, z) + lift, z); U.push(x * .27, z * .27); if (D) { const o = C.near(x + rx * Math.sign(e) * .6, z + rz * Math.sign(e) * .6, 12, t => t != r); D.push(e, s, w / 2, (o && o.e < 1.6 ? 0 : 1) + (r.l == 4 ? 10 : r.t == 'lane' ? 20 : 0)); } } if (i) I.push(k - 2, k - 1, k, k - 1, k + 1, k); }
+  },
+  // 길 조각이 꺾여 이어지는 자리: 네모난 끝끼리는 바깥쪽이 벌어지므로, 다른 길과 만나는 끝을 반원으로 마감한다
+  caps(P, I, U, D, r, a, b) {
+    const C = this.C; for (const [end, s, m] of [[a < .5, 0, -1], [b > r.len - .5, r.len, 1]]) { if (!end) continue; const q = C.at(r, s), o = C.near(q.x, q.z, 12, t => t != r); if (!o || o.e > 0) continue; const h = r.w / 2, q2 = C.at(r, Math.max(0, Math.min(r.len, s - m * 1.5))), L = Math.hypot(q.dx + q2.dx, q.dz + q2.dz) || 1, dx = (q.dx + q2.dx) / L, dz = (q.dz + q2.dz) / L, T0 = m > 0 ? [0, .3, .55, .75, .9, .99] : [.99, .9, .75, .55, .3, 0];
+      T0.forEach((t, i) => { const k = P.length / 3, w = h * Math.sqrt(1 - t * t); for (const e of [-w, w]) { const x = q.x + dx * h * t * m - dz * e, z = q.z + dz * h * t * m + dx * e; P.push(x, C.road(x, z) + r.lift - .004, z); U.push(x * .27, z * .27); D.push(e, s, h, r.l == 4 ? 10 : r.t == 'lane' ? 20 : 0); } if (i) I.push(k - 2, k - 1, k, k - 1, k + 1, k); }); }
   },
   roadMat(o) {
     this.tar ||= X.tarmac(this.lo ? 512 : 1024); const m = new T.MeshStandardMaterial({ map: this.tar[0], normalMap: this.tar[1], normalScale: new T.Vector2(1.1, 1.1), roughness: .8, envMapIntensity: .8, polygonOffset: true, polygonOffsetFactor: -o, polygonOffsetUnits: -o });
@@ -41,7 +46,7 @@ rP=smoothstep(.60,.70,vn(q*.21+31.)*.62+n1*.20+n2*.2+wt*.05)*smoothstep(.0,.5,e)
   },
   roads() {
     const C = this.C, W = [], WI = [], WU = [], Y = [], YI = [], YU = [], rs = {};
-    [...C.roads].reverse().forEach(r => { const P = [], I = [], U = [], D = []; r.lift = r.t == 'lane' ? .0 : r.t == 'art' ? .015 : r.t == 'main' ? .045 : r.t == 'gate' ? .038 : r.t == 'ap' ? .02 : .03; this.ribbon(P, I, U, r, 0, r.len, 0, r.w, r.lift, 3, D); const g = this.geo(P, I, U); g.setAttribute('rd', new T.Float32BufferAttribute(D, 4)); (rs[r.t] ||= []).push(g); });
+    [...C.roads].reverse().forEach(r => { const P = [], I = [], U = [], D = []; r.lift = r.t == 'lane' ? .0 : r.t == 'art' ? .015 : r.t == 'main' ? .045 : r.t == 'gate' ? .038 : r.t == 'ap' ? .02 : .03; this.ribbon(P, I, U, r, 0, r.len, 0, r.w, r.lift, 3, D); this.caps(P, I, U, D, r, 0, r.len); const g = this.geo(P, I, U); g.setAttribute('rd', new T.Float32BufferAttribute(D, 4)); (rs[r.t] ||= []).push(g); });
     let o = 1; for (const k of ['lane', 'art', 'ap', 'main2', 'coast', 'gate', 'main']) if (rs[k]) this.add(mergeGeometries(rs[k]), this.roadMat(o++), { order: o * .01 });
     // 차선: 다른 도로와 겹치는 곳은 비운다
     for (const r of C.roads) { if (r.t == 'lane') continue; const free = []; let a = -1; for (let s = 0; s <= r.len; s += 2) { const q = C.at(r, s), n = C.near(q.x, q.z, 12, e => e != r && e.t != 'lane'), ok = !(n && n.e < 2.5) && s > 1 && s < r.len - 3; if (ok && a < 0) a = s; if ((!ok || s + 2 > r.len) && a >= 0) { if (s - a > 5) free.push([a, s]); a = -1; } } r.free = free;

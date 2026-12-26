@@ -100,6 +100,11 @@ dl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0}dt{font-si
 #ver{position:absolute;right:calc(var(--r) + 2px);top:calc(var(--t) - 18px);margin:0;font-size:13px;line-height:15px;font-weight:600;color:#fff;text-shadow:0 0 3px #000c,0 1px 2px #000a;opacity:.9;z-index:9;pointer-events:none}
 #trips button{translate:0 var(--dy,0)}.tall #trips button{translate:0 calc(var(--dy,0%)*.5)}
 
+#spot{position:absolute;inset:0;z-index:8;background:#000;opacity:0;visibility:hidden;transition:opacity .45s,visibility .45s}#spot.on{opacity:1;visibility:visible}
+#spotV{width:100%;height:100%;object-fit:contain;display:block}
+#spotC{position:absolute;left:calc(var(--l,18px) + 6px);top:calc(var(--t) + 2px);color:#fff;text-shadow:0 1px 3px #000b,0 2px 14px #0009;max-width:70%}#spotN{margin:0;font:400 clamp(26px,calc(var(--vh)*7),54px)/1.15 "Black Han Sans","Apple SD Gothic Neo",sans-serif}#spotI{margin:6px 0 0;font-size:clamp(15px,calc(var(--vh)*3.2),24px);font-weight:700;line-height:1.35;word-break:keep-all}
+#spotT{position:absolute;left:0;right:0;bottom:calc(var(--vh)*7);margin:0 auto;width:fit-content;max-width:70%;padding:9px 20px;border-radius:12px;background:#0a1a24b8;color:#fff;font-size:clamp(16px,calc(var(--vh)*3.8),30px);font-weight:700;line-height:1.35;word-break:keep-all;opacity:0;transition:opacity .2s}#spotT.on{opacity:1}#spotT b{color:#7fc8ff;margin-right:12px}#spotT b.h{color:#ffb0c4}
+#spotX{position:absolute;right:var(--r);bottom:var(--b);background:#fff7e8e6;color:var(--ink);border-radius:11px;padding:11px 18px;font-weight:700}
 #film{position:absolute;inset:0;z-index:8;background:#000;opacity:0;visibility:hidden;transition:opacity .5s}#film.on{opacity:1;visibility:visible}#film.out{opacity:0;pointer-events:none}
 #filmV{width:100%;height:100%;object-fit:contain;display:block}
 #filmT{position:absolute;left:0;right:0;bottom:calc(var(--vh)*7);margin:0 auto;width:fit-content;max-width:74%;padding:9px 20px;border-radius:12px;background:#0a1a24b8;color:#fff;font-size:clamp(17px,calc(var(--vh)*3.8),30px);font-weight:700;line-height:1.35;word-break:keep-all;opacity:0;transition:opacity .2s}#filmT.on{opacity:1}#filmT b{color:#7fc8ff;margin-right:12px}
@@ -108,3 +113,6 @@ dl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0}dt{font-si
 /* 차 고르기: 차마다 한 장씩 그린 그림 */
 #show{position:absolute;inset:0;overflow:hidden;z-index:0;background:#5d7480}#pick>:not(#show){z-index:1}#show img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:30% 55%;opacity:0;transition:opacity 0s .45s}#show img.on{opacity:1;z-index:1;transition:opacity .4s}#show:after{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(#0a2a3a8c,#0a2a3a00 34%)}
 .tall #show img{object-fit:contain;object-position:50% 34%}
+/* 하늘을 나는 차 */
+#fly{display:none;position:absolute;right:calc(var(--r) + 150px);bottom:calc(var(--b) + 26px);align-items:center;gap:8px;min-height:52px;padding:0 16px 0 12px;border-radius:14px;background:#fff7e8ea;font-weight:700;font-size:18px;white-space:nowrap}[data-fly="1"] #fly{display:flex}#fly svg{width:24px;fill:#1d7fb8;transition:transform .35s}[data-sky=up] #fly svg{transform:rotate(180deg)}#fly kbd{font:700 14px/1 "IBM Plex Sans KR",sans-serif;background:var(--ink);color:#fff;border-radius:6px;padding:5px 8px}#hintF{display:none}[data-fly="1"] #hintF{display:inline}#hintF b{margin-left:9px!important}
+[data-fly="1"] #lim{right:116px;bottom:104px}.touch #fly{right:calc(var(--r) + 112px);bottom:calc(var(--b) + 102px);min-height:56px;padding:0 14px 0 10px}.touch #fly kbd{display:none}

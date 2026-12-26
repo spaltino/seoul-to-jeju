@@ -15,9 +15,9 @@ export const sound = {
       if (eng) eng.o.forEach(o => o.stop()); const g = A.createGain(), f = A.createBiquadFilter(); g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 400; f.connect(g).connect(master); eng = { g, f, ev, o: (ev ? [['sine', 6, .5], ['triangle', 9.02, .22]] : [['sawtooth', 1, .34], ['square', .5, .22], ['sawtooth', 1.505, .12]]).map(([t, m, v]) => { const o = A.createOscillator(), q = A.createGain(); o.type = t; q.gain.value = v; o.connect(q).connect(f); o.m = m; o.start(); return o; }) };
     } catch (e) { A = null; }
   },
-  drive(v, gas, slip, off, shore) {
+  drive(v, gas, slip, off, shore, fan = 0) {
     if (!A || !eng) return; const t = A.currentTime, s = Math.abs(v), set = (p, x, k = .08) => p.setTargetAtTime(x, t, k), gear = eng.ev ? 0 : Math.min(4, s / 8.5 | 0), r = eng.ev ? s / 40 : .28 + (s - gear * 8.5) / 8.5 * .5 + gear * .05;
-    for (const o of eng.o) set(o.frequency, (34 + r * 74) * o.m); set(eng.f.frequency, 220 + r * 700 + gas * 500); set(eng.g.gain, eng.ev ? .015 + s * .0011 : .05 + gas * .055 + r * .03); set(wind.g.gain, Math.min(.5, s * s * .00042) + off * Math.min(.35, s * .03)); set(wind.b.frequency, 260 + s * 26 + off * 300); set(skid.g.gain, slip > .25 && s > 4 ? Math.min(.5, slip * .4) : 0, .04); set(sea.g.gain, shore * (.32 + .16 * Math.sin(t * .8)), .3);
+    for (const o of eng.o) set(o.frequency, (34 + r * 74 + fan * 46) * o.m); set(eng.f.frequency, 220 + r * 700 + gas * 500); set(eng.g.gain, eng.ev ? .015 + s * .0011 + fan * .035 : .05 + gas * .055 + r * .03); set(wind.g.gain, Math.min(.5, s * s * .00042) * (1 - fan * .4) + fan * .12 + off * Math.min(.35, s * .03)); set(wind.b.frequency, 260 + s * 26 + off * 300); set(skid.g.gain, slip > .25 && s > 4 ? Math.min(.5, slip * .4) : 0, .04); set(sea.g.gain, shore * (.32 + .16 * Math.sin(t * .8)), .3);
   },
   note(f, d = .16, w = 0, type = 'sine', v = .22) { if (!A) return; const t = A.currentTime + w, o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(master); o.start(t); o.stop(t + d + .05); },
   pick(n) { const s = [0, 2, 4, 7, 9][n % 5]; this.note(660 * 2 ** (s / 12), .18); this.note(1320 * 2 ** (s / 12), .24, .05, 'sine', .12); },
