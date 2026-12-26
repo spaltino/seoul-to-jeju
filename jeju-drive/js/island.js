@@ -1,13 +1,14 @@
 // 제주 섬 전체: 길 찾기는 섬 전체를 한 번에, 풍경은 차 둘레만 조각(168m)으로 만들고 멀어지면 지운다
 import * as T from 'three';
-import { MILLS } from './courses.js?v=108';
+import { MILLS } from './courses.js?v=132';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { Course, clamp, lerp, sm, rng } from './map.js?v=108';
-import { World, SUN, HAZE } from './world.js?v=108';
-import { Forest } from './forest.js?v=108';
-import * as X from './tex.js?v=108';
-import { Bricks, mats, photo } from './build.js?v=108';
-import { PLACES, BEACHES, lift, inGapa, inBiya, inUdo, inBay } from './places.js?v=108';
+import { Course, clamp, lerp, sm, rng } from './map.js?v=132';
+import { World, SUN, HAZE } from './world.js?v=132';
+import { Forest } from './forest.js?v=132';
+import * as X from './tex.js?v=132';
+import { Bricks, mats, photo } from './build.js?v=132';
+import { mark, claim, settle } from './smash.js?v=132';
+import { PLACES, BEACHES, lift, inGapa, inBiya, inUdo, inBay } from './places.js?v=132';
 
 const CH = 168, NC = 32, HC = 12, SL = 8, AT = CH * SL, PX = 1024, hk = (i, j) => (i + 2000) * 4096 + j + 2000, ck = (i, j) => (i + 500) * 1000 + j + 500, mod = (a, n) => ((a % n) + n) % n;
 const FIELD = 1, WOOD = 2, GRASS = 3, TOWN = 4, ORANGE = 5, SCRUB = 6, BEACH = 7;
@@ -226,18 +227,18 @@ export class Island extends Forest {
   }
   // 실제 자리의 건물
   *houses(bl, R, c, more = []) {
-    const C = this.C, Q = new Bricks(R, this.lo); let t = 0;
+    const C = this.C, Q = new Bricks(R, this.lo), BL = []; let t = 0;
     for (const it of [...bl, ...more]) {
-      const [b, k] = it.length ? [it, 0] : [C.bld, it]; let p = null; for (const m of [1, .82, .64]) { const e = this.rect(k, m, b); if (!this.over(e, b[k] / 2, b[k + 1] / 2)) { p = e; break; } } if (!p || b[k + 2] * b[k + 3] < 200) continue; const x = b[k] / 2, z = b[k + 1] / 2, w = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), d = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]), ar = w * d, y = Math.min(...p.map(v => C.land(v[0], v[1]))), town = C.cov(x, z) == TOWN; if (y < .6 || C.pads.some(e => e.clear && Math.hypot(x - e.x, z - e.z) < e.clear && (x - e.x) * e.lx + (z - e.z) * e.lz > 0)) continue; for (let i = 0; i < 4; i++) this.solids.push([...p[i], ...p[(i + 1) % 4]]);
+      const [b, k] = it.length ? [it, 0] : [C.bld, it]; let p = null; for (const m of [1, .82, .64]) { const e = this.rect(k, m, b); if (!this.over(e, b[k] / 2, b[k + 1] / 2)) { p = e; break; } } if (!p || b[k + 2] * b[k + 3] < 200) continue; const x = b[k] / 2, z = b[k + 1] / 2, w = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), d = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]), ar = w * d, y = Math.min(...p.map(v => C.land(v[0], v[1]))), town = C.cov(x, z) == TOWN; if (y < .6 || C.pads.some(e => e.clear && Math.hypot(x - e.x, z - e.z) < e.clear && (x - e.x) * e.lx + (z - e.z) * e.lz > 0)) continue; const m0 = mark(Q), s0 = this.solids.length; for (let i = 0; i < 4; i++) this.solids.push([...p[i], ...p[(i + 1) % 4]]);
       const lv = b[k + 5], f = lv || (ar > 500 ? 2 : ar > 150 && town ? 2 + (R() * 3 | 0) : 1 + (R() * 1.6 | 0)); if (f < 2 && ar < 130) Q.house(p, y);
-      else { const n = C.near(x, z, 34); let F = null; if (n) for (const e of Q.edges(p)) { const q = Math.hypot(e.mx - n.px, e.mz - n.pz); if (!F || q < F.q) F = { ...e, q }; } Q.block(p, y, f, F, town && f < 7 && n && n.e < 20 && R() < .8); } if (++t % 3 == 0) yield;
+      else { const n = C.near(x, z, 34); let F = null; if (n) for (const e of Q.edges(p)) { const q = Math.hypot(e.mx - n.px, e.mz - n.pz); if (!F || q < F.q) F = { ...e, q }; } Q.block(p, y, f, F, town && f < 7 && n && n.e < 20 && R() < .8); } claim(Q, m0, p, y, this.solids.slice(s0), BL); if (++t % 3 == 0) yield;
     }
-    yield; for (const [g, k] of Q.out()) { this.add(g, this.B[k], { cast: k != 'sign', recv: k != 'sign' }); yield; }
+    yield; const ms = {}; for (const [g, k] of Q.out()) { ms[k] = this.add(g, this.B[k], { cast: k != 'sign', recv: k != 'sign' }); yield; } settle(BL, ms);
   }
   free(x, z, m) { if (this.pad(x, z)) return false; const n = this.C.near(x, z, 12); return !n || n.e > m; }
   // 길가: 가로수, 억새, 들꽃, 고사리, 가로등, 전봇대
   *verges(runs, R, put, c) {
-    const C = this.C, lo = this.lo, nz = (s, k, f) => .5 + .5 * Math.sin(s * f + k * 2.3) * Math.sin(s * f * .37 + k + 1.7), W = []; let t = 0;
+    const C = this.C, lo = this.lo, nz = (s, k, f) => .5 + .5 * Math.sin(s * f + k * 2.3) * Math.sin(s * f * .37 + k + 1.7), W = [], WH = {}; let t = 0;
     for (const [r, a, b] of runs) { const wide = r.t == 'main', ln = r.t == 'lane' || r.slim;
       for (let s = Math.ceil(a / 1.4) * 1.4; s < b; s += 1.4) for (const k of [-1, 1]) { const q = C.at(r, s), pt = o => { const e = r.w / 2 + o; return [q.x - q.dz * k * e, q.z + q.dx * k * e]; }, [vx, vz] = pt(4), cv = C.cov(vx, vz); if (cv == TOWN) continue; const wd = cv == WOOD || r.name == '516로' && q.z > 700 && q.z < 3700, ok = (x, z, m) => this.free(x, z, m) && C.bil(C.raw, x, z) > 1.7;
         if (wd) { for (let i = 0; i < (this.isReal ? 5 : 2); i++) if (R() < (lo ? .22 : .55)) { const [x, z] = pt(.95 + Math.pow(R(), 1.9) * 14); if (ok(x, z, 1)) put('fern', x, z, .72 + R() * .8, R() * 6.28, .85 + R() * .35, -.04); } if (R() < .09) { const [x, z] = pt(2.4 + R() * 12); if (ok(x, z, 2)) put('bush', x, z, .7 + R() * .8, R() * 6.28, .8 + R() * .3, -.1); } if (R() < .2) { const [x, z] = pt(.5 + R() * R() * 10); if (ok(x, z, .4)) put('mst', x, z, .07 + R() * R() * .4, R() * 6.28, .7); } }
@@ -247,8 +248,8 @@ export class Island extends Forest {
       for (let s = Math.ceil(a / 19) * 19; s < b; s += 19) for (const k of [-1, 1]) { const q = C.at(r, s + 3), e = r.w / 2 + 2.5, x = q.x - q.dz * k * e, z = q.z + q.dx * k * e, cv = C.cov(x, z), y = C.bil(C.raw, x, z); if (own && cv != TOWN || cv == WOOD || y < 1.8 || !this.free(x, z, 1.9)) continue; if (R() < (cv == TOWN ? .85 : .4)) { put(palm && y < 60 ? 'palm' : R() < .6 ? 'holly' : 'broad', x, z, .75 + R() * .4, R() * 6.28, 1, -.1); this.points.push([x, z, .3]); } }
       if (wide) for (let i = Math.ceil(a / 42); i * 42 < b; i++) { const s = i * 42, k = i % 2 ? 1 : -1, q = C.at(r, s), o = r.w / 2 + 1.1, x = q.x - q.dz * k * o, z = q.z + q.dx * k * o; if (C.cov(x, z) == TOWN && this.free(x, z, .8)) { put('lamp', x, z, 1, Math.atan2(q.dz * k, -q.dx * k)); this.points.push([x, z, .2]); } }
       // 전봇대는 다음 기둥까지 전선을 잇는다
-      const pole = s => { if (s > r.len - 6) return null; const q = C.at(r, s), o = r.w / 2 + 2.1, x = q.x + q.dz * o, z = q.z - q.dx * o; if (C.cov(x, z) == WOOD || C.bil(C.raw, x, z) < 1.8 || !this.free(x, z, 1.3)) return null; const y = C.land(x, z), ry = Math.atan2(q.dx, q.dz); return { x, y, z, ry, e: [[-.85, 8.55], [0, 8.75], [.85, 8.55], [.12, 6.7], [.12, 6.35]].map(([u, h]) => [x + Math.cos(ry) * u, y + h, z - Math.sin(ry) * u]) }; }; if (!wide || Math.sin(r.id * 1.9) > 0) for (let s = Math.ceil(a / 37) * 37; s < b; s += 37) { if (s < 6) continue; const p = pole(s), n = p && pole(s + 37); if (!p) continue; put('pole', p.x, p.z, 1, p.ry); this.points.push([p.x, p.z, .24]); if (n) p.e.forEach((f, i) => { const g = n.e[i]; for (let j = 0; j < 8; j++) for (const u of [j / 8, (j + 1) / 8]) W.push(lerp(f[0], g[0], u), lerp(f[1], g[1], u) - Math.sin(u * Math.PI) * (i > 2 ? .85 : .55), lerp(f[2], g[2], u)); }); } yield; }
-    if (W.length) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(W, 3)); this.G.add(new T.LineSegments(g, this.M.wire)); }
+      const pole = s => { if (s > r.len - 6) return null; const q = C.at(r, s), o = r.w / 2 + 2.1, x = q.x + q.dz * o, z = q.z - q.dx * o; if (C.cov(x, z) == WOOD || C.bil(C.raw, x, z) < 1.8 || !this.free(x, z, 1.3)) return null; const y = C.land(x, z), ry = Math.atan2(q.dx, q.dz); return { x, y, z, ry, e: [[-.85, 8.55], [0, 8.75], [.85, 8.55], [.12, 6.7], [.12, 6.35]].map(([u, h]) => [x + Math.cos(ry) * u, y + h, z - Math.sin(ry) * u]) }; }; if (!wide || Math.sin(r.id * 1.9) > 0) for (let s = Math.ceil(a / 37) * 37, pv = null; s < b; s += 37) { if (s < 6) continue; const p = pole(s), n = p && pole(s + 37), w0 = W.length; if (!p) { pv = null; continue; } put('pole', p.x, p.z, 1, p.ry); const pt = [p.x, p.z, .24]; pt.w = pv ? [pv] : []; pv = null; this.points.push(pt); if (n) p.e.forEach((f, i) => { const g = n.e[i]; for (let j = 0; j < 8; j++) for (const u of [j / 8, (j + 1) / 8]) W.push(lerp(f[0], g[0], u), lerp(f[1], g[1], u) - Math.sin(u * Math.PI) * (i > 2 ? .85 : .55), lerp(f[2], g[2], u)); }); if (n) pt.w.push(pv = [WH, w0, W.length - w0]); } yield; }
+    if (W.length) { const g = WH.g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(W, 3)); this.G.add(new T.LineSegments(g, this.M.wire)); }
   }
   *stones(F, x0, z0, R, put) { // 밭담과 갯바위
     const C = this.C; let t = 0; for (const f of F) { if (!f.in || f.k == 'grass' && R() < .6) continue; const nr = C.near(f.x, f.z, 90); if (!nr || nr.e > (this.lo ? 50 : 76)) continue; for (let i = 0; i < 2; i++) { const a = f.q[i], b = f.q[i + 1], d = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.floor(d / 3.75); for (let j = 0; j < k; j++) { const u = (j + .5) / k, x = lerp(a[0], b[0], u), z = lerp(a[1], b[1], u); if (C.bil(C.raw, x, z) < 2 || C.cov(x, z) == TOWN || !this.free(x, z, inGapa(x, z) ? 5 : 3.2)) continue; put(R() < .5 ? 'wall0' : 'wall1', x, z, 1, Math.atan2(-(b[1] - a[1]), b[0] - a[0]) + (R() < .5 ? Math.PI : 0), .95 + R() * .25, -.06); this.points.push([x, z, .9]); } } if (++t % 4 == 0) yield; }
@@ -274,7 +275,7 @@ export class Island extends Forest {
     const end = performance.now() + ms; for (; ;) { let c = this.cur; if (c && c.dead) c = this.cur = null; if (!c) { let B = null; for (let j = b - R; j <= b + R; j++) for (let i = a - R; i <= a + R; i++) if (!this.ch.has(ck(i, j))) { const d = Math.hypot((i + .5) * CH - x, (j + .5) * CH - z); if (!B || d < B.d) B = { d, i, j }; } if (!B) return true; c = this.cur = { i: B.i, j: B.j, g: new T.Group(), lod: [], solids: [], points: [], keys: [] }; c.g.visible = false; c.it = this.run(c.i, c.j, c); this.ch.set(ck(c.i, c.j), c); this.G.add(c.g); }
       const S = [this.G, this.lod, this.solids, this.points];[this.G, this.lod, this.solids, this.points] = [c.g, c.lod, c.solids, c.points]; let r; try { do r = c.it.next(); while (!r.done && performance.now() < end); } finally { [this.G, this.lod, this.solids, this.points] = S; } if (r.done) { c.it = null; c.ok = 1; c.g.visible = true; this.fix(c); this.cur = null; } if (performance.now() >= end) return false; }
   }
-  fix(c) { const put = (x, z, v) => { const k = hk(Math.floor(x / 10), Math.floor(z / 10)), l = this.H.get(k); if (!l) this.H.set(k, [v]); else if (!l.includes(v)) l.push(v); else return; c.keys.push(k, v); }; for (const s of c.solids) { const L = Math.hypot(s[2] - s[0], s[3] - s[1]), n = Math.ceil(L / 4) || 1; for (let i = 0; i <= n; i++) put(lerp(s[0], s[2], i / n), lerp(s[1], s[3], i / n), s); } for (const p of c.points) put(p[0], p[1], p); }
+  fix(c) { const put = (x, z, v) => { const k = hk(Math.floor(x / 10), Math.floor(z / 10)), l = this.H.get(k); if (!l) this.H.set(k, [v]); else if (!l.includes(v)) l.push(v); else return; c.keys.push(k, v); }; for (const s of c.solids) { const L = Math.hypot(s[2] - s[0], s[3] - s[1]), n = Math.ceil(L / 4) || 1; for (let i = 0; i <= n; i++) put(lerp(s[0], s[2], i / n), lerp(s[1], s[3], i / n), s); } for (const p of c.points) put(p[0], p[1], p); this.wreck?.again(this, c); }
   drop(k, c) { c.dead = 1; this.ch.delete(k); for (let i = 0; i < c.keys.length; i += 2) { const l = this.H.get(c.keys[i]); if (l) { const n = l.indexOf(c.keys[i + 1]); if (n >= 0) l.splice(n, 1); if (!l.length) this.H.delete(c.keys[i]); } } for (const m of c.g.children) { if (m.isInstancedMesh) m.dispose(); if (m.geometry && !this.keep.has(m.geometry)) m.geometry.dispose(); if (m.userData.own && m.material.map) { m.material.map.dispose(); m.material.dispose(); } } this.G.remove(c.g); }
   update(t, cam, focus) {
     if (!this.hold) this.pump(focus.x, focus.z, this.ms ?? 4); super.update(t, cam, focus); this.fl.material.uniforms.c.value.copy(cam.position); for (const g of this.mills) { g.visible = Math.hypot(g.position.x - cam.position.x, g.position.z - cam.position.z) < (this.lo ? 1500 : 2800); if (g.visible) g.userData.b.rotation.z = -t * g.userData.w; } const x = cam.position.x, z = cam.position.z; for (const c of this.ch.values()) if (c.ok) for (const l of c.lod) { const d = Math.hypot(l[1] - x, l[2] - z), v = d < l[3]; if (l[4]) { l[0].visible = d < l[5]; l[4].visible = v && !l[0].visible; } else l[0].visible = v; }

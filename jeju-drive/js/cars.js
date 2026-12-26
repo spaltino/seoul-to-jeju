@@ -1,8 +1,9 @@
 // 렌터카 모형. 앞쪽이 +z, 위가 +y. 수치만 고치면 모양과 성능이 바뀐다
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { clamp, sm } from './map.js?v=108';
-import { plate } from './tex.js?v=108';
+import { clamp, sm } from './map.js?v=132';
+import { plate } from './tex.js?v=132';
+import { buildDozer } from './dozer.js?v=132';
 
 // top: 차체 윗선 [앞뒤 위치, 높이] · roof: 지붕선 · wz: 바퀴 위치 · wr: 바퀴 반지름
 export const CARS = [
@@ -17,6 +18,12 @@ export const CARS = [
   // 하늘을 나는 차. sky: 떠 있을 때의 최고 속도 · fly: 떠오르는 높이(m)
   { id: 'haneul', name: '하늘이', kind: '하늘을 나는 차', note: 'F를 누르면 하늘 100m로 날아오르고, 한 번 더 누르면 땅으로 내려와요.', plate: '77호 1004', vmax: 130, sky: 190, fly: 100, acc: 8.8, grip: 9.8, off: .35, ev: 1, colors: [['빨강', '#c4161c', '#c4161c'], ['하늘', '#4fa3d8', '#4fa3d8'], ['구름', '#eef1f0', '#eef1f0'], ['밤하늘', '#27365f', '#27365f']],
     L: 4.2, hw: .9, g: .22, wr: .36, wz: [1.34, -1.32], top: [[-2.1, .8], [-1.9, .94], [-1.4, .97], [.6, .93], [1.3, .84], [1.85, .7], [2.1, .52]], roof: [[-1.75, .95], [-1.35, 1.27], [-.8, 1.5], [-.2, 1.56], [.4, 1.46], [1.24, .9]], rz: [-1.1, .3], bz: -.36, cw: .78, tap: .2, sh: .15, re: .24, lamp: 'bar', seat: { x: .35, z: -.16, y: .235, s: .92 } },
+  // 바다도 달리는 차. boat: 물 위의 최고 속도(km/h)
+  { id: 'pado', name: '파도', kind: '수륙양용차', note: '바다에 들어가면 배처럼 시속 104km로 달려요. 땅과 바다를 자유롭게 오가요.', plate: '82호 0605', vmax: 118, boat: 104, acc: 7.4, grip: 9.4, off: .3, colors: [['빨강', '#c4161c', '#fff1d8'], ['바다', '#1c86a8', '#fff1d8'], ['유채', '#e8b01e', '#fff6e2'], ['남색', '#22385c', '#f1ede2']],
+    L: 4.3, hw: .9, g: .32, wr: .38, wz: [1.3, -1.28], top: [[-2.15, .86], [-1.95, 1.0], [-1.4, 1.04], [.55, 1.04], [1.2, 1.02], [1.8, .96], [2.15, .86]], roof: [[-1.72, 1.02], [-1.45, 1.38], [-1.1, 1.62], [-.45, 1.7], [.2, 1.62], [.86, 1.04]], rz: [-1.16, .24], bz: -.34, cw: .78, tap: .13, sh: .16, re: .34, lamp: 'round', seat: { x: .35, z: -.16, y: .36, s: .95 } },
+  // 무엇이든 부수고 지나가는 차
+  { id: 'dozer', name: '쿵쾅이', kind: '불도저', note: '건물도 돌담도 와르르! 다른 차와 고가도로만 빼고 다 부수고 지나가요.', plate: '99호 8282', vmax: 86, acc: 7.6, grip: 9.2, off: 0, dozer: 1, colors: [['빨강', '#c4161c', '#c4161c'], ['노랑', '#eeb111', '#2a2c2d'], ['감귤', '#e87716', '#2a2c2d'], ['숲', '#3f6a48', '#e9e2cf']],
+    L: 4.3, hw: 1.2, g: .35, wr: .42, wz: [1.18, -1.3], seat: { x: .34, z: -.62, y: .44, s: .92 } },
 ];
 const herm = (K, z) => { // 부드러운 윤곽선
   if (z <= K[0][0]) return K[0][1]; const n = K.length - 1; if (z >= K[n][0]) return K[n][1]; let i = 0; while (K[i + 1][0] < z) i++;
@@ -46,6 +53,7 @@ let shared;
 const mats = () => shared ||= { glass: new T.MeshPhysicalMaterial({ color: 0x0b1216, roughness: .06, metalness: 0, clearcoat: 1, envMapIntensity: 1.5 }), dark: new T.MeshStandardMaterial({ color: 0x17191b, roughness: .75 }), chrome: new T.MeshStandardMaterial({ color: 0xd9dcdd, roughness: .2, metalness: 1 }), tire: new T.MeshStandardMaterial({ color: 0x1a1b1c, roughness: .92 }), misc: new T.MeshStandardMaterial({ vertexColors: true, roughness: .8 }), lampW: new T.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2d8, emissiveIntensity: .45, roughness: .15 }), amber: new T.MeshStandardMaterial({ color: 0xff9a2a, emissive: 0xff7a00, emissiveIntensity: .4, roughness: .3 }) };
 
 export function buildCar(c, ci = 0, simple = false) {
+  if (c.dozer) return buildDozer(c, ci, mats(), { box, cyl, rbox, tube });
   const M = mats(), B = { paint: [], paint2: [], glass: [], dark: [], chrome: [], misc: [], lampW: [], lampR: [], amber: [] }, L2 = c.L / 2, add = (k, ...g) => B[k].push(...g);
   const seat = c.seat, extra = [], clear = simple ? M.glass : (shared.clear ||= new T.MeshPhysicalMaterial({ color: 0x16242a, roughness: .05, clearcoat: 1, envMapIntensity: 1.6, transparent: true, opacity: .3, depthWrite: false }));
   const col = (g, h) => { const k = new T.Color(h), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new T.BufferAttribute(a, 3)); return g; };
@@ -113,6 +121,14 @@ export function buildCar(c, ci = 0, simple = false) {
     if (c.fly) for (const s of [-1, 1]) { // 꼬리 날개
       const h = new T.Shape(); h.moveTo(-.42, 0); h.lineTo(.4, 0); h.quadraticCurveTo(.12, .1, -.2, .5); h.quadraticCurveTo(-.3, .6, -.46, .58); h.lineTo(-.42, 0); const q = new T.ExtrudeGeometry(h, { depth: .035, bevelEnabled: true, bevelSize: .014, bevelThickness: .014, bevelSegments: 2, curveSegments: 8 }).rotateY(-Math.PI / 2).rotateZ(-s * .2).translate(s * .66 + .018, top(-1.66) - .03, -1.62); add('paint', q); add('lampR', box(.03, .2, .02, s * .745, top(-1.66) + .34, -2.09, 0, 0, -s * .2)); }
   }
+  // ---- 수륙양용차: 뱃머리, 고무 튜브, 구명튜브, 스크루 ----
+  let prop = null; if (c.boat) {
+    const cr = '#f3e8cf', yb = .66, sq = q => { q.deleteAttribute('uv'); return q; }, bow = []; for (let i = 0; i <= 8; i++) { const t = i / 8, z = L2 - .42 + .80 * t; bow.push({ z, hw: Math.max(.03, c.hw * .84 * Math.pow(1 - t, .62)), y0: c.g + .02 + .34 * t * t, y1: .84 + .10 * t, r: .12, cr: .05 }); } add('paint', loft(bow));
+    const e = L2 + .40, pts = s => [[s * .62, yb + .02, -L2 - .02], [s * (c.hw + .05), yb, -L2 + .32], [s * (c.hw + .12), yb, -.6], [s * (c.hw + .12), yb, .7], [s * (c.hw + .02), yb + .03, L2 - .55], [s * .52, yb + .12, L2 - .02], [0, yb + .2, e]]; for (const s of [-1, 1]) { add('misc', col(sq(new T.TubeGeometry(new T.CatmullRomCurve3(pts(s).map(v => new T.Vector3(...v))), 44, .135, 12)), cr), col(sq(new T.SphereGeometry(.135, 14, 10).translate(s * .62, yb + .02, -L2 - .02)), cr)); for (const z of [-1.3, -.3, .7]) add('misc', col(sq(new T.TorusGeometry(.142, .018, 6, 18).translate(s * (c.hw + .115), yb, z)), '#3b3f40')); } add('misc', col(sq(new T.SphereGeometry(.14, 14, 10).translate(0, yb + .2, e)), cr));
+    const yr = 1.80; for (const s of [-1, 1]) add('chrome', tube([[s * .5, 1.64, -1.02], [s * .5, yr, -.92], [s * .5, yr, .02], [s * .5, 1.64, .12]], .017)); for (let i = 0; i < 4; i++) add('chrome', box(1.0, .018, .022, 0, yr - .01, -.88 + i * .29));
+    for (let i = 0; i < 8; i++) add('misc', col(sq(new T.TorusGeometry(.29, .078, 10, 8, Math.PI / 4 + .004).rotateZ(i * Math.PI / 4).rotateX(-Math.PI / 2).translate(0, yr + .08, -.45)), i % 2 ? '#fbf6ea' : '#ee6a1c'));
+    add('chrome', new T.TorusGeometry(.215, .022, 8, 28).translate(0, .36, -L2 - .2), cyl(.03, .34, 0, .36, -L2 - .06, 'z', 10)); for (const s of [-1, 1]) add('chrome', box(.02, .3, .02, s * .2, .5, -L2 - .16)); if (!simple) { prop = new T.Mesh(mergeGeometries([cyl(.045, .1, 0, 0, 0, 'z', 14), ...[0, 1, 2].map(i => box(.09, .17, .014, 0, .1, 0, 0, .5).rotateZ(i * Math.PI * 2 / 3))].map(q => sq(q).toNonIndexed())), new T.MeshStandardMaterial({ color: 0xc79a3c, roughness: .28, metalness: .95 })); prop.position.set(0, .36, -L2 - .2); extra.push(prop); }
+  }
   // ---- 재료별로 합치기 ----
   const g = new T.Group(), [, c1, c2] = c.colors[ci], pm = (h) => simple ? new T.MeshStandardMaterial({ color: h, roughness: .32, metalness: .1 }) : new T.MeshPhysicalMaterial({ color: new T.Color(h).multiplyScalar(.82), roughness: .34, metalness: .35, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.35 });
   const m = { ...M, glass: c.fly && !simple ? (shared.dome ||= new T.MeshPhysicalMaterial({ color: 0x4f7f93, roughness: .03, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: 2.6, transparent: true, opacity: .36, depthWrite: false })) : clear, paint: pm(c1), paint2: pm(c.open ? c1 : c2), lampR: new T.MeshStandardMaterial({ color: 0xb01412, emissive: 0xff1c10, emissiveIntensity: .5, roughness: .25 }) };
@@ -132,7 +148,7 @@ export function buildCar(c, ci = 0, simple = false) {
     for (const s of [-1, 1]) for (const z of c.wz) { const o = new T.Group(), b = new T.Mesh(bl, M.dark), h = new T.Mesh(hoop, M.chrome), y = top(z) + .13; h.castShadow = b.castShadow = true; o.add(h, new T.Mesh(hub, M.dark), b, new T.Mesh(blur, disc), new T.Mesh(gr, glow)); o.position.y = y; const a = new T.Mesh(cyl(.035, 1, .5, 0, 0, 'x', 10), M.chrome); a.position.set(s * .5, y - .05, z); g.add(o, a); fans.push({ o, b, a, s, z }); }
     fans.set = (k, sp) => { for (const f of fans) { const x = lerp1(c.hw + .06, c.hw + .62, k); f.o.position.x = f.s * x; f.o.position.z = f.z; f.b.rotation.y = sp * f.s; f.a.scale.x = f.s * (x - .5 - RR); f.o.rotation.z = f.s * .06 * k; } disc.opacity = .34 * k; glow.opacity = .9 * k; f0(k); }; const lerp1 = (a, b, t) => a + (b - a) * t, f0 = k => { for (const f of fans) f.b.visible = k < .97; }; fans.set(0, 0);
   }
-  return Object.assign(g, { userData: { fans: c.fly ? fans : null, doors, sw, door(k) { for (const d of doors) { d.h.visible = d.hole.visible = k > .01; d.h.rotation.y = -d.s * k * 1.15; d.mat.color.copy(m.paint.color); } }, spec: c, wheels, tail: m.lampR, paint: m.paint, paint2: m.paint2, setColor(i) { const [, a, b] = c.colors[i]; m.paint.color.set(a); m.paint2.color.set(c.open ? a : b); } } });
+  return Object.assign(g, { userData: { prop, fans: c.fly ? fans : null, doors, sw, door(k) { for (const d of doors) { d.h.visible = d.hole.visible = k > .01; d.h.rotation.y = -d.s * k * 1.15; d.mat.color.copy(m.paint.color); } }, spec: c, wheels, tail: m.lampR, paint: m.paint, paint2: m.paint2, setColor(i) { const [, a, b] = c.colors[i]; m.paint.color.set(a); m.paint2.color.set(c.open ? a : b); } } });
 }
 // 버스: 제주 시내버스 느낌의 파란 버스
 export function buildBus(hex = '#2c7fc4') {

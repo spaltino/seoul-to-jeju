@@ -1,9 +1,9 @@
 // 제주 땅의 고화질 재질: 땅, 젖은 도로, 갓길, 현무암 돌담, 나무, 풀, 억새, 전봇대
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { clamp, lerp, sm, rng } from './map.js?v=108';
-import { NOISE } from './sky.js?v=108';
-import * as X from './tex.js?v=108';
+import { clamp, lerp, sm, rng } from './map.js?v=132';
+import { NOISE } from './sky.js?v=132';
+import * as X from './tex.js?v=132';
 
 const BUMP = 'vec3 bmp(vec3 p,vec3 n,float h,float k){vec3 sx=dFdx(p),sy=dFdy(p),r1=cross(sy,n),r2=cross(n,sx);float d=dot(sx,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(d)*n-k*g);}';
 const BACK = k => `{float bk=pow(max(dot(normalize(vViewPosition),-directLight.direction),0.),3.);outgoingLight+=diffuseColor.rgb*vec3(1.15,1.12,.5)*directLight.color*(bk*${k}+.05);}\n#include <opaque_fragment>`;
@@ -130,8 +130,8 @@ rP=smoothstep(.60,.70,vn(q*.21+31.)*.62+n1*.20+n2*.2+wt*.05)*smoothstep(.0,.5,e)
       if (R() < (lo ? .1 : .42)) { const o = .35 + R() * R() * 3.4, [x, z] = pt(o); if (ok(x, z, .2)) ST.push([x, C.land(x, z) + .01, z, .05 + R() * R() * .26, R() * 6.28, .7]); } }
     this.scatter([[card(3, 1.7, 2.15), this.leafMat(X.plume(), 1.1, .95, .045)]], EU, { far: 330, cell: 50, n: 'reed' }); HB.forEach((l, i) => this.scatter([[card(3, .8, .72), this.leafMat(X.herbs(i), 1.1, .5, .05), false]], l, { far: 120, cell: 36 })); this.scatter([[this.stone(7, 1, 1.2, .8, 1), this.basalt]], ST, { far: 90, cell: 36 });
     // 전봇대와 전선
-    const PO = [], W = []; for (const [r, a, b, k, st] of [[C.main, 150, C.main.len - 90, -1, 37], [C.sea, 30, C.sea.len - 330, 1, 34], [C.mid, 20, C.mid.len - 20, -1, 36]]) { let p = null; for (let s = a; s < b; s += st) { const q = C.at(r, s), o = r.w / 2 + 2.1, x = q.x - q.dz * k * o, z = q.z + q.dx * k * o, y = C.land(x, z); if (y < 1.8 || !this.clear(x, z, 1.3) || this.apt(x, z)) { p = null; continue; } const ry = Math.atan2(q.dx, q.dz); PO.push([x, y, z, 1, ry]); this.points.push([x, z, .24]); const e = [[-.85, 8.55], [0, 8.75], [.85, 8.55], [.12, 6.7], [.12, 6.35]].map(([u, h]) => [x + Math.cos(ry) * u, y + h, z - Math.sin(ry) * u]); if (p) e.forEach((t, i) => { const f = p[i]; for (let j = 0; j < 10; j++) for (const u of [j / 10, (j + 1) / 10]) W.push(lerp(f[0], t[0], u), lerp(f[1], t[1], u) - Math.sin(u * Math.PI) * (i > 2 ? .85 : .55), lerp(f[2], t[2], u)); }); p = e; } }
+    const PO = [], W = [], WH = {}; for (const [r, a, b, k, st] of [[C.main, 150, C.main.len - 90, -1, 37], [C.sea, 30, C.sea.len - 330, 1, 34], [C.mid, 20, C.mid.len - 20, -1, 36]]) { let p = null, pv = null; for (let s = a; s < b; s += st) { const q = C.at(r, s), o = r.w / 2 + 2.1, x = q.x - q.dz * k * o, z = q.z + q.dx * k * o, y = C.land(x, z); if (y < 1.8 || !this.clear(x, z, 1.3) || this.apt(x, z)) { p = null; if (pv) pv = null; continue; } const ry = Math.atan2(q.dx, q.dz), pt = [x, z, .24], w0 = W.length; pt.w = []; PO.push([x, y, z, 1, ry]); this.points.push(pt); const e = [[-.85, 8.55], [0, 8.75], [.85, 8.55], [.12, 6.7], [.12, 6.35]].map(([u, h]) => [x + Math.cos(ry) * u, y + h, z - Math.sin(ry) * u]); if (p) e.forEach((t, i) => { const f = p[i]; for (let j = 0; j < 10; j++) for (const u of [j / 10, (j + 1) / 10]) W.push(lerp(f[0], t[0], u), lerp(f[1], t[1], u) - Math.sin(u * Math.PI) * (i > 2 ? .85 : .55), lerp(f[2], t[2], u)); }); if (p) { const w = [WH, w0, W.length - w0]; pt.w.push(w); pv?.w.push(w); } pv = pt; p = e; } }
     const cy = (r, h, x, y, z, n = 8) => new T.CylinderGeometry(r * .82, r, h, n).translate(x, y, z), nb = l => mergeGeometries(l.map(g => { const e = g.toNonIndexed(); e.deleteAttribute('uv'); return e; })); this.scatter([[nb([cy(.17, 9.2, 0, 4.4, 0, 12)]), new T.MeshStandardMaterial({ color: 0x9c978c, roughness: .95 })], [nb([new T.BoxGeometry(2.0, .09, .09).translate(0, 8.42, 0), new T.BoxGeometry(1.3, .08, .08).translate(0, 7.75, 0), cy(.05, .2, -.85, 8.55, 0), cy(.05, .2, .85, 8.55, 0), cy(.05, .2, 0, 8.7, 0), cy(.27, .8, .42, 7.15, 0, 12), cy(.07, .3, .42, 7.65, 0)]), new T.MeshStandardMaterial({ color: 0x5d6263, roughness: .6, metalness: .3 })]], PO);
-    const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(W, 3)); const ln = new T.LineSegments(lg, new T.LineBasicMaterial({ color: 0x15171a, transparent: true, opacity: .8 })); this.G.add(ln);
+    const lg = WH.g = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(W, 3)); const ln = new T.LineSegments(lg, new T.LineBasicMaterial({ color: 0x15171a, transparent: true, opacity: .8 })); this.G.add(ln);
   },
 };
