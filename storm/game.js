@@ -6,10 +6,10 @@ import { RenderPass } from './vendor/postprocessing/RenderPass.js';
 import { ShaderPass } from './vendor/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from './vendor/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/postprocessing/OutputPass.js';
-import { buildGuns } from './guns.js?v=34';
-import { makePort } from './port.js?v=34';
-import { makeWild } from './wild.js?v=34';
-import { vipOpen, vipHome, vipBoot, vipUnlock } from './vip.js?v=34';
+import { buildGuns } from './guns.js?v=35';
+import { makePort } from './port.js?v=35';
+import { makeWild } from './wild.js?v=35';
+import { vipOpen, vipHome, vipBoot, vipUnlock } from './vip.js?v=35';
 
 // 오른쪽 위 버전 표시. 지금 실행 중인 이 파일 주소의 v 숫자를 그대로 쓴다 (27 → v.2.7)
 document.getElementById('ver').textContent = 'v.' + ((new URL(import.meta.url).searchParams.get('v') || 0) / 10).toFixed(1);
@@ -144,7 +144,7 @@ function loop(n, g, out) {
 // 수달과 해달의 목소리. 첫 화면이 뜬 뒤 받아 두고, 늦게 도착한 대사는 틀지 않는다
 const VO = { raw: {}, src: null, id: 0, done: Promise.resolve() };
 let packSrc = null, packGuns = null; const packHas = k => !!packSrc && (k in packSrc.module.PACK.lines || !!packSrc.module.PACK.voices?.includes(k));
-const loadVoice = k => VO.raw[k] ||= Promise.resolve(packHas(k) ? packSrc.url('voice/' + k, 'mp3') : `assets/voice/${k}.mp3?v=34`).then(u => fetch(u)).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
+const loadVoice = k => VO.raw[k] ||= Promise.resolve(packHas(k) ? packSrc.url('voice/' + k, 'mp3') : `assets/voice/${k}.mp3?v=35`).then(u => fetch(u)).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
 function hush() { VO.id++; if (VO.src) { try { VO.src.stop(); } catch {} VO.src = null; } if (audio.duck) audio.duck.gain.setTargetAtTime(1, audio.ctx.currentTime, .15); }
 async function speak(k, got) {
   hush(); if (!audio.ctx) return; const id = VO.id, t = performance.now(); let buf;
@@ -734,7 +734,7 @@ function updateRush(F, dt) {
   const to = V3(player.pos.x, player.pos.y + .3, player.pos.z), h = G.heroes[G.cur]; for (let i = 0; i < 6; i++) tracer(at, to.clone().add(V3(rand(-3, 3), 0, rand(-3, 3))), i % 2 ? 0xffb050 : 0xff4a1a, rand(.15, .4), .4); for (let i = 0; i < 5; i++) after(i * .06, () => explode(to.clone().add(V3(rand(-5, 5), 0, rand(-5, 5))), rand(2, 4), 0xff6a20, i % 2));
   ring(V3(to.x, .15, to.z), 14, .7, 0xff6a28); shake(1); FX.flash = .25; sfx('boom', 1.8, .6); if (G.invul <= 0) { h.hp = Math.max(Math.min(h.hp, 8), h.hp - easyAt(RUSH.dmg) * clamp(n / F.total, .35, 1)); h.safe = 0; G.hurt = 1; } notice('합동포격을 맞았어요! 어서 왕의 코어를 쏘세요!', 1.8);
 }
-const rushArt = w => `assets/rush/${w}.jpg?v=34`;
+const rushArt = w => `assets/rush/${w}.jpg?v=35`;
 function endFinale() { $('hud').classList.remove('rush'); $('rush').hidden = $('rushBar').hidden = true; if (rushOrb) rushOrb.visible = false; $('finish').hidden = $('cores').hidden = $('corePtr').hidden = true; $('tAim').classList.remove('call'); $('hud').classList.remove('fin'); }
 const finOpen = () => { const F = G.fin; return F && F.armed && F.t > Math.max(F.b.fin.wait || 1.2, F.b.fin.rush ? RUSH.show : 0); };
 function updateFinale(dt, raw) {
@@ -1107,7 +1107,7 @@ const STORY = {
 };
 // 예전 영상과 섞이지 않게 파일에도 버전을 붙인다. 받는 동안에는 까만 화면 대신 첫 장면을 보여 준다
 const sceneLen = s => s[2] || 4.24, sceneAt = (S, k) => { let t = k * S.reduce((a, s) => a + sceneLen(s), 0), i = 0; while (i < S.length - 1 && (t -= sceneLen(S[i])) >= 0) i++; return i; };
-const introFile = (n, ext) => packSrc?.module.PACK.story[n] ? packSrc.url('intro/' + n, ext) : `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=34`;
+const introFile = (n, ext) => packSrc?.module.PACK.story[n] ? packSrc.url('intro/' + n, ext) : `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=35`;
 const introLoad = n => { const v = $('introV'); if (v.dataset.n !== n) {
   v.dataset.n = n; v.ready = null; const a = introFile(n, 'jpg'), b = introFile(n, 'mp4'), put = (p, s) => { if (v.dataset.n !== n) return; v.poster = p; v.src = s; v.preload = 'auto'; };
   if (typeof b === 'string') put(a, b); else { v.removeAttribute('src'); v.removeAttribute('poster'); v.ready = Promise.all([a, b]).then(x => put(...x)).catch(e => { console.warn('intro', n, e); if (v.dataset.n === n) v.dataset.n = ''; }).then(() => { v.ready = null; }); }
@@ -1191,7 +1191,7 @@ function frame(now) {
 
 /* ───────── VIP 회원 전용 ───────── */
 // 후원 페이지와 감사 코드는 '제주 대작전'과 함께 쓴다. 공개 여부는 vip.js의 OPEN으로 정한다
-const VIP = [{ name: '히든 스페셜 무기', desc: '수달만 쓸 수 있는 VIP 회원 전용 무기예요. 어떤 무기일까요?' }, { name: '히든 스페셜 무기', desc: '해달만 쓸 수 있는 VIP 회원 전용 무기예요. 어떤 무기일까요?' }];
+const VIP = [{ name: '숨겨진 궁극의 무기', desc: '바람의 여신이 수달에게만 남긴 힘. 보스와 중간 대장만 빼고, 주변의 적을 단 한 발에 모두 하늘로 날려 보냅니다.' }, { name: '숨겨진 궁극의 무기', desc: '백록담의 불꽃이 해달에게만 깃든 힘. 보스와 중간 대장만 빼고, 주변의 적을 단 한 발에 모두 용암으로 쓸어 담습니다.' }];
 // 3판을 깨면 여기서 끝낼지, 4판으로 이어 갈지 고른다
 function fork() { G.invul = 99; goal(''); const g = G; after(3.4, () => { if (g !== G || G.over) return; forkBtn(); show('fork'); }); }
 const forkBtn = () => { $('forkGo').classList.toggle('give', !packSrc); $('forkGo').textContent = packSrc ? '스페셜 엔딩을 향해 계속하기' : '🍊 응원하고 스페셜 엔딩 열기'; };
@@ -1203,13 +1203,34 @@ async function vipReady(src) {
 }
 const VIP_STAGE = { 4: 'cave', 5: 'ieodo' };
 let toastT = 0; const toast = s => { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(toastT); toastT = setTimeout(() => $('toast').hidden = true, 2600); };
-// 정비 화면에 세워 둘 검은 그림자 모양
+// 정비 화면에 세워 둘 그림자. 몸은 검고 테두리와 금장식, 에너지만 빛난다. 진짜 무기에서 형태만 뽑은 모델(ultra0, ultra1)을 받기 전이나 못 받았을 때는 간단한 모양을 쓴다
+const ultraT = { value: 1.3 }, ultraMat = [0, 1].map(h => new THREE.ShaderMaterial({ uniforms: { t: ultraT, A: { value: new THREE.Color(h ? 0xff5a1e : 0x2fb4ff) }, B: { value: new THREE.Color(h ? 0xffd36a : 0xc9f6ff) } },
+  vertexShader: 'attribute vec4 color;varying vec3 n,v,p;varying vec2 c;void main(){c=color.xy;p=(modelMatrix*vec4(position,1.)).xyz;n=normalMatrix*normal;vec4 q=modelViewMatrix*vec4(position,1.);v=-q.xyz;gl_Position=projectionMatrix*q;}',
+  fragmentShader: `uniform float t;uniform vec3 A,B;varying vec3 n,v,p;varying vec2 c;void main(){float f=pow(1.-abs(dot(normalize(n),normalize(v))),4.),w=sin(p.x*3.4-t*1.7)*.5+.5,s=fract(p.x*.32+p.y*.2-t*.28),b=smoothstep(.0,.05,s)*smoothstep(.13,.05,s);
+    vec3 g=vec3(1.,.66,.2),o=vec3(.008,.009,.014)+mix(A,B,w)*f*1.25+c.x*mix(A,B,.25)*(.8+.5*sin(t*2.6+p.x*5.))+c.y*g*(.5+.3*sin(t*3.1+p.x*9.))+b*(mix(B,g,.4)*(f*1.6+.09)+c.y*g*2.2);gl_FragColor=vec4(o,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }` }));
 function shadowGun(h) {
-  const g = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: 0x030405, roughness: .5, metalness: .3 }), put = (geo, x, y, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, 0); o.rotation.z = rz; g.add(o); }, C = (a, b, l) => new THREE.CylinderGeometry(a, b, l, 28), B = (x, y, z) => new THREE.BoxGeometry(x, y, z), q = Math.PI / 2;
+  const g = new THREE.Group(), m = ultraMat[h], put = (geo, x, y, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, 0); o.rotation.z = rz; g.add(o); }, C = (a, b, l) => new THREE.CylinderGeometry(a, b, l, 28), B = (x, y, z) => new THREE.BoxGeometry(x, y, z), q = Math.PI / 2;
   put(B(1.1, .34, .3), 0, 0); put(B(.18, .5, .2), .3, -.36, .25); put(B(.6, .2, .2), .8, -.06, .12); put(B(.12, .42, .22), 1.08, -.1);
   if (h) { put(C(.24, .24, 1.1), -.95, .02, q); put(C(.31, .31, .16), -1.45, .02, q); put(C(.31, .31, .12), -.7, .02, q); put(new THREE.SphereGeometry(.3, 24, 16), -.1, -.3); put(C(.1, .1, .7), -.1, .28, q); }
   else { put(C(.15, .15, .9), -.8, .02, q); put(C(.16, .4, .5), -1.4, .02, -q); for (const x of [-.55, -.75, -.95]) put(new THREE.TorusGeometry(.24, .05, 10, 28).rotateY(q), x, .02); put(B(.5, .14, .1), 0, .28); }
   return g;
+}
+
+const loadUltra = () => [0, 1].forEach(h => new GLTFLoader().loadAsync(`assets/ultra${h}.glb?v=35`).then(g => { if (packGuns) return; g.scene.traverse(o => { if (o.isMesh) o.material = ultraMat[h]; }); models['vip' + h] = { scene: g.scene }; armory.renew('vip' + h); }).catch(() => {}));
+// 그림자 뒤로 퍼지는 빛살과 반짝이는 별
+function ultraGlow() {
+  const o = new THREE.Group(), pal = [[0x0f7dff, 0x7fdcff], [0xff5a1e, 0xffd36a]].map(a => a.map(c => new THREE.Color(c))), N = isTouch ? 34 : 60, pos = new Float32Array(N * 3), k = new Float32Array(N * 2);
+  for (let i = 0; i < N; i++) { const a = rand(6.28), r = Math.sqrt(rand(.05, 1)); pos.set([Math.cos(a) * r * 1.65, Math.sin(a) * r * .85, rand(-.5, .7)], i * 3); k.set([rand(6.28), rand(.5, 1)], i * 2); }
+  const u = { t: ultraT, A: { value: pal[0][0] }, B: { value: pal[0][1] }, px: { value: 1 } }, add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: u };
+  const rays = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 5.4), new THREE.ShaderMaterial({ ...add, vertexShader: 'varying vec2 q;void main(){q=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'uniform float t;uniform vec3 A,B;varying vec2 q;void main(){float r=length(q),a=atan(q.y,q.x),s=sin(a*7.+t*.35)*.5+.5,z=sin(a*11.-t*.5+1.7)*.5+.5,y=pow(s*.55+z*.45,3.),f=smoothstep(1.,.05,r);gl_FragColor=vec4(mix(A,B,y*.6),f*f*(.16+.5*y));}' }));
+  rays.position.z = -1.3; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('k', new THREE.BufferAttribute(k, 2));
+  const stars = new THREE.Points(geo, new THREE.ShaderMaterial({ ...add, vertexShader: 'attribute vec2 k;uniform float t,px;varying float a;void main(){a=pow(max(0.,sin(t*(.9+k.y)+k.x)),5.);vec3 p=position;p.y+=sin(t*.4+k.x)*.08;vec4 q=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*q;gl_PointSize=px*k.y*(.35+.65*a)/-q.z;}',
+    fragmentShader: 'uniform vec3 B;varying float a;void main(){vec2 q=abs(gl_PointCoord*2.-1.);float s=max(0.,1.-q.x*q.y*60.-max(q.x,q.y))+max(0.,1.-length(q)*3.5);gl_FragColor=vec4(mix(B,vec3(1.),.5),min(1.,s)*a);}' }));
+  stars.frustumCulled = false; o.add(rays, stars); o.tint = h => { u.A.value = pal[h][0]; u.B.value = pal[h][1]; }; o.size = v => u.px.value = v; return o;
 }
 
 /* ───────── 무기고 ───────── */
@@ -1218,14 +1239,14 @@ const armory = {
   item(k, tag = '') { const x = CFG.weapons[k], on = k === armory.sel; return `<button data-w="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}"><span>${x.name}<small>${TYPES[x.type]}${tag}</small></span><img src="${armory.thumbs[k]}" alt=""></button>`; },
   stand(n) { const g = new THREE.Group(), m = models[n].scene.clone(), c = new THREE.Box3().setFromObject(m), s = c.getSize(V3()); m.position.sub(c.getCenter(V3())); g.add(m); g.scale.setScalar(2 / s.x); armory.scene.add(g); return g; },
   // 늦게 받은 총 모델로 바꾼다
-  renew(n) { const a = armory; if (!a.scene) return; const i = CFG.weapons.findIndex(w => w.id === n); a.scene.remove(a.guns[i]); a.guns[i] = a.stand(n); a.thumbs = null; if (a.open) a.show(); },
-  init() { const a = armory; a.scene = new THREE.Scene(); a.scene.background = skyPort; a.scene.backgroundBlurriness = .55; a.scene.backgroundIntensity = .16; a.scene.environment = ENV.port.map; a.scene.environmentIntensity = 1.5; a.cam = new THREE.PerspectiveCamera(30, 1, .1, 60); const k = new THREE.DirectionalLight(0xffd9b0, 4); k.position.set(-3, 4, 4); const b = new THREE.DirectionalLight(0x5fb8ff, 5); b.position.set(4, 1, -4); a.scene.add(k, b); VIP.forEach((v, h) => models['vip' + h] = { scene: shadowGun(h) }); a.guns = [...Array(8).keys()].map(i => a.stand(CFG.weapons[i] ? CFG.weapons[i].id : 'vip' + (i - 6))); },
-  shoot() { const a = armory; a.thumbs = []; a.scene.background = null; renderer.setPixelRatio(1); renderer.setSize(300, 120, false); a.cam.aspect = 2.5; a.cam.position.set(0, 0, 1.75); a.cam.lookAt(0, 0, 0); a.cam.updateProjectionMatrix(); renderer.setClearColor(0x000000, 0); a.guns.forEach((g, i) => { a.guns.forEach((x, j) => x.visible = i === j); g.rotation.set(0, 0, 0); renderer.render(a.scene, a.cam); a.thumbs.push(renderer.domElement.toDataURL('image/png')); }); a.scene.background = skyPort; resize(); },
+  renew(n) { const a = armory; if (!a.scene) return; const i = /^vip\d$/.test(n) ? 6 + +n[3] : CFG.weapons.findIndex(w => w.id === n); a.scene.remove(a.guns[i]); a.guns[i] = a.stand(n); a.thumbs = null; if (a.open) a.show(); },
+  init() { const a = armory; a.scene = new THREE.Scene(); a.scene.background = skyPort; a.scene.backgroundBlurriness = .55; a.scene.backgroundIntensity = .16; a.scene.environment = ENV.port.map; a.scene.environmentIntensity = 1.5; a.cam = new THREE.PerspectiveCamera(30, 1, .1, 60); const k = new THREE.DirectionalLight(0xffd9b0, 4); k.position.set(-3, 4, 4); const b = new THREE.DirectionalLight(0x5fb8ff, 5); b.position.set(4, 1, -4); a.scene.add(k, b); VIP.forEach((v, h) => models['vip' + h] ||= { scene: shadowGun(h) }); a.scene.add(a.glow = ultraGlow()); a.guns = [...Array(8).keys()].map(i => a.stand(CFG.weapons[i] ? CFG.weapons[i].id : 'vip' + (i - 6))); },
+  shoot() { const a = armory; a.thumbs = []; a.glow.visible = false; ultraT.value = 1.3; a.scene.background = null; renderer.setPixelRatio(1); renderer.setSize(300, 120, false); a.cam.aspect = 2.5; a.cam.position.set(0, 0, 1.75); a.cam.lookAt(0, 0, 0); a.cam.updateProjectionMatrix(); renderer.setClearColor(0x000000, 0); a.guns.forEach((g, i) => { a.guns.forEach((x, j) => x.visible = i === j); g.rotation.set(0, 0, 0); renderer.render(a.scene, a.cam); a.thumbs.push(renderer.domElement.toDataURL('image/png')); }); a.scene.background = skyPort; resize(); },
   show() { const a = armory; if (!a.scene) a.init(); if (!a.thumbs) a.shoot(); a.draw(); },
   draw() {
     const a = armory, lock = CFG.weapons[a.sel] ? null : VIP[a.sel - 6]; $('armory').classList.toggle('vip', !!lock);
     $('armList').innerHTML = [0, 1].map(h => `<h3 style="--c:var(--${h ? 'pink' : 'blue'})">${h ? '해달' : '수달'}</h3>` + [0, 1, 2].map(i => a.item(h * 3 + i)).join('') + (CFG.weapons[6 + h] ? armory.item(6 + h, ' <em class="tagVip">VIP</em>') : `<button data-w="${6 + h}" class="vip ${6 + h === a.sel ? 'on' : ''}" aria-pressed="${6 + h === a.sel}"><span>${VIP[h].name}<small>VIP 회원 전용</small></span><img src="${a.thumbs[6 + h]}" alt=""></button>`)).join('');
-    $('armList').querySelectorAll('button').forEach(b => b.onclick = () => { a.sel = +b.dataset.w; a.spin = 0; armMode(false); a.draw(); }); a.guns.forEach((g, i) => g.visible = i === a.sel);
+    $('armList').querySelectorAll('button').forEach(b => b.onclick = () => { a.sel = +b.dataset.w; a.spin = 0; armMode(false); a.draw(); }); a.guns.forEach((g, i) => g.visible = i === a.sel); a.glow.visible = !!lock; if (lock) a.glow.tint(a.sel - 6);
     if (lock) { $('armName').textContent = lock.name; $('armDesc').textContent = lock.desc; $('armStats').innerHTML = $('armMods').innerHTML = ''; return; }
     const w = CFG.weapons[a.sel], id = modOf(w.id), c = armed()[a.sel];
     $('armName').textContent = w.name; $('armDesc').textContent = w.desc; const n = w.pellets || 1, rows = [['종류', TYPES[w.type], null], ['피해', Math.round(c.dmg * n), c.dmg * n / 280], ['연사', Math.round(60 / c.rate) + '발/분', Math.min(1, .12 + .88 * 60 / c.rate / 640)], ['사거리', w.range < 40 ? '짧음' : w.range < 65 ? '보통' : w.range < 90 ? '김' : '아주 김', w.range / 100]];
@@ -1233,7 +1254,7 @@ const armory = {
     $('armStage').textContent = STAGES[stagePick]; $('armMods').innerHTML = `<p>개조는 무기마다 따로 골라요. 지금은 ${w.name}에만 적용돼요.</p>` + Object.entries(CFG.mods).map(([k, m]) => `<button data-m="${k}" class="${k === id ? 'on' : ''}" aria-pressed="${k === id}"><b>${m.name}</b><small>${m.text}</small></button>`).join('');
     $('armMods').querySelectorAll('button').forEach(b => b.onclick = () => { store.set('mod.' + w.id, b.dataset.m); sfx('reload', .6, 1.4); a.draw(); });
   },
-  render(now) { const a = armory, g = a.guns[a.sel], t = now / 1000, asp = VIEW.w / VIEW.h; a.spin = damp(a.spin, 1, 3, .016); g.rotation.set(Math.sin(t * .5) * .07, Math.sin(t * .45) * .55 + (1 - a.spin) * 1.6, 0); g.position.y = Math.sin(t * 1.1) * .02 + (asp < 1 ? .55 : .16); a.cam.aspect = asp; a.cam.position.set(0, .1, asp < 1 ? 6.4 / Math.max(.6, asp * 1.5) : 5.4 / Math.min(1, asp / 1.7)); a.cam.lookAt(0, .1, 0); a.cam.updateProjectionMatrix(); renderer.toneMappingExposure = 1.2; renderer.setRenderTarget(null); renderer.render(a.scene, a.cam); renderer.toneMappingExposure = envNow.exp; },
+  render(now) { const a = armory, g = a.guns[a.sel], t = now / 1000, asp = VIEW.w / VIEW.h; a.spin = damp(a.spin, 1, 3, .016); g.rotation.set(Math.sin(t * .5) * .07, Math.sin(t * .45) * .55 + (1 - a.spin) * 1.6, 0); g.position.y = Math.sin(t * 1.1) * .02 + (asp < 1 ? .55 : .16); a.cam.aspect = asp; a.cam.position.set(0, .1, asp < 1 ? 6.4 / Math.max(.6, asp * 1.5) : 5.4 / Math.min(1, asp / 1.7)); a.cam.lookAt(0, .1, 0); a.cam.updateProjectionMatrix(); if (a.glow.visible) { ultraT.value = t % 3600; a.glow.position.y = g.position.y; a.glow.size(renderer.domElement.height * .42); } renderer.toneMappingExposure = 1.2; renderer.setRenderTarget(null); renderer.render(a.scene, a.cam); renderer.toneMappingExposure = envNow.exp; },
 };
 
 /* ───────── 입력 ───────── */
@@ -1289,7 +1310,7 @@ $('armLock').onclick = () => { if (vipOpen) openVip(); }; if (vipOpen) { $('armL
 $('vipClose').onclick = shutVip; if (isTouch) { $('vipCode').readOnly = true; $('vipCode').onclick = () => { const s = prompt('감사 코드를 입력해 주세요', $('vipCode').value); if (s !== null) $('vipCode').value = s; }; }   // 화면을 돌려 그리는 휴대폰에서는 기본 입력창이 더 편하다
 $('vipForm').onsubmit = async e => {
   e.preventDefault(); const code = $('vipCode').value.trim(), msg = s => $('vipMsg').textContent = s; if (!code) return msg('코드를 입력해 주세요.'); if ($('vipGo').disabled) return; $('vipGo').disabled = true; msg('확인하는 중이에요.');
-  try { const src = await vipUnlock(code); if (!src) return msg('코드가 맞지 않아요. 다시 확인해 주세요.'); msg('열고 있어요.'); await vipReady(src); shutVip(); toast('VIP 회원이 되었어요! 4·5판과 스페셜 무기 2개가 열렸어요.'); forkBtn(); if (armory.open) armory.show(); }
+  try { const src = await vipUnlock(code); if (!src) return msg('코드가 맞지 않아요. 다시 확인해 주세요.'); msg('열고 있어요.'); await vipReady(src); shutVip(); toast('VIP 회원이 되었어요! 4·5판과 숨겨진 궁극의 무기 2개가 열렸어요.'); forkBtn(); if (armory.open) armory.show(); }
   catch (x) { console.error(x); msg('열지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); } finally { $('vipGo').disabled = false; }
 };
 $('forkEnd').onclick = () => { play(); introLoad('end'); ending('end'); }; $('forkGo').onclick = () => { if (!packSrc) return openVip(); play(); travel('cave'); };
@@ -1300,7 +1321,7 @@ $('sens').oninput = e => store.set('sens', opt.sens = +e.target.value); $('vol')
 /* ───────── 불러오기 ───────── */
 // 휴대폰은 그래픽 메모리가 작아서 큰 그림을 다 올리면 모델이 까맣게 나온다. 줄인 파일을 assets/m에서 받는다
 const LITE = new Set(['hornet', 'hive', 'ant', 'bee', 'head', 'seg', 'tree', 'tiger', 'wyvern', 'dragon', 'magma', 'crab', 'kraken', 'ship', 'boat', 'rifle', 'cannon', 'shotgun', 'sniper', 'harpoon', 'citrus', 'abalone', 'mackerel', 'robot', 'sky', 'sky_port']);
-const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=34`;
+const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=35`;
 // 진행률 계산에 쓰는 파일 크기(KB). 어림값이면 충분하다
 const KB = { robot: 5000, sudal: 1200, haedal: 1250, cannon: 1250, rifle: 1060, drone: 450, kraken: 1045, crab: 710, ship: 745, boat: 750, harubang: 317 };
 let KIT = null;
@@ -1326,7 +1347,7 @@ async function load() {
   for (const n of ['rig', 'jungle', 'halla']) new Image().src = rushArt(n);
   for (const n of MUSIC) loadSound(n).then(() => startLoop(n));
   loadVoices(); loadGuns(); loadItems();
-  vipBoot().then(s => s && vipReady(s)).catch(e => console.warn('vip', e));
+  vipBoot().then(s => s ? vipReady(s) : loadUltra()).catch(e => { console.warn('vip', e); loadUltra(); });
   fetchWild().catch(() => {});   // 2판과 3판은 첫 화면이 뜬 뒤에 조용히 받아 둔다
 }
 // 무기 4종은 첫 화면이 뜬 뒤에 받는다. 그전에는(못 받아도) guns.js가 코드로 만든 총을 쓴다.

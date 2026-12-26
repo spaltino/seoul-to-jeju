@@ -28,7 +28,7 @@ VIEW.check = () => { if (matchMedia('(pointer:coarse)').matches && innerHeight >
 if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check); setInterval(VIEW.check, 1000);
 </script>
 <!-- 고쳐서 올릴 때마다 v 숫자를 올린다(game.js 맨 위 import 3개도). 안 올리면 예전 파일이 섞여 보인다 -->
-<link rel="stylesheet" href="style.css?v=34">
+<link rel="stylesheet" href="style.css?v=35">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -120,7 +120,7 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
   </div>
   <div id="vipBox" role="dialog" aria-modal="true" aria-labelledby="vipTitle" hidden><form id="vipForm" autocomplete="off">
     <h2 id="vipTitle">VIP 회원 전용이에요!</h2>
-    <p>귤 한 박스를 응원하면 감사 코드를 드려요. 스페셜 무기 2개와 4·5판, 스페셜 엔딩이 열려요.<br>제주 대작전에서 받은 코드도 그대로 쓸 수 있어요.</p>
+    <p>귤 한 박스를 응원하면 감사 코드를 드려요. 숨겨진 궁극의 무기 2개와 4·5판, 스페셜 엔딩이 열려요.<br>제주 대작전에서 받은 코드도 그대로 쓸 수 있어요.</p>
     <a id="vipGive" href="https://litt.ly/xiao_otters" target="_blank" rel="noopener">🍊 귤 한 박스 응원하기</a>
     <small>후원은 꼭 어른과 함께해 주세요.</small>
     <div><input id="vipCode" aria-label="감사 코드" placeholder="감사 코드" maxlength="40" autocapitalize="characters" spellcheck="false"><button id="vipGo" type="submit">잠금 풀기</button></div>
@@ -134,6 +134,6 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
   <button id="introSkip">건너뛰기</button>
 </div>
 <div id="wait" hidden><span id="waitText">다음 무대를 불러오는 중</span></div>
-<script type="module" src="game.js?v=34"></script>
+<script type="module" src="game.js?v=35"></script>
 </body>
 </html>
