@@ -13,9 +13,9 @@ section{position:absolute;inset:0;pointer-events:none;visibility:hidden;opacity:
 section>*{pointer-events:auto}
 [data-mode=pick] #pick,[data-mode=drive] #hud,[data-mode=done] #end{visibility:visible;opacity:1}
 /* 불러오기 */
-#load{position:absolute;inset:0;z-index:8;background:#7fb4cf url(assets/title.jpg?v=5) 50% 50%/cover;color:#fff;display:grid;align-items:center;padding:0 calc(var(--vw)*5) 0 max(var(--l),calc(var(--vw)*5));transition:opacity .5s}
-#load.ready{background-image:none;background-color:transparent}#load.gone{opacity:0;pointer-events:none}
-#load h1{font-size:clamp(40px,min(calc(var(--vh)*17),calc(var(--vw)*8.6)),124px);line-height:1.04;text-shadow:0 .035em 0 #a84a05,0 .09em .28em #0a2a3a88;white-space:nowrap}#load h1 span{display:block;color:var(--cream)}#load h1 span:last-child{color:#ffb14f}#load h1 small{display:block;font-size:.4em;line-height:1.35;color:#fff;text-shadow:0 .06em .3em #0a2a3acc}
+#load{position:absolute;inset:0;z-index:8;background:#7fb4cf;color:#fff;display:grid;align-items:center;padding:0 calc(var(--vw)*5) 0 max(var(--l),calc(var(--vw)*5));transition:opacity .5s}
+#load>div{position:relative;z-index:1}#load>#tart{position:absolute;inset:0;overflow:hidden;z-index:0}#tart img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:88% 50%;opacity:0;transition:opacity 0s 1s}#tart img.on{opacity:1;z-index:1;transition:opacity 1s}#tart:after{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(90deg,#0a2a3a80,#0a2a3a00 52%)}#load.gone{opacity:0;pointer-events:none}
+#load h1{font-size:clamp(34px,min(calc(var(--vh)*15),calc(var(--vw)*6.3)),112px);line-height:1.12;text-shadow:0 .035em 0 #a84a05,0 .09em .28em #0a2a3a88;white-space:nowrap}#load h1 span{display:block;color:var(--cream)}#load h1 span:last-child{color:#ffb14f}#load h1 small{display:block;font-size:.4em;line-height:1.35;color:#fff;text-shadow:0 .06em .3em #0a2a3acc}
 #prog{margin-top:26px;text-shadow:0 1px 6px #0a2a3acc}.track{width:min(340px,calc(var(--vw)*60));height:9px;border-radius:9px;background:#0a2a3a66;overflow:hidden;margin:0 0 9px}.track i{display:block;height:100%;background:#fff;transform-origin:0 0;transform:scaleX(0);transition:transform .25s}
 #what{margin:0;font-weight:600}#start{display:none}.ready #start{display:block}.ready #prog{display:none}
 /* 차 고르기 */
@@ -99,3 +99,12 @@ dl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0}dt{font-si
 /* 버전: 지도 바로 위 좁은 틈에 작게 */
 #ver{position:absolute;right:calc(var(--r) + 2px);top:calc(var(--t) - 18px);margin:0;font-size:13px;line-height:15px;font-weight:600;color:#fff;text-shadow:0 0 3px #000c,0 1px 2px #000a;opacity:.9;z-index:9;pointer-events:none}
 #trips button{translate:0 var(--dy,0)}.tall #trips button{translate:0 calc(var(--dy,0%)*.5)}
+
+#film{position:absolute;inset:0;z-index:8;background:#000;opacity:0;visibility:hidden;transition:opacity .5s}#film.on{opacity:1;visibility:visible}#film.out{opacity:0;pointer-events:none}
+#filmV{width:100%;height:100%;object-fit:contain;display:block}
+#filmT{position:absolute;left:0;right:0;bottom:calc(var(--vh)*7);margin:0 auto;width:fit-content;max-width:74%;padding:9px 20px;border-radius:12px;background:#0a1a24b8;color:#fff;font-size:clamp(17px,calc(var(--vh)*3.8),30px);font-weight:700;line-height:1.35;word-break:keep-all;opacity:0;transition:opacity .2s}#filmT.on{opacity:1}#filmT b{color:#7fc8ff;margin-right:12px}
+#filmX{position:absolute;right:var(--r);bottom:var(--b);background:#fff7e8e6;color:var(--ink);border-radius:11px;padding:11px 18px;font-weight:700}
+
+/* 차 고르기: 차마다 한 장씩 그린 그림 */
+#show{position:absolute;inset:0;overflow:hidden;z-index:0;background:#5d7480}#pick>:not(#show){z-index:1}#show img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:30% 55%;opacity:0;transition:opacity 0s .45s}#show img.on{opacity:1;z-index:1;transition:opacity .4s}#show:after{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(#0a2a3a8c,#0a2a3a00 34%)}
+.tall #show img{object-fit:contain;object-position:50% 34%}

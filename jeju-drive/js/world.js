@@ -1,13 +1,13 @@
 // 제주 풍경: 하늘, 바다, 땅, 도로, 나무, 돌담, 건물, 공항, 목마등대
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { clamp, lerp, sm, rng } from './map.js?v=78';
-import * as X from './tex.js?v=78';
-import { Bricks, mats, photo } from './build.js?v=78';
-import { SUN, HAZE, ZEN, NOISE, SKY, DAY, sky } from './sky.js?v=78';
-import { NATURE } from './nature.js?v=78';
-import { AIRPORT, AP, GS } from './airport.js?v=78';
-import { BURGER } from './burger.js?v=78';
+import { clamp, lerp, sm, rng } from './map.js?v=90';
+import * as X from './tex.js?v=90';
+import { Bricks, mats, photo } from './build.js?v=90';
+import { SUN, HAZE, ZEN, NOISE, SKY, DAY, sky } from './sky.js?v=90';
+import { NATURE } from './nature.js?v=90';
+import { AIRPORT, AP, GS } from './airport.js?v=90';
+import { BURGER } from './burger.js?v=90';
 export { SUN, HAZE, ZEN, SKY, DAY, sky };
 
 export class World {

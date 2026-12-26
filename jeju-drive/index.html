@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>수달 &amp; 해달의 "리얼 제주 드라이빙!"</title>
+<title>빨간차를 타고 제주를 달리자!!</title>
 <meta name="claude:search" content="수달과 해달이 제주공항에서 렌터카를 골라 이호테우해변 목마등대까지 달리는 3D 운전 게임. 실제 제주 도로와 지형을 줄여서 만들었고, 빠른 길과 바다 길 중 하나를 골라 감귤을 모으며 안전하게 운전한다. Browser 3D driving game set on Jeju Island, Korea.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="description" content="파란 수달이 운전하고 분홍 해달이 조수석에 앉아, 제주공항에서 이호테우해변까지 달리는 3D 드라이브 게임">
@@ -27,16 +27,19 @@ VIEW.check = () => { if (matchMedia('(pointer:coarse)').matches && innerHeight >
 if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check); setInterval(VIEW.check, 1000);
 </script>
 <!-- 고쳐서 올릴 때마다 v 숫자를 올린다. 안 올리면 예전 파일이 섞여 보인다 -->
-<link rel="stylesheet" href="style.css?v=78">
+<link rel="stylesheet" href="style.css?v=90">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
 <canvas id="view" aria-label="제주 도로를 달리는 3D 화면"></canvas><canvas id="xf" aria-hidden="true"></canvas>
 
-<div id="load"><div><h1><small>수달 &amp; 해달의</small><span>"리얼 제주</span><span>드라이빙!"</span></h1><div id="prog"><div class="track"><i id="bar"></i></div><p id="what">시작하는 중</p></div><button type="button" id="start">여행 시작</button></div></div>
+<div id="load"><div id="tart" aria-hidden="true"><img class="on" src="assets/title/t1.webp?v=1" alt=""><img data-src="assets/title/t2.webp?v=1" alt=""><img data-src="assets/title/t3.webp?v=1" alt=""></div><div><h1><span>빨간차를 타고</span><span>제주를 달리자!!</span></h1><div id="prog"><div class="track"><i id="bar"></i></div><p id="what">시작하는 중</p></div><button type="button" id="start">여행 시작</button></div></div>
+
+<div id="film"><video id="filmV" playsinline preload="none"></video><p id="filmT"><b>수달</b>자, 이제 어떤 차를 타고 여행을 떠날까?</p><button type="button" id="filmX">건너뛰기</button></div>
 
 <section id="pick">
-  <header><p class="brand">제주공항 1층 도착장</p><h2>제주 드라이브,<br>어떤 차로 떠날까요?</h2></header>
+  <div id="show" aria-hidden="true"><img alt=""><img alt=""></div>
+  <header><p class="brand">제주 렌터카</p><h2>함께 달릴 차를<br>골라 주세요</h2></header>
   <aside id="panel">
     <div class="who"><small id="kind"></small><strong id="name"></strong><p id="note"></p></div>
     <div id="stats"></div>
@@ -74,6 +77,6 @@ if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check)
 <div id="say" aria-hidden="true"></div><button type="button" id="skip">건너뛰기</button><div id="toast" role="status"></div><div id="flash"></div><div id="fade"></div>
 <p id="credit">도로·건물 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> (ODbL) · 지형 Terrain Tiles (SRTM, USGS) · 실사 소재 Poly Haven (CC0) · 실제 지도를 줄여 만든 게임이라 거리와 모양이 다릅니다</p>
 <p id="ver" aria-label="게임 버전"></p>
-<script type="module" src="js/game.js?v=78"></script>
+<script type="module" src="js/game.js?v=90"></script>
 </body>
 </html>

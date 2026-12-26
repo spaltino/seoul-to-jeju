@@ -1,7 +1,7 @@
 // 파란 수달(운전)과 분홍 해달(조수석). '제주를 지켜라!!'의 3D 모형에서 무기와 조끼를 벗긴 맨몸으로 쓴다
 import * as T from 'three';
 import { GLTFLoader } from '../vendor/loaders/GLTFLoader.js';
-import { lerp, sm } from './map.js?v=78';
+import { lerp, sm } from './map.js?v=90';
 const Q = new T.Quaternion(), E = new T.Euler(), std = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: .8, ...o });
 const mesh = (g, m) => { const e = new T.Mesh(g, m); e.castShadow = true; return e; };
 
