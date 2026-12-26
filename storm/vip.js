@@ -1,4 +1,4 @@
-// VIP 회원 전용(4·5판, 스페셜 무기, 스페셜 엔딩)을 여는 문.
+// VIP 후원자 전용(4·5판, 스페셜 무기, 스페셜 엔딩)을 여는 문.
 // OPEN을 false로 바꾸면 공개 링크에서 후원 안내와 코드 입력이 나오지 않는다
 const OPEN = true;
 const home = /^(localhost|127\.0\.0\.1|10\.[\d.]+|192\.168\.[\d.]+|[\w-]+\.local)$/.test(location.hostname);
@@ -8,7 +8,7 @@ export const vipOpen = OPEN || lock, vipHome = home && !lock;
 const touch = matchMedia('(pointer:coarse)').matches, DIR = 'assets/vip/', KEEP = 'vipKey';
 const path = (n, ext) => `${touch && ext !== 'mp3' ? 'm/' : ''}${n}.${ext}`;
 const unb = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), b64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
-const get = async f => { const r = await fetch(DIR + f + '?v=36'); if (!r.ok) throw Error('vip ' + r.status); return new Uint8Array(await r.arrayBuffer()); };
+const get = async f => { const r = await fetch(DIR + f + '?v=37'); if (!r.ok) throw Error('vip ' + r.status); return new Uint8Array(await r.arrayBuffer()); };
 const AES = 'AES-CBC', imp = raw => crypto.subtle.importKey('raw', raw, AES, false, ['decrypt']);
 const open = (key, buf) => crypto.subtle.decrypt({ name: AES, iv: buf.subarray(0, 16) }, key, buf.subarray(16));
 // 띄어쓰기, 줄표, 대소문자는 달라도 된다

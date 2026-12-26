@@ -279,7 +279,7 @@ body.slay::before{top:0}body.slay::after{bottom:0}@keyframes bar{from{height:0}}
 #ver{position:fixed;z-index:9;top:max(8px,var(--st));right:calc(14px + var(--sr));font-size:12px;line-height:12px;font-weight:600;color:#f6ece6;opacity:.65;text-shadow:0 1px 3px #000;pointer-events:none;font-variant-numeric:tabular-nums}
 .touch #ver{top:0;font-size:11px;right:calc(26px + var(--sr))}
 
-/* VIP 회원 전용 자리 (준비 중) */
+/* VIP 후원자 전용 자리 (준비 중) */
 #stages{align-items:stretch}#stages .vip{color:#ffd98a;box-shadow:inset 0 0 0 1px rgba(255,207,90,.5);line-height:1.1;padding-top:4px;padding-bottom:4px}
 .vip b::after{content:' 🔒';font-size:.8em}#stages .vip small{display:block;font-size:11px;margin-top:3px}
 #armList .vip small::before{content:'🔒 '}
