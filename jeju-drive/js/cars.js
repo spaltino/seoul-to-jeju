@@ -1,21 +1,21 @@
 // 렌터카 모형. 앞쪽이 +z, 위가 +y. 수치만 고치면 모양과 성능이 바뀐다
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { clamp, sm } from './map.js?v=104';
-import { plate } from './tex.js?v=104';
+import { clamp, sm } from './map.js?v=108';
+import { plate } from './tex.js?v=108';
 
 // top: 차체 윗선 [앞뒤 위치, 높이] · roof: 지붕선 · wz: 바퀴 위치 · wr: 바퀴 반지름
 export const CARS = [
-  { id: 'gyul', name: '감귤이', kind: '경차', note: '작고 귀여운 복고풍 경차. 골목과 급커브에 강해요.', plate: '12허 1950', vmax: 112, acc: 6.2, grip: 10.5, off: .55, colors: [['빨강', '#c4161c', '#fff1d8'], ['감귤', '#ee7d1b', '#fff1d8'], ['바다', '#3b8fa6', '#f4efe2']],
+  { id: 'gyul', name: '감귤이', kind: '경차', note: '작고 귀여운 복고풍 경차. 골목과 급커브에 강해요.', plate: '12호 1950', vmax: 112, acc: 6.2, grip: 10.5, off: .55, colors: [['빨강', '#c4161c', '#fff1d8'], ['감귤', '#ee7d1b', '#fff1d8'], ['바다', '#3b8fa6', '#f4efe2']],
     L: 3.5, hw: .79, g: .24, wr: .32, wz: [1.08, -1.06], top: [[-1.75, .72], [-1.6, .86], [-1.2, .9], [.5, .9], [1.05, .86], [1.5, .76], [1.75, .6]], roof: [[-1.52, .88], [-1.3, 1.26], [-1.02, 1.47], [-.4, 1.54], [.22, 1.47], [.86, .9]], rz: [-1.02, .24], bz: -.32, cw: .7, tap: .12, sh: .17, re: .3, lamp: 'round', rack: 1, seat: { x: .33, z: -.2, y: .235, s: .92 } },
   { id: 'ev', name: '바당', kind: '전기차', note: '조용하고 힘이 좋은 전기차. 다루기 쉬워 처음 타기 좋아요.', plate: '37호 2042', vmax: 135, acc: 9.2, grip: 10, off: .4, ev: 1, colors: [['빨강', '#c4161c', '#10171c'], ['바당', '#1f8fb5', '#10171c'], ['하양', '#eef1f0', '#10171c'], ['숲', '#35614c', '#10171c']],
     L: 4.35, hw: .92, g: .2, wr: .365, wz: [1.4, -1.38], top: [[-2.17, .82], [-2.0, .98], [-1.5, 1.0], [.7, .95], [1.4, .87], [1.95, .74], [2.17, .56]], roof: [[-2.02, .98], [-1.6, 1.28], [-1, 1.47], [-.3, 1.54], [.35, 1.45], [1.28, .92]], rz: [-1.15, .34], bz: -.3, cw: .81, tap: .17, sh: .12, re: .17, lamp: 'bar', seat: { x: .37, z: -.14, y: .24, s: .93 } },
-  { id: 'oreum', name: '오름', kind: 'SUV', note: '든든한 사륜 SUV. 길을 벗어나도 잘 달려요.', plate: '68하 1947', vmax: 126, acc: 7.2, grip: 9, off: .12, colors: [['빨강', '#c4161c', '#1c1e1f'], ['현무암', '#4a4f50', '#25282a'], ['억새', '#c9b27c', '#2b2a26'], ['오름', '#5d7146', '#24281f']],
+  { id: 'oreum', name: '오름', kind: 'SUV', note: '든든한 사륜 SUV. 길을 벗어나도 잘 달려요.', plate: '68호 1947', vmax: 126, acc: 7.2, grip: 9, off: .12, colors: [['빨강', '#c4161c', '#1c1e1f'], ['현무암', '#4a4f50', '#25282a'], ['억새', '#c9b27c', '#2b2a26'], ['오름', '#5d7146', '#24281f']],
     L: 4.5, hw: .95, g: .32, wr: .42, wz: [1.42, -1.36], top: [[-2.25, .98], [-2.12, 1.08], [-1.5, 1.12], [.75, 1.12], [1.35, 1.1], [2.02, 1.02], [2.25, .8]], roof: [[-2.16, 1.1], [-2.02, 1.55], [-1.72, 1.78], [-.6, 1.84], [.3, 1.77], [1.02, 1.12]], rz: [-1.78, .3], bz: -.28, cw: .86, tap: .11, sh: .13, re: .2, lamp: 'box', clad: 1, rack: 2, seat: { x: .4, z: -.1, y: .42, s: 1.05 } },
-  { id: 'noeul', name: '노을', kind: '오픈카', note: '바람을 맞으며 달리는 오픈카. 가장 빠르지만 길을 벗어나면 느려요.', plate: '05허 0808', vmax: 156, acc: 8.4, grip: 11, off: .8, colors: [['빨강', '#c4161c', '#c08a55'], ['노을', '#c8432f', '#e9d8bd'], ['크림', '#efe5cf', '#7a3b25'], ['밤바다', '#1e3656', '#d9c4a0']],
+  { id: 'noeul', name: '노을', kind: '오픈카', note: '바람을 맞으며 달리는 오픈카. 가장 빠르지만 길을 벗어나면 느려요.', plate: '05호 0808', vmax: 156, acc: 8.4, grip: 11, off: .8, colors: [['빨강', '#c4161c', '#c08a55'], ['노을', '#c8432f', '#e9d8bd'], ['크림', '#efe5cf', '#7a3b25'], ['밤바다', '#1e3656', '#d9c4a0']],
     L: 4.15, hw: .88, g: .18, wr: .35, wz: [1.34, -1.24], top: [[-2.07, .7], [-1.9, .87], [-1.3, .92], [.3, .88], [1.1, .82], [1.75, .7], [2.07, .5]], sh: .19, re: .32, cw: .76, lamp: 'round', open: 1, seat: { x: .35, z: -.3, y: .47, s: 1 } },
   // 하늘을 나는 차. sky: 떠 있을 때의 최고 속도 · fly: 떠오르는 높이(m)
-  { id: 'haneul', name: '하늘이', kind: '하늘을 나는 차', note: 'F를 누르면 하늘 100m로 날아오르고, 한 번 더 누르면 땅으로 내려와요.', plate: '77하 1004', vmax: 130, sky: 190, fly: 100, acc: 8.8, grip: 9.8, off: .35, ev: 1, colors: [['빨강', '#c4161c', '#c4161c'], ['하늘', '#4fa3d8', '#4fa3d8'], ['구름', '#eef1f0', '#eef1f0'], ['밤하늘', '#27365f', '#27365f']],
+  { id: 'haneul', name: '하늘이', kind: '하늘을 나는 차', note: 'F를 누르면 하늘 100m로 날아오르고, 한 번 더 누르면 땅으로 내려와요.', plate: '77호 1004', vmax: 130, sky: 190, fly: 100, acc: 8.8, grip: 9.8, off: .35, ev: 1, colors: [['빨강', '#c4161c', '#c4161c'], ['하늘', '#4fa3d8', '#4fa3d8'], ['구름', '#eef1f0', '#eef1f0'], ['밤하늘', '#27365f', '#27365f']],
     L: 4.2, hw: .9, g: .22, wr: .36, wz: [1.34, -1.32], top: [[-2.1, .8], [-1.9, .94], [-1.4, .97], [.6, .93], [1.3, .84], [1.85, .7], [2.1, .52]], roof: [[-1.75, .95], [-1.35, 1.27], [-.8, 1.5], [-.2, 1.56], [.4, 1.46], [1.24, .9]], rz: [-1.1, .3], bz: -.36, cw: .78, tap: .2, sh: .15, re: .24, lamp: 'bar', seat: { x: .35, z: -.16, y: .235, s: .92 } },
 ];
 const herm = (K, z) => { // 부드러운 윤곽선
@@ -118,7 +118,7 @@ export function buildCar(c, ci = 0, simple = false) {
   const m = { ...M, glass: c.fly && !simple ? (shared.dome ||= new T.MeshPhysicalMaterial({ color: 0x4f7f93, roughness: .03, clearcoat: 1, clearcoatRoughness: .02, envMapIntensity: 2.6, transparent: true, opacity: .36, depthWrite: false })) : clear, paint: pm(c1), paint2: pm(c.open ? c1 : c2), lampR: new T.MeshStandardMaterial({ color: 0xb01412, emissive: 0xff1c10, emissiveIntensity: .5, roughness: .25 }) };
   for (const k of ['paint', 'paint2', 'glass', 'dark', 'chrome', 'misc', 'lampW', 'lampR', 'amber']) if (B[k].length) { const l = B[k].map(q => { q.deleteAttribute('uv'); return q.index ? q.toNonIndexed() : q; }), e = new T.Mesh(mergeGeometries(l), m[k]); e.castShadow = !/lamp|amber/.test(k) && (simple || k != 'glass'); if (k == 'glass' && !simple) e.renderOrder = 3; e.receiveShadow = k != 'glass'; g.add(e); }
   if (B.wind) g.add(new T.Mesh(B.wind, new T.MeshPhysicalMaterial({ color: 0xcfe4ea, transparent: true, opacity: .22, roughness: .03, side: T.DoubleSide, depthWrite: false })));
-  if (!simple) { const pt = new T.MeshStandardMaterial({ map: plate(c.plate), roughness: .5 }), pg = new T.PlaneGeometry(.46, .115), a = new T.Mesh(pg, pt), b = new T.Mesh(pg, pt); a.position.set(0, c.g + (c.lamp == 'bar' ? .2 : .17), zf + (c.lamp == 'bar' ? .05 : c.clad ? .15 : .115)); b.position.set(0, c.lamp == 'round' ? c.g + .34 : c.g + .42, zr - .035); b.rotation.y = Math.PI; g.add(a, b); }
+  if (!simple) { const pt = new T.MeshStandardMaterial({ map: plate(c.plate), roughness: .5 }), pg = new T.PlaneGeometry(.46, .115), a = new T.Mesh(pg, pt), b = new T.Mesh(pg, pt); a.position.set(0, c.g + (c.lamp == 'bar' ? .2 : .17), zf + (c.lamp == 'bar' ? .05 : c.clad ? .15 : .115)); b.position.set(0, c.g + (c.lamp == 'round' ? .34 : c.fly ? .36 : .42), zr - .035); b.rotation.y = Math.PI; g.add(a, b); }
   for (const e of extra) g.add(e); for (const d of doors) { const ds = m.paint.clone(); ds.side = T.DoubleSide; d.mat = ds; const o = new T.Mesh(d.out, ds), i = new T.Mesh(d.inn, new T.MeshStandardMaterial({ color: 0xb99a6c, roughness: .8, side: T.DoubleSide })); o.castShadow = true; d.h.add(o, i); }
   // ---- 바퀴 ----
   const wheels = [], tw = c.clad ? .26 : .2, pr = [[c.wr * .6, -tw / 2], [c.wr * .93, -tw / 2], [c.wr, -tw / 2 + .035], [c.wr, tw / 2 - .035], [c.wr * .93, tw / 2], [c.wr * .6, tw / 2]], tg = new T.LatheGeometry(pr.map(p => new T.Vector2(...p)), 28).rotateZ(-Math.PI / 2), rim = []; tg.deleteAttribute('uv');
