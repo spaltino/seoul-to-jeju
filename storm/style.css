@@ -317,3 +317,4 @@ body.slay::before{top:0}body.slay::after{bottom:0}@keyframes bar{from{height:0}}
 #rushBar.hot{color:#ffb0a0}#rushBar.hot i{background:#ff3a24}.touch #rushBar{top:max(100px,calc(var(--st) + 88px));font-size:14px}.big~#rushBar,.cine #rushBar{visibility:hidden}
 @media(prefers-reduced-motion:reduce){#rush img,#rush b,#rush p{animation:none}}
 #hud.rush #gun,#hud.rush #team,#hud.rush #boss{visibility:hidden}
+h1.name em{font-style:normal;font-size:.56em;letter-spacing:-.02em;white-space:nowrap}

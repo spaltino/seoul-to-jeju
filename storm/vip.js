@@ -8,7 +8,7 @@ export const vipOpen = OPEN || lock, vipHome = home && !lock;
 const touch = matchMedia('(pointer:coarse)').matches, DIR = 'assets/vip/', KEEP = 'vipKey';
 const path = (n, ext) => `${touch && ext !== 'mp3' ? 'm/' : ''}${n}.${ext}`;
 const unb = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), b64 = u => btoa(String.fromCharCode(...new Uint8Array(u)));
-const get = async f => { const r = await fetch(DIR + f + '?v=37'); if (!r.ok) throw Error('vip ' + r.status); return new Uint8Array(await r.arrayBuffer()); };
+const get = async f => { const r = await fetch(DIR + f + '?v=38'); if (!r.ok) throw Error('vip ' + r.status); return new Uint8Array(await r.arrayBuffer()); };
 const AES = 'AES-CBC', imp = raw => crypto.subtle.importKey('raw', raw, AES, false, ['decrypt']);
 const open = (key, buf) => crypto.subtle.decrypt({ name: AES, iv: buf.subarray(0, 16) }, key, buf.subarray(16));
 // 띄어쓰기, 줄표, 대소문자는 달라도 된다
