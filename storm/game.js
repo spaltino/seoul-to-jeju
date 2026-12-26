@@ -6,10 +6,10 @@ import { RenderPass } from './vendor/postprocessing/RenderPass.js';
 import { ShaderPass } from './vendor/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from './vendor/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/postprocessing/OutputPass.js';
-import { buildGuns } from './guns.js?v=38';
-import { makePort } from './port.js?v=38';
-import { makeWild } from './wild.js?v=38';
-import { vipOpen, vipHome, vipBoot, vipUnlock } from './vip.js?v=38';
+import { buildGuns } from './guns.js?v=39';
+import { makePort } from './port.js?v=39';
+import { makeWild } from './wild.js?v=39';
+import { vipOpen, vipHome, vipBoot, vipUnlock } from './vip.js?v=39';
 
 // 오른쪽 위 버전 표시. 지금 실행 중인 이 파일 주소의 v 숫자를 그대로 쓴다 (27 → v.2.7)
 document.getElementById('ver').textContent = 'v.' + ((new URL(import.meta.url).searchParams.get('v') || 0) / 10).toFixed(1);
@@ -144,7 +144,7 @@ function loop(n, g, out) {
 // 수달과 해달의 목소리. 첫 화면이 뜬 뒤 받아 두고, 늦게 도착한 대사는 틀지 않는다
 const VO = { raw: {}, src: null, id: 0, done: Promise.resolve() };
 let packSrc = null, packGuns = null; const packHas = k => !!packSrc && (k in packSrc.module.PACK.lines || !!packSrc.module.PACK.voices?.includes(k));
-const loadVoice = k => VO.raw[k] ||= Promise.resolve(packHas(k) ? packSrc.url('voice/' + k, 'mp3') : `assets/voice/${k}.mp3?v=38`).then(u => fetch(u)).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
+const loadVoice = k => VO.raw[k] ||= Promise.resolve(packHas(k) ? packSrc.url('voice/' + k, 'mp3') : `assets/voice/${k}.mp3?v=39`).then(u => fetch(u)).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
 function hush() { VO.id++; if (VO.src) { try { VO.src.stop(); } catch {} VO.src = null; } if (audio.duck) audio.duck.gain.setTargetAtTime(1, audio.ctx.currentTime, .15); }
 async function speak(k, got) {
   hush(); if (!audio.ctx) return; const id = VO.id, t = performance.now(); let buf;
@@ -510,7 +510,7 @@ function toBoss() {
 function travel(n) {
   G.invul = 99; radio(SAY[n]); goal(''); store.set('check', n); introLoad(n); after(4.4, () => $('fade').classList.add('on'));
   after(5.6, async () => {
-    const g = G; await Promise.race([VO.done, new Promise(r => setTimeout(r, 4000))]); while (g === G && !running) await new Promise(r => setTimeout(r, 200)); if (g !== G) return; running = false; const film = intro(n); early(n); await film; if (g !== G) return; if (audio.music) audio.music.gain.value = .28; relock();
+    const g = G; ahead(n); await Promise.race([VO.done, new Promise(r => setTimeout(r, 4000))]); while (g === G && !running) await new Promise(r => setTimeout(r, 200)); if (g !== G) return; running = false; const film = intro(n); early(n); await film; if (g !== G) return; if (audio.music) audio.music.gain.value = .28; relock();
     if (!acts[n]) $('wait').hidden = false; const play = () => { last = performance.now(); running = true; relock(); }; try { await readyStage(n); if (g === G) play(); } catch (e) { if (g === G) play(); console.error(e); $('wait').hidden = true; $('fade').classList.remove('on'); if (g === G) { G.over = true; finish('다음 판을 불러오지 못했어요', '인터넷 연결을 확인한 뒤 이어서 출격해 주세요.'); } return; }
     $('wait').hidden = true; if (g !== G) return; if (G.cine) endUlt();
     timers.length = 0; for (const a of [drones, bolts, shells, missiles, pickups, waves]) { for (const e of a) { scene.remove(e.o); if (e.mark) scene.remove(e.mark); } a.length = 0; }
@@ -734,7 +734,7 @@ function updateRush(F, dt) {
   const to = V3(player.pos.x, player.pos.y + .3, player.pos.z), h = G.heroes[G.cur]; for (let i = 0; i < 6; i++) tracer(at, to.clone().add(V3(rand(-3, 3), 0, rand(-3, 3))), i % 2 ? 0xffb050 : 0xff4a1a, rand(.15, .4), .4); for (let i = 0; i < 5; i++) after(i * .06, () => explode(to.clone().add(V3(rand(-5, 5), 0, rand(-5, 5))), rand(2, 4), 0xff6a20, i % 2));
   ring(V3(to.x, .15, to.z), 14, .7, 0xff6a28); shake(1); FX.flash = .25; sfx('boom', 1.8, .6); if (G.invul <= 0) { h.hp = Math.max(Math.min(h.hp, 8), h.hp - easyAt(RUSH.dmg) * clamp(n / F.total, .35, 1)); h.safe = 0; G.hurt = 1; } notice('합동포격을 맞았어요! 어서 왕의 코어를 쏘세요!', 1.8);
 }
-const rushArt = w => `assets/rush/${w}.jpg?v=38`;
+const rushArt = w => `assets/rush/${w}.jpg?v=39`;
 function endFinale() { $('hud').classList.remove('rush'); $('rush').hidden = $('rushBar').hidden = true; if (rushOrb) rushOrb.visible = false; $('finish').hidden = $('cores').hidden = $('corePtr').hidden = true; $('tAim').classList.remove('call'); $('hud').classList.remove('fin'); }
 const finOpen = () => { const F = G.fin; return F && F.armed && F.t > Math.max(F.b.fin.wait || 1.2, F.b.fin.rush ? RUSH.show : 0); };
 function updateFinale(dt, raw) {
@@ -1107,7 +1107,7 @@ const STORY = {
 };
 // 예전 영상과 섞이지 않게 파일에도 버전을 붙인다. 받는 동안에는 까만 화면 대신 첫 장면을 보여 준다
 const sceneLen = s => s[2] || 4.24, sceneAt = (S, k) => { let t = k * S.reduce((a, s) => a + sceneLen(s), 0), i = 0; while (i < S.length - 1 && (t -= sceneLen(S[i])) >= 0) i++; return i; };
-const introFile = (n, ext) => packSrc?.module.PACK.story[n] ? packSrc.url('intro/' + n, ext) : `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=38`;
+const introFile = (n, ext) => packSrc?.module.PACK.story[n] ? packSrc.url('intro/' + n, ext) : `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=39`;
 const introLoad = n => { const v = $('introV'); if (v.dataset.n !== n) {
   v.dataset.n = n; v.ready = null; const a = introFile(n, 'jpg'), b = introFile(n, 'mp4'), put = (p, s) => { if (v.dataset.n !== n) return; v.poster = p; v.src = s; v.preload = 'auto'; };
   if (typeof b === 'string') put(a, b); else { v.removeAttribute('src'); v.removeAttribute('poster'); v.ready = Promise.all([a, b]).then(x => put(...x)).catch(e => { console.warn('intro', n, e); if (v.dataset.n === n) v.dataset.n = ''; }).then(() => { v.ready = null; }); }
@@ -1190,7 +1190,7 @@ function frame(now) {
 }
 
 /* ───────── VIP 후원자 전용 ───────── */
-// 후원 페이지와 감사 코드는 '제주 대작전'과 함께 쓴다. 공개 여부는 vip.js의 OPEN으로 정한다
+// 후원 페이지와 감사 코드는 '제주 신화 대모험'과 함께 쓴다. 공개 여부는 vip.js의 OPEN으로 정한다
 const VIP = [{ name: '숨겨진 궁극의 무기', desc: '바람의 여신이 수달에게만 남긴 힘. 보스와 중간 대장만 빼고, 주변의 적을 단 한 발에 모두 하늘로 날려 보냅니다.' }, { name: '숨겨진 궁극의 무기', desc: '백록담의 불꽃이 해달에게만 깃든 힘. 보스와 중간 대장만 빼고, 주변의 적을 단 한 발에 모두 용암으로 쓸어 담습니다.' }];
 // 3판을 깨면 여기서 끝낼지, 4판으로 이어 갈지 고른다
 function fork() { G.invul = 99; goal(''); const g = G; after(3.4, () => { if (g !== G || G.over) return; forkBtn(); show('fork'); }); }
@@ -1201,6 +1201,7 @@ let vipWait = false, vipLost = false; const vipKept = () => { try { return vipOp
 // 전에 코드를 넣은 기기는 확인이 끝날 때까지 자물쇠 대신 '확인 중'으로 보여 준다
 function vipCheck(on) {
   vipWait = on; document.querySelectorAll('[data-vip]').forEach(b => { if (b.dataset.stage) return; b.classList.toggle('check', on); b.innerHTML = `<b>${b.dataset.vip}판</b>${on ? '확인 중…' : '???'}<small>VIP 후원자${on ? '' : ' 전용'}</small>`; });
+  $('gunKeys').textContent = on || packGuns ? '1 2 3 4' : '1 2 3';   // 전에 연 기기는 첫 화면부터 4번 무기까지 안내하고, 확인에 실패하면 되돌린다
   if (vipOpen) $('armLock').textContent = on ? 'VIP 후원자인지 확인하는 중…' : '🍊 응원하고 열기'; if (armory.open && !running) armory.draw();
 }
 // 확인에 실패하면 4·5판을 다시 눌렀을 때 한 번 더 확인한다. 그래도 안 되면 코드를 다시 넣을 수 있게 한다
@@ -1208,7 +1209,7 @@ const vipLoad = (p, again) => p.then(s => { if (s) return vipReady(s); vipCheck(
 const vipAgain = () => { vipLost = false; vipCheck(true); toast(CHECKING); vipLoad(packSrc ? Promise.resolve(packSrc) : vipBoot(), true); };
 async function vipReady(src) {
   if (!packSrc) addPack(src); document.querySelectorAll('[data-vip]').forEach(b => { const n = VIP_STAGE[b.dataset.vip]; b.dataset.stage = n; b.classList.remove('check'); b.classList.add('open'); b.innerHTML = `<b>${b.dataset.vip}판</b>${STAGES[n].slice(3)}`; });
-  resumeBtn(); loadVoices(); await readyGuns(); $('gunKeys').textContent = '1 2 3 4'; vipCheck(false);
+  resumeBtn(); loadVoices(); await readyGuns(); vipCheck(false);
 }
 const CHECKING = 'VIP 후원자인지 확인하고 있어요. 잠시만 기다려 주세요!';
 const VIP_STAGE = { 4: 'cave', 5: 'ieodo' };
@@ -1229,7 +1230,7 @@ function shadowGun(h) {
   return g;
 }
 
-const loadUltra = () => [0, 1].forEach(h => new GLTFLoader().loadAsync(`assets/ultra${h}.glb?v=38`).then(g => { if (packGuns) return; g.scene.traverse(o => { if (o.isMesh) o.material = ultraMat[h]; }); models['vip' + h] = { scene: g.scene }; armory.renew('vip' + h); }).catch(() => {}));
+const loadUltra = () => [0, 1].forEach(h => new GLTFLoader().loadAsync(`assets/ultra${h}.glb?v=39`).then(g => { if (packGuns) return; g.scene.traverse(o => { if (o.isMesh) o.material = ultraMat[h]; }); models['vip' + h] = { scene: g.scene }; armory.renew('vip' + h); }).catch(() => {}));
 // 그림자 뒤로 퍼지는 빛살과 반짝이는 별
 function ultraGlow() {
   const o = new THREE.Group(), pal = [[0x0f7dff, 0x7fdcff], [0xff5a1e, 0xffd36a]].map(a => a.map(c => new THREE.Color(c))), N = isTouch ? 34 : 60, pos = new Float32Array(N * 3), k = new Float32Array(N * 2);
@@ -1311,7 +1312,7 @@ if (isTouch) {
 // 출격을 누르면 난이도(쉬움, 어려움)를 고른다
 const armMode = on => { $('armGo').hidden = on; $('armModes').hidden = !on; };
 const pickMode = on => { $('mainBtns').hidden = on; $('modeBtns').hidden = !on; };
-$('sortie').onclick = () => { pickMode(true); introLoad(stagePick); }; $('modeBack').onclick = () => pickMode(false);
+$('sortie').onclick = () => { pickMode(true); introLoad(stagePick); ahead(stagePick); }; $('modeBack').onclick = () => pickMode(false);
 document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => start(b.dataset.mode, stagePick, true));
 const pickStage = b => { stagePick = b.dataset.stage; document.querySelectorAll('[data-stage]').forEach(x => x.setAttribute('aria-pressed', x === b)); };
 document.querySelectorAll('[data-stage]').forEach(b => b.onclick = () => pickStage(b));
@@ -1324,14 +1325,14 @@ $('vipForm').onsubmit = async e => {
   catch (x) { console.error(x); msg('열지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); } finally { $('vipGo').disabled = false; }
 };
 $('forkEnd').onclick = () => { play(); introLoad('end'); ending('end'); }; $('forkGo').onclick = () => { if (!packSrc) return openVip(); play(); travel('cave'); };
-$('resume').onclick = () => { initAudio(); play(); }; $('again').onclick = () => start(G.mode, stagePick); $('cont').onclick = () => { if (finRetry) finRetry.on = true; start(G.mode, G.check); }; $('resumeRun').onclick = () => start(store.get('mode', 'normal'), store.get('check', 'port')); $('openArm').onclick = () => { armory.show(); show('armory'); }; $('armBack').onclick = () => show('title'); $('armGo').onclick = () => { armMode(true); introLoad(stagePick); }; $('armModeBack').onclick = () => armMode(false); $('quit').onclick = $('home').onclick = () => show('title');
+$('resume').onclick = () => { initAudio(); play(); }; $('again').onclick = () => start(G.mode, stagePick); $('cont').onclick = () => { if (finRetry) finRetry.on = true; start(G.mode, G.check); }; $('resumeRun').onclick = () => start(store.get('mode', 'normal'), store.get('check', 'port')); $('openArm').onclick = () => { armory.show(); show('armory'); }; $('armBack').onclick = () => show('title'); $('armGo').onclick = () => { armMode(true); introLoad(stagePick); ahead(stagePick); }; $('armModeBack').onclick = () => armMode(false); $('quit').onclick = $('home').onclick = () => show('title');
 $('sens').value = opt.sens; $('vol').value = opt.vol; $('shakeAmt').value = opt.shake;
 $('sens').oninput = e => store.set('sens', opt.sens = +e.target.value); $('vol').oninput = e => { store.set('vol', opt.vol = +e.target.value); if (audio.master) audio.master.gain.value = opt.vol; }; $('shakeAmt').oninput = e => store.set('shake', opt.shake = +e.target.value);
 
 /* ───────── 불러오기 ───────── */
 // 휴대폰은 그래픽 메모리가 작아서 큰 그림을 다 올리면 모델이 까맣게 나온다. 줄인 파일을 assets/m에서 받는다
 const LITE = new Set(['hornet', 'hive', 'ant', 'bee', 'head', 'seg', 'tree', 'tiger', 'wyvern', 'dragon', 'magma', 'crab', 'kraken', 'ship', 'boat', 'rifle', 'cannon', 'shotgun', 'sniper', 'harpoon', 'citrus', 'abalone', 'mackerel', 'robot', 'sky', 'sky_port']);
-const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=38`;
+const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=39`;
 // 진행률 계산에 쓰는 파일 크기(KB). 어림값이면 충분하다
 const KB = { robot: 5000, sudal: 1200, haedal: 1250, cannon: 1250, rifle: 1060, drone: 450, kraken: 1045, crab: 710, ship: 745, boat: 750, harubang: 317 };
 let KIT = null;
@@ -1393,14 +1394,19 @@ function loadItems() {
     ITEMS[n].make = () => { const g = new THREE.Group(); src.forEach(([q], i) => { const m = new THREE.Mesh(q, mats[i]); m.frustumCulled = false; g.add(m); }); return { o: g, bend: n === 'mackerel' ? bend : null }; };
   }).catch(e => console.warn(n, e))));
 }
+// 모델 파일은 한꺼번에 받고, 푸는 일은 하나씩 쉬어 가며 한다
+async function glbs(names, url) {
+  const gl = new GLTFLoader(), files = names.map(async n => { const r = await fetch(await url(n)); if (!r.ok) throw Error(`${n} ${r.status}`); return r.arrayBuffer(); }); files.forEach(f => f.catch(() => {}));
+  for (const [i, n] of names.entries()) { models[n] = await gl.parseAsync(await files[i], ''); await rest(); }
+}
 let wildFiles = null, wildBuild = null; const wildTex = {};
 const fetchWild = () => wildFiles ||= (async () => {
-  const gl = new GLTFLoader(), tl = new THREE.TextureLoader(), all = ['ant', 'bee', 'hive', 'hornet', 'head', 'seg', 'tree', 'tiger', 'wyvern', 'dragon', 'magma'].map(n => gl.loadAsync(asset(n, 'glb')).then(g => models[n] = g));
+  const tl = new THREE.TextureLoader(), all = [glbs(['ant', 'bee', 'hive', 'hornet', 'head', 'seg', 'tree', 'tiger', 'wyvern', 'dragon', 'magma'], n => asset(n, 'glb'))];
   for (const n of ['moss', 'rock', 'sky_forest', 'sky_halla']) all.push(tl.loadAsync(`assets/${n}.jpg`).then(t => { t.colorSpace = THREE.SRGBColorSpace; if (n.startsWith('sky')) { t.mapping = THREE.EquirectangularReflectionMapping; t.wrapS = THREE.RepeatWrapping; } wildTex[n] = t; }));
   await Promise.all(all);
 })().catch(e => { wildFiles = null; throw e; });
-// 무대 준비. 한꺼번에 하면 화면이 멈추므로 잘게 나누고 사이마다 쉰다. 인트로가 나오는 동안에는 영상이 끊기지 않게 더 오래 쉰다
-const WAIT = '다음 무대를 불러오는 중', rest = () => new Promise(r => setTimeout(r, introOn ? 60 : 8)), stage = async s => { $('waitText').textContent = s; await rest(); };
+// 무대 준비. 한꺼번에 하면 화면이 멈추므로 잘게 나누고, 사이마다 화면이 한 번 그려질 때까지 쉰다. 인트로가 나오는 동안에는 일한 시간(busy)만큼 더 쉬어서 영상에 양보한다. 탭이 가려지면 화면을 그리지 않으므로 0.1초 뒤에 이어 간다
+const WAIT = '다음 무대를 불러오는 중', rest = (busy = 0) => new Promise(r => { const go = () => { clearTimeout(t); cancelAnimationFrame(f); setTimeout(r, introOn ? clamp(busy, 16, 150) : 0); }, t = setTimeout(go, 100), f = requestAnimationFrame(go); }), stage = async s => { $('waitText').textContent = s; await rest(); };
 const wildBase = text => wildBuild ||= (async () => {
   await stage(text || WAIT); await fetchWild(); await stage(text || '적과 지형을 만드는 중');
   wild = makeWild({ ...KIT, tex: wildTex, ...WILD_ART });
@@ -1418,6 +1424,8 @@ const readyPart = k => wildParts[k] ||= (async () => {
   for (const n of P.acts) { await stage(`${P.name}의 무대를 준비하는 중`); await warmStage(n, art); }
   for (const n of P.acts) acts[n] = wild[n]; $('waitText').textContent = WAIT;
 })().catch(e => { delete wildParts[k]; $('waitText').textContent = WAIT; throw e; });
+// 무대를 만드는 일은 쪼갤 수 없어 잠깐 멈춘다. 인트로 영상에 걸리지 않게 난이도를 고르는 동안이나 화면이 어두운 동안 먼저 해 둔다
+const ahead = n => { const w = WHERE[n] || n, P = Object.values(WILD_PART).find(P => P.acts.includes(w)); if (P) (P.text ? packBase(P.text) : wildBase()).catch(() => {}); };
 // 인트로가 나오는 동안 그 판의 무대를 미리 준비한다. 실패하면 인트로가 끝난 뒤 다시 한다
 const early = n => { const w = WHERE[n] || n; if (Object.values(WILD_PART).some(P => P.acts.includes(w))) readyStage(w).catch(() => {}); };
 const texturesOf = s => { const T = new Set(); s.traverse(o => { if (o.isMesh) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap']) { const t = o.material[k]; if (t) { if (!isTouch) t.anisotropy = 8; T.add(t); } } }); return T; };
@@ -1429,12 +1437,13 @@ function inStage(n, art, f) {
 }
 async function warmStage(n, art) {
   await inStage(n, art, () => inBuffer(() => renderer.compileAsync(scene, camera))); await rest();
-  // 처음 그릴 때가 가장 오래 걸린다. 하늘부터 그리고 물체를 하나씩 그려 두며, 한 번에 30ms쯤 일하면 쉰다. 빛은 끄면 셰이더가 달라지므로 그대로 두고, 빛이 달린 묶음과 부품이 많은 묶음은 속을 나눈다
+  // 처음 그릴 때가 가장 오래 걸린다. 하늘부터 그리고 물체를 하나씩 그려 두며, 한 번에 12ms쯤 일하면 쉰다. 빛은 끄면 셰이더가 달라지므로 그대로 두고, 빛이 달린 묶음과 부품이 많은 묶음은 속을 나눈다
   const all = [], cut = o => { if (o.isLight) return; let l = false, m = 0; o.traverse(x => { l ||= x.isLight; m += !!x.isMesh; }); if (!l && (m < 7 || o.isMesh)) all.push(o); else o.children.forEach(cut); };
   inStage(n, art, () => scene.children.forEach(o => o === wild[n].group ? o.children.forEach(cut) : o.visible && cut(o)));   // 손에 든 총과 짝꿍처럼 무대 밖에 있는 것도 이 판의 빛으로 다시 준비한다
   for (let i = -1; i < all.length;) {
-    inStage(n, art, () => { const seen = all.map(o => o.visible); all.forEach(o => o.visible = false); const t = performance.now(); try { do { if (all[i]) all[i].visible = true; inBuffer(() => renderer.render(scene, camera)); if (all[i]) all[i].visible = false; } while (++i < all.length && performance.now() - t < 30); } finally { all.forEach((o, k) => o.visible = seen[k]); } });
-    await rest();
+    const from = performance.now();
+    inStage(n, art, () => { const seen = all.map(o => o.visible); all.forEach(o => o.visible = false); const t = performance.now(); try { do { if (all[i]) all[i].visible = true; inBuffer(() => renderer.render(scene, camera)); if (all[i]) all[i].visible = false; } while (++i < all.length && performance.now() - t < 12); } finally { all.forEach((o, k) => o.visible = seen[k]); } });
+    await rest(performance.now() - from);
   }
   inStage(n, art, () => { ambience(.016); composer.render(); }); await rest();
 }
@@ -1455,8 +1464,8 @@ const readyGuns = async () => {
 };
 // 추가 판의 모델과 하늘을 받아 무대를 만든다. 데우는 일은 2판, 3판과 똑같이 readyPart가 그 판 것만 나눠서 한다
 const packBase = text => packBuild ||= (async () => {
-  await wildBase(text); const { module: M, url } = packSrc, gl = new GLTFLoader(), tl = new THREE.TextureLoader();
-  await Promise.all([...M.PACK.models.map(async n => gl.loadAsync(await url(n, 'glb')).then(g => models[n] = g)), ...M.PACK.tex.map(async n => tl.loadAsync(await url(n, 'jpg')).then(t => { t.colorSpace = THREE.SRGBColorSpace; if (n.startsWith('sky')) t.mapping = THREE.EquirectangularReflectionMapping; t.wrapS = THREE.RepeatWrapping; wildTex[n] = t; }))]);
+  await wildBase(text); const { module: M, url } = packSrc, tl = new THREE.TextureLoader();
+  await Promise.all([glbs(M.PACK.models, n => url(n, 'glb')), ...M.PACK.tex.map(async n => tl.loadAsync(await url(n, 'jpg')).then(t => { t.colorSpace = THREE.SRGBColorSpace; if (n.startsWith('sky')) t.mapping = THREE.EquirectangularReflectionMapping; t.wrapS = THREE.RepeatWrapping; wildTex[n] = t; }))]);
   await stage(text); const w = M.build({ ...KIT, tex: wildTex }, wild.kit); Object.assign(wild, w.acts); Object.assign(wild.art, w.art); await rest();
 })().catch(e => { packBuild = null; throw e; });
 const readyStage = n => readyPart(Object.keys(WILD_PART).find(k => WILD_PART[k].acts.includes(n)) || 'jungle');
