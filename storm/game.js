@@ -6,10 +6,10 @@ import { RenderPass } from './vendor/postprocessing/RenderPass.js';
 import { ShaderPass } from './vendor/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from './vendor/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/postprocessing/OutputPass.js';
-import { buildGuns } from './guns.js?v=33';
-import { makePort } from './port.js?v=33';
-import { makeWild } from './wild.js?v=33';
-import { vipOpen, vipHome, vipBoot, vipUnlock } from './vip.js?v=33';
+import { buildGuns } from './guns.js?v=34';
+import { makePort } from './port.js?v=34';
+import { makeWild } from './wild.js?v=34';
+import { vipOpen, vipHome, vipBoot, vipUnlock } from './vip.js?v=34';
 
 // 오른쪽 위 버전 표시. 지금 실행 중인 이 파일 주소의 v 숫자를 그대로 쓴다 (27 → v.2.7)
 document.getElementById('ver').textContent = 'v.' + ((new URL(import.meta.url).searchParams.get('v') || 0) / 10).toFixed(1);
@@ -144,7 +144,7 @@ function loop(n, g, out) {
 // 수달과 해달의 목소리. 첫 화면이 뜬 뒤 받아 두고, 늦게 도착한 대사는 틀지 않는다
 const VO = { raw: {}, src: null, id: 0, done: Promise.resolve() };
 let packSrc = null, packGuns = null; const packHas = k => !!packSrc && (k in packSrc.module.PACK.lines || !!packSrc.module.PACK.voices?.includes(k));
-const loadVoice = k => VO.raw[k] ||= Promise.resolve(packHas(k) ? packSrc.url('voice/' + k, 'mp3') : `assets/voice/${k}.mp3?v=33`).then(u => fetch(u)).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
+const loadVoice = k => VO.raw[k] ||= Promise.resolve(packHas(k) ? packSrc.url('voice/' + k, 'mp3') : `assets/voice/${k}.mp3?v=34`).then(u => fetch(u)).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
 function hush() { VO.id++; if (VO.src) { try { VO.src.stop(); } catch {} VO.src = null; } if (audio.duck) audio.duck.gain.setTargetAtTime(1, audio.ctx.currentTime, .15); }
 async function speak(k, got) {
   hush(); if (!audio.ctx) return; const id = VO.id, t = performance.now(); let buf;
@@ -734,7 +734,7 @@ function updateRush(F, dt) {
   const to = V3(player.pos.x, player.pos.y + .3, player.pos.z), h = G.heroes[G.cur]; for (let i = 0; i < 6; i++) tracer(at, to.clone().add(V3(rand(-3, 3), 0, rand(-3, 3))), i % 2 ? 0xffb050 : 0xff4a1a, rand(.15, .4), .4); for (let i = 0; i < 5; i++) after(i * .06, () => explode(to.clone().add(V3(rand(-5, 5), 0, rand(-5, 5))), rand(2, 4), 0xff6a20, i % 2));
   ring(V3(to.x, .15, to.z), 14, .7, 0xff6a28); shake(1); FX.flash = .25; sfx('boom', 1.8, .6); if (G.invul <= 0) { h.hp = Math.max(Math.min(h.hp, 8), h.hp - easyAt(RUSH.dmg) * clamp(n / F.total, .35, 1)); h.safe = 0; G.hurt = 1; } notice('합동포격을 맞았어요! 어서 왕의 코어를 쏘세요!', 1.8);
 }
-const rushArt = w => `assets/rush/${w}.jpg?v=33`;
+const rushArt = w => `assets/rush/${w}.jpg?v=34`;
 function endFinale() { $('hud').classList.remove('rush'); $('rush').hidden = $('rushBar').hidden = true; if (rushOrb) rushOrb.visible = false; $('finish').hidden = $('cores').hidden = $('corePtr').hidden = true; $('tAim').classList.remove('call'); $('hud').classList.remove('fin'); }
 const finOpen = () => { const F = G.fin; return F && F.armed && F.t > Math.max(F.b.fin.wait || 1.2, F.b.fin.rush ? RUSH.show : 0); };
 function updateFinale(dt, raw) {
@@ -1107,7 +1107,7 @@ const STORY = {
 };
 // 예전 영상과 섞이지 않게 파일에도 버전을 붙인다. 받는 동안에는 까만 화면 대신 첫 장면을 보여 준다
 const sceneLen = s => s[2] || 4.24, sceneAt = (S, k) => { let t = k * S.reduce((a, s) => a + sceneLen(s), 0), i = 0; while (i < S.length - 1 && (t -= sceneLen(S[i])) >= 0) i++; return i; };
-const introFile = (n, ext) => packSrc?.module.PACK.story[n] ? packSrc.url('intro/' + n, ext) : `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=33`;
+const introFile = (n, ext) => packSrc?.module.PACK.story[n] ? packSrc.url('intro/' + n, ext) : `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=34`;
 const introLoad = n => { const v = $('introV'); if (v.dataset.n !== n) {
   v.dataset.n = n; v.ready = null; const a = introFile(n, 'jpg'), b = introFile(n, 'mp4'), put = (p, s) => { if (v.dataset.n !== n) return; v.poster = p; v.src = s; v.preload = 'auto'; };
   if (typeof b === 'string') put(a, b); else { v.removeAttribute('src'); v.removeAttribute('poster'); v.ready = Promise.all([a, b]).then(x => put(...x)).catch(e => { console.warn('intro', n, e); if (v.dataset.n === n) v.dataset.n = ''; }).then(() => { v.ready = null; }); }
@@ -1189,11 +1189,12 @@ function frame(now) {
   requestAnimationFrame(frame); if (!running) { if (armory.open) armory.render(now); return; } const raw = Math.min(.05, (now - last) / 1000); last = now; if (raw <= 0) return; tune(raw); step(raw); ambience(raw); composer.render();   // 해상도를 바꾸면 화면이 지워지므로 tune은 그리기 전에
 }
 
-/* ───────── VIP 회원 전용(아직 준비 중) ───────── */
-// 4·5판과 히든 스페셜 무기는 자리만 잡아 두었다. 후원과 코드 입력은 내용이 다 만들어진 뒤에 붙인다
+/* ───────── VIP 회원 전용 ───────── */
+// 후원 페이지와 감사 코드는 '제주 대작전'과 함께 쓴다. 공개 여부는 vip.js의 OPEN으로 정한다
 const VIP = [{ name: '히든 스페셜 무기', desc: '수달만 쓸 수 있는 VIP 회원 전용 무기예요. 어떤 무기일까요?' }, { name: '히든 스페셜 무기', desc: '해달만 쓸 수 있는 VIP 회원 전용 무기예요. 어떤 무기일까요?' }];
 // 3판을 깨면 여기서 끝낼지, 4판으로 이어 갈지 고른다
-function fork() { G.invul = 99; goal(''); const g = G; after(3.4, () => { if (g !== G || G.over) return; $('forkGo').classList.toggle('locked', !packSrc); show('fork'); }); }
+function fork() { G.invul = 99; goal(''); const g = G; after(3.4, () => { if (g !== G || G.over) return; forkBtn(); show('fork'); }); }
+const forkBtn = () => { $('forkGo').classList.toggle('give', !packSrc); $('forkGo').textContent = packSrc ? '스페셜 엔딩을 향해 계속하기' : '🍊 응원하고 스페셜 엔딩 열기'; };
 const openVip = () => { $('vipMsg').textContent = ''; $('vipCode').value = ''; $('vipBox').hidden = false; }, shutVip = () => $('vipBox').hidden = true;
 // 추가판을 게임에 붙이고 잠금 표시를 푼다
 async function vipReady(src) {
@@ -1284,11 +1285,11 @@ document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => start(b.
 const pickStage = b => { stagePick = b.dataset.stage; document.querySelectorAll('[data-stage]').forEach(x => x.setAttribute('aria-pressed', x === b)); };
 document.querySelectorAll('[data-stage]').forEach(b => b.onclick = () => pickStage(b));
 document.querySelectorAll('[data-vip]').forEach(b => b.onclick = () => b.dataset.stage ? pickStage(b) : vipOpen ? openVip() : toast(`${b.dataset.vip}판은 VIP 회원 전용이에요. 열심히 준비 중이에요!`));
-$('armLock').onclick = () => { if (vipOpen) openVip(); }; if (vipOpen) { $('armLock').textContent = 'VIP 코드로 열기'; $('armLock').classList.add('live'); }
-$('vipClose').onclick = shutVip; if (isTouch) { $('vipCode').readOnly = true; $('vipCode').onclick = () => { const s = prompt('VIP 코드를 입력해 주세요', $('vipCode').value); if (s !== null) $('vipCode').value = s; }; }   // 화면을 돌려 그리는 휴대폰에서는 기본 입력창이 더 편하다
+$('armLock').onclick = () => { if (vipOpen) openVip(); }; if (vipOpen) { $('armLock').textContent = '🍊 응원하고 열기'; $('armLock').classList.add('live'); }
+$('vipClose').onclick = shutVip; if (isTouch) { $('vipCode').readOnly = true; $('vipCode').onclick = () => { const s = prompt('감사 코드를 입력해 주세요', $('vipCode').value); if (s !== null) $('vipCode').value = s; }; }   // 화면을 돌려 그리는 휴대폰에서는 기본 입력창이 더 편하다
 $('vipForm').onsubmit = async e => {
   e.preventDefault(); const code = $('vipCode').value.trim(), msg = s => $('vipMsg').textContent = s; if (!code) return msg('코드를 입력해 주세요.'); if ($('vipGo').disabled) return; $('vipGo').disabled = true; msg('확인하는 중이에요.');
-  try { const src = await vipUnlock(code); if (!src) return msg('코드가 맞지 않아요. 다시 확인해 주세요.'); msg('열고 있어요.'); await vipReady(src); shutVip(); toast('VIP 회원이 되었어요! 4·5판과 스페셜 무기 2개가 열렸어요.'); $('forkGo').classList.remove('locked'); if (armory.open) armory.show(); }
+  try { const src = await vipUnlock(code); if (!src) return msg('코드가 맞지 않아요. 다시 확인해 주세요.'); msg('열고 있어요.'); await vipReady(src); shutVip(); toast('VIP 회원이 되었어요! 4·5판과 스페셜 무기 2개가 열렸어요.'); forkBtn(); if (armory.open) armory.show(); }
   catch (x) { console.error(x); msg('열지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.'); } finally { $('vipGo').disabled = false; }
 };
 $('forkEnd').onclick = () => { play(); introLoad('end'); ending('end'); }; $('forkGo').onclick = () => { if (!packSrc) return openVip(); play(); travel('cave'); };
@@ -1299,7 +1300,7 @@ $('sens').oninput = e => store.set('sens', opt.sens = +e.target.value); $('vol')
 /* ───────── 불러오기 ───────── */
 // 휴대폰은 그래픽 메모리가 작아서 큰 그림을 다 올리면 모델이 까맣게 나온다. 줄인 파일을 assets/m에서 받는다
 const LITE = new Set(['hornet', 'hive', 'ant', 'bee', 'head', 'seg', 'tree', 'tiger', 'wyvern', 'dragon', 'magma', 'crab', 'kraken', 'ship', 'boat', 'rifle', 'cannon', 'shotgun', 'sniper', 'harpoon', 'citrus', 'abalone', 'mackerel', 'robot', 'sky', 'sky_port']);
-const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=33`;
+const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=34`;
 // 진행률 계산에 쓰는 파일 크기(KB). 어림값이면 충분하다
 const KB = { robot: 5000, sudal: 1200, haedal: 1250, cannon: 1250, rifle: 1060, drone: 450, kraken: 1045, crab: 710, ship: 745, boat: 750, harubang: 317 };
 let KIT = null;
