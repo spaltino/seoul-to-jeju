@@ -6,10 +6,10 @@ import { RenderPass } from './vendor/postprocessing/RenderPass.js';
 import { ShaderPass } from './vendor/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from './vendor/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/postprocessing/OutputPass.js';
-import { buildGuns } from './guns.js?v=30';
-import { makePort } from './port.js?v=30';
-import { makeWild } from './wild.js?v=30';
-import { vipOpen, vipHome, vipBoot, vipUnlock } from './vip.js?v=30';
+import { buildGuns } from './guns.js?v=31';
+import { makePort } from './port.js?v=31';
+import { makeWild } from './wild.js?v=31';
+import { vipOpen, vipHome, vipBoot, vipUnlock } from './vip.js?v=31';
 
 // 오른쪽 위 버전 표시. 지금 실행 중인 이 파일 주소의 v 숫자를 그대로 쓴다 (27 → v.2.7)
 document.getElementById('ver').textContent = 'v.' + ((new URL(import.meta.url).searchParams.get('v') || 0) / 10).toFixed(1);
@@ -144,7 +144,7 @@ function loop(n, g, out) {
 // 수달과 해달의 목소리. 첫 화면이 뜬 뒤 받아 두고, 늦게 도착한 대사는 틀지 않는다
 const VO = { raw: {}, src: null, id: 0, done: Promise.resolve() };
 let packSrc = null, packGuns = null; const packHas = k => !!packSrc && (k in packSrc.module.PACK.lines || !!packSrc.module.PACK.voices?.includes(k));
-const loadVoice = k => VO.raw[k] ||= Promise.resolve(packHas(k) ? packSrc.url('voice/' + k, 'mp3') : `assets/voice/${k}.mp3?v=30`).then(u => fetch(u)).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
+const loadVoice = k => VO.raw[k] ||= Promise.resolve(packHas(k) ? packSrc.url('voice/' + k, 'mp3') : `assets/voice/${k}.mp3?v=31`).then(u => fetch(u)).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(() => { delete VO.raw[k]; return null; });
 function hush() { VO.id++; if (VO.src) { try { VO.src.stop(); } catch {} VO.src = null; } if (audio.duck) audio.duck.gain.setTargetAtTime(1, audio.ctx.currentTime, .15); }
 async function speak(k, got) {
   hush(); if (!audio.ctx) return; const id = VO.id, t = performance.now(); let buf;
@@ -203,7 +203,7 @@ const ENV = {
 };
 function setWorld(n) {
   if (act) act.thermal(false); if (n !== world) tuneReset(); world = n; act = acts[n] || null; const e = envNow = ENV[n], u = ocean.material.uniforms; rig.visible = n === 'rig'; for (const k in acts) acts[k].group.visible = k === n; boxes = act ? act.boxes : rigBoxes; arena = act ? act.arena : rigArena;
-  scene.background = e.sky; scene.environment = e.map; slope = e.slope || 0; FX.wz = 0; scene.backgroundIntensity = e.bg; scene.environmentIntensity = e.env; scene.fog.color.set(e.fog); scene.fog.density = e.dens; renderer.toneMappingExposure = e.exp; bloom.strength = e.bloom;
+  scene.background = e.sky; scene.environment = e.map; slope = e.slope || 0; FX.wz = FX.wy = 0; scene.backgroundIntensity = e.bg; scene.environmentIntensity = e.env; scene.fog.color.set(e.fog); scene.fog.density = e.dens; renderer.toneMappingExposure = e.exp; bloom.strength = e.bloom;
   for (const m of palMats) m.emissiveIntensity = e.pal || 0;
   hemi.color.set(e.hemi[0]); hemi.groundColor.set(e.hemi[1]); hemi.intensity = e.hemi[2]; sunLight.color.set(e.sun[0]); sunLight.intensity = e.sun[1]; sunLight.position.set(e.sun[2], e.sun[3], e.sun[4]);
   ocean.visible = e.sea !== null; if (ocean.visible) { ocean.position.y = e.sea; u.sky.value = e.sky; u.amp.value = e.amp; u.fo.value = e.fo; u.deep.value.setRGB(...e.deep); u.foam.value.setRGB(...e.foam); } rain.visible = e.rain; if (audio.wind) audio.wind.gain.value = e.wind;
@@ -351,12 +351,12 @@ function explode(p, r = 3, color = 0xff7a28, quiet) {
 }
 function updateFX(dt) {
   for (let i = 0; i < NP; i++) if (pLife[i] > 0) {
-    pLife[i] -= dt; const v = pVel[i], j = i * 3; v.y -= 14 * dt; v.multiplyScalar(1 - 1.2 * dt); pPos[j] += v.x * dt; pPos[j + 1] += v.y * dt; pPos[j + 2] += (v.z + (FX.wz || 0)) * dt;
+    pLife[i] -= dt; const v = pVel[i], j = i * 3; v.y -= 14 * dt; v.multiplyScalar(1 - 1.2 * dt); pPos[j] += v.x * dt; pPos[j + 1] += (v.y + (FX.wy || 0)) * dt; pPos[j + 2] += (v.z + (FX.wz || 0)) * dt;
     if (pPos[j + 1] < .04 && pPos[j + 1] > -.6 && onFloor(pPos[j], pPos[j + 2])) { pPos[j + 1] = .04; v.y *= -.4; }
     const k = Math.max(0, pLife[i] / pMax[i]); pCol[j] = pBase[i].r * k; pCol[j + 1] = pBase[i].g * k * k; pCol[j + 2] = pBase[i].b * k * k; if (pLife[i] <= 0) pPos[j + 1] = -999;
   }
   for (const a of ['position', 'color', 's']) pGeo.attributes[a].needsUpdate = true;
-  for (const e of FX.sprites) if (e.life > 0) { e.life -= dt; const k = 1 - e.life / e.max; e.s.position.addScaledVector(e.v, dt); e.s.position.z += (FX.wz || 0) * dt; e.s.scale.setScalar(e.size * lerp(.6, e.grow, 1 - (1 - k) * (1 - k))); e.s.material.opacity = e.op * (e.add ? (1 - k) : Math.min(1, k * 6) * (1 - k)) * clamp(e.s.position.distanceTo(camera.position) / e.s.scale.x - .15, 0, 1); if (e.life <= 0) e.s.visible = false; }
+  for (const e of FX.sprites) if (e.life > 0) { e.life -= dt; const k = 1 - e.life / e.max; e.s.position.addScaledVector(e.v, dt); e.s.position.z += (FX.wz || 0) * dt; e.s.position.y += (FX.wy || 0) * dt; e.s.scale.setScalar(e.size * lerp(.6, e.grow, 1 - (1 - k) * (1 - k))); e.s.material.opacity = e.op * (e.add ? (1 - k) : Math.min(1, k * 6) * (1 - k)) * clamp(e.s.position.distanceTo(camera.position) / e.s.scale.x - .15, 0, 1); if (e.life <= 0) e.s.visible = false; }
   for (const e of FX.rings) if (e.life > 0) { e.life -= dt; const k = 1 - Math.max(0, e.life) / e.max; e.r.scale.setScalar(Math.max(.01, e.size * (1 - (1 - k) ** 2))); e.r.material.opacity = 1 - k; if (e.life <= 0) e.r.visible = false; }
   for (const e of FX.tracers) if (e.life > 0) { e.life -= dt; const k = Math.max(0, e.life / e.max); e.t.scale.set(e.w * k, e.w * k, e.len); if (e.life <= 0) e.t.visible = false; }
   for (const e of FX.lights) { e.life -= dt; e.l.intensity = e.life > 0 ? e.k * (e.life / e.max) ** 2 : 0; }
@@ -549,6 +549,12 @@ function faint(h) {
   if (G.fin) finRetry = { world: G.world, on: false };
   h.hp = h.tox = 0; h.down = 14; if (!G.fin && swap(true)) { G.invul = 1.5; notice(G.cur ? '수달이 쓰러졌어요. 해달 출동!' : '해달이 쓰러졌어요. 수달 출동!'); } else lose();
 }
+// 폭풍제왕의 초필살기: 피할 수 없다. 조종하던 캐릭터가 쓰러지고 동료가 이어받는다. 이미 혼자라면 쓰러뜨리지 않고 체력만 조금 남긴다(전멸은 없다). 쓰러진 캐릭터 번호, 없으면 -1
+function smite(sec) {
+  if (G.over || G.fin) return -1; const n = G.cur, h = G.heroes[n]; G.invul = Math.max(G.invul, 2.4); G.hurt = 1; h.safe = 0;
+  if (G.heroes[1 - n].down > 0) { h.hp = Math.min(h.hp, 35); return -1; }
+  h.hp = h.tox = 0; h.down = sec; swap(true); return n;
+}
 // 지네 독: 맞은 캐릭터만 sec초 동안 1초에 체력의 pct%씩 닳는다(모두 15%). 다시 맞으면 더 세지지 않고 시간만 처음으로 돌아간다
 const TOX = { sec: 5, pct: 3 };
 function venom(from) {
@@ -728,7 +734,7 @@ function updateRush(F, dt) {
   const to = V3(player.pos.x, player.pos.y + .3, player.pos.z), h = G.heroes[G.cur]; for (let i = 0; i < 6; i++) tracer(at, to.clone().add(V3(rand(-3, 3), 0, rand(-3, 3))), i % 2 ? 0xffb050 : 0xff4a1a, rand(.15, .4), .4); for (let i = 0; i < 5; i++) after(i * .06, () => explode(to.clone().add(V3(rand(-5, 5), 0, rand(-5, 5))), rand(2, 4), 0xff6a20, i % 2));
   ring(V3(to.x, .15, to.z), 14, .7, 0xff6a28); shake(1); FX.flash = .25; sfx('boom', 1.8, .6); if (G.invul <= 0) { h.hp = Math.max(Math.min(h.hp, 8), h.hp - easyAt(RUSH.dmg) * clamp(n / F.total, .35, 1)); h.safe = 0; G.hurt = 1; } notice('합동포격을 맞았어요! 어서 왕의 코어를 쏘세요!', 1.8);
 }
-const rushArt = w => `assets/rush/${w}.jpg?v=30`;
+const rushArt = w => `assets/rush/${w}.jpg?v=31`;
 function endFinale() { $('hud').classList.remove('rush'); $('rush').hidden = $('rushBar').hidden = true; if (rushOrb) rushOrb.visible = false; $('finish').hidden = $('cores').hidden = $('corePtr').hidden = true; $('tAim').classList.remove('call'); $('hud').classList.remove('fin'); }
 const finOpen = () => { const F = G.fin; return F && F.armed && F.t > Math.max(F.b.fin.wait || 1.2, F.b.fin.rush ? RUSH.show : 0); };
 function updateFinale(dt, raw) {
@@ -816,7 +822,7 @@ function stepSlay(raw) {
 const finLock = () => { if (!G.fin) return false; notice(LAST.wait, 1.2); return true; };
 function ult() {
   if (!G.ultReady || G.over || G.cine || G.slay || finLock()) return; const big = bigFoe(), at = big ? big.core : nearest(player.pos); if (!at) return notice('목표가 나타나면 쏠 수 있어요', 1.4);
-  G.ultReady = false; G.ult = 0; const base = V3(player.pos.x, groundAt(player.pos.x, player.pos.z, player.pos.y), player.pos.z), to = at.clone(), Y = Math.atan2(to.x - base.x, to.z - base.z), m = mate.o;
+  G.ultReady = false; G.ult = 0; const base = V3(player.pos.x, act && act.fly ? player.pos.y : groundAt(player.pos.x, player.pos.z, player.pos.y), player.pos.z), to = at.clone(), Y = Math.atan2(to.x - base.x, to.z - base.z), m = mate.o;
   const room = x => trace(V3(base.x, base.y + 1.3, base.z), V3(x * 2, .8, -4.6).normalize().applyAxisAngle(V3(0, 1, 0), Y), 6, true).t;
   const c = G.cine = { t: 0, side: room(-1) > room(1) ? -1 : 1, big, to, base, Y, back: m.position.clone(), step: 0, hid: [], orbs: [glow(0xffffff, 1, 3), glow(0x3fb4ff, 1, 3), glow(0xff5f9a, 1, 3)] }; c.orbs.forEach(o => { o.visible = false; scene.add(o); });
   for (const e of [...(act ? act.foes : []), ...drones]) if (e.o && e.o.visible && !(act && e === act.chief.foe) && e.type !== 'tent' && e.o.position.distanceTo(base) < 7) { e.o.visible = false; c.hid.push(e.o); for (const g of e.segs || []) { g.visible = false; c.hid.push(g); } }
@@ -871,7 +877,7 @@ function spawnDrones(n) {
 const bolt = (p, v, dmg) => { const o = glow(0xff3a18, .6, 4); o.position.copy(p); scene.add(o); bolts.push({ o, v, life: 3, dmg }); };
 function updateDrones(dt) {
   for (const e of drones) {
-    e.a += e.sp * dt; const p = e.o.position;
+    if (e.held) continue; e.a += e.sp * dt; const p = e.o.position;
     tmp.set(player.pos.x + Math.sin(e.a) * e.r, e.h + Math.sin(G.t * 1.7 + e.ph) * .6, player.pos.z + Math.cos(e.a) * e.r).sub(p); if (tmp.length() > 14) tmp.setLength(14);
     e.v.lerp(tmp.multiplyScalar(.9), 1 - Math.exp(-2.2 * dt)); p.addScaledVector(e.v, dt);
     for (const b of boxes) { tmp2.copy(p).clamp(b.min, b.max); const d = tmp2.distanceTo(p); if (d < 1.2) p.y += (1.2 - d) + .02; }
@@ -1044,7 +1050,7 @@ function makeMate() {
       const want = act && act.seat ? act.seat.clone() : player.pos.clone().addScaledVector(side, 3.6).addScaledVector(fwd, 5), d = want.sub(p).setY(0), dist = d.length(); if (dist > 18) p.copy(player.pos).addScaledVector(side, 2); const go = dist > .8 ? Math.min(9, dist * 2) : 0; M.v = damp(M.v, go, 8, dt); if (dist > .05) p.addScaledVector(d.normalize(), M.v * dt); if (act && act.seat) p.copy(act.seat); else { collide(p, .55, 0); p.y = groundAt(p.x, p.z, p.y + .5); }
       const target = nearest(p); const look = target ? Math.atan2(target.x - p.x, target.z - p.z) : player.yaw + Math.PI; o.rotation.y += Math.atan2(Math.sin(look - o.rotation.y), Math.cos(look - o.rotation.y)) * Math.min(1, dt * 7);
       const k = kinds[M.hero]; k.mix.update(dt * clamp(M.v / 3, .12, 1.8)); M.cd -= dt; k.gun.position.z = damp(k.gun.position.z, .62, 14, dt);
-      if (target && M.cd < 0 && !G.over) { M.cd = M.hero ? 1.5 : .3; const m = o.localToWorld(V3(-.06, .94, 1.15)), dir = target.clone().sub(m).normalize(); dir.x += rand(-.02, .02); dir.y += rand(-.02, .02); k.gun.position.z = .5; puff(m, .7, .07, M.hero ? 0x7af0e0 : 0xffb060, 2, null, 1, 1); if (M.hero) { const s = glow(0x3ff0dc, .9, 3); s.position.copy(m); scene.add(s); shells.push({ o: s, v: dir.multiplyScalar(70), life: 3, dmg: 22, r: 3, mate: true }); sfx('launcher', .3, 1.2, m); } else { const h = trace(m, dir); tracer(m, h.p, 0x8fd8ff, .03); impact(h, 7, dir, true); sfx('rifle', .14, 1.15, m); } }
+      if (target && M.cd < 0 && !G.over && !(act && act.seat && trace(V3(p.x, p.y + 1.1, p.z), target.clone().sub(p).setY(target.y - p.y - 1.1).normalize(), target.distanceTo(p), true).type)) { M.cd = M.hero ? 1.5 : .3; const m = o.localToWorld(V3(-.06, .94, 1.15)), dir = target.clone().sub(m).normalize(); dir.x += rand(-.02, .02); dir.y += rand(-.02, .02); k.gun.position.z = .5; puff(m, .7, .07, M.hero ? 0x7af0e0 : 0xffb060, 2, null, 1, 1); if (M.hero) { const s = glow(0x3ff0dc, .9, 3); s.position.copy(m); scene.add(s); shells.push({ o: s, v: dir.multiplyScalar(70), life: 3, dmg: 22, r: 3, mate: true }); sfx('launcher', .3, 1.2, m); } else { const h = trace(m, dir); tracer(m, h.p, 0x8fd8ff, .03); impact(h, 7, dir, true); sfx('rifle', .14, 1.15, m); } }
     } }; return M;
 }
 
@@ -1055,10 +1061,13 @@ function collide(p, r, y) { for (const b of boxes) { if (y >= b.max.y - .35 || y
 function setThermal(on) { lens.uniforms.th.value = on ? 1 : 0; bloom.enabled = !on; renderer.toneMappingExposure = envNow.exp * (on ? .34 : 1); if (act) act.thermal(on); }
 function updatePlayer(dt) {
   const P = player; let fx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + touchMove.x, fz = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0) + touchMove.y; const l = Math.hypot(fx, fz); if (l > 1) { fx /= l; fz /= l; }
-  const run = (keys.ShiftLeft || keys.ShiftRight || (isTouch && l > .95)) && fz < -.2 && !fireHeld && !aimHeld && !(G.autoT > 0), sp = run ? CFG.sprint : CFG.walk * (aimHeld ? .6 : 1), s = Math.sin(P.yaw), c = Math.cos(P.yaw), k = P.ground ? 12 : 3.5;
+  const run = !(act && act.fly) && (keys.ShiftLeft || keys.ShiftRight || (isTouch && l > .95)) && fz < -.2 && !fireHeld && !aimHeld && !(G.autoT > 0), sp = run ? CFG.sprint : CFG.walk * (aimHeld ? .6 : 1), s = Math.sin(P.yaw), c = Math.cos(P.yaw), k = P.ground ? 12 : 3.5;
+  if (act && act.fly) act.fly(P, fx, fz, dt);   // 하늘을 나는 무대는 움직임을 스스로 정한다
+  else {
   P.vel.x = damp(P.vel.x, (fx * c + fz * s) * sp, k, dt); P.vel.z = damp(P.vel.z, (fz * c - fx * s) * sp, k, dt);
   if (keys.Space && P.ground) { P.vel.y = CFG.jump; P.ground = false; } P.vel.y -= CFG.gravity * dt; const prev = P.pos.y; P.pos.addScaledVector(P.vel, dt); collide(P.pos, .5, prev);
   const g = groundAt(P.pos.x, P.pos.z, prev); if (P.pos.y <= g) { if (P.vel.y < -7) { shake(.12); P.kick += .04; } P.pos.y = g; P.vel.y = 0; P.ground = true; } else if (P.pos.y > g + .05) P.ground = false;
+  }
   const v = Math.hypot(P.vel.x, P.vel.z); if (P.ground) P.bob += v * dt * 1.15; P.ads = damp(P.ads, aimHeld ? 1 : 0, 14, dt);
   P.recoil = damp(P.recoil, 0, 9, dt); P.kick = damp(P.kick, 0, 12, dt);
   // 카메라: 반동 + 흔들림
@@ -1098,7 +1107,7 @@ const STORY = {
 };
 // 예전 영상과 섞이지 않게 파일에도 버전을 붙인다. 받는 동안에는 까만 화면 대신 첫 장면을 보여 준다
 const sceneLen = s => s[2] || 4.24, sceneAt = (S, k) => { let t = k * S.reduce((a, s) => a + sceneLen(s), 0), i = 0; while (i < S.length - 1 && (t -= sceneLen(S[i])) >= 0) i++; return i; };
-const introFile = (n, ext) => packSrc?.module.PACK.story[n] ? packSrc.url('intro/' + n, ext) : `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=30`;
+const introFile = (n, ext) => packSrc?.module.PACK.story[n] ? packSrc.url('intro/' + n, ext) : `assets/intro/${ext === 'mp4' && isTouch ? 'm/' : ''}${n}.${ext}?v=31`;
 const introLoad = n => { const v = $('introV'); if (v.dataset.n !== n) {
   v.dataset.n = n; v.ready = null; const a = introFile(n, 'jpg'), b = introFile(n, 'mp4'), put = (p, s) => { if (v.dataset.n !== n) return; v.poster = p; v.src = s; v.preload = 'auto'; };
   if (typeof b === 'string') put(a, b); else { v.removeAttribute('src'); v.removeAttribute('poster'); v.ready = Promise.all([a, b]).then(x => put(...x)).catch(e => { console.warn('intro', n, e); if (v.dataset.n === n) v.dataset.n = ''; }).then(() => { v.ready = null; }); }
@@ -1290,7 +1299,7 @@ $('sens').oninput = e => store.set('sens', opt.sens = +e.target.value); $('vol')
 /* ───────── 불러오기 ───────── */
 // 휴대폰은 그래픽 메모리가 작아서 큰 그림을 다 올리면 모델이 까맣게 나온다. 줄인 파일을 assets/m에서 받는다
 const LITE = new Set(['hornet', 'hive', 'ant', 'bee', 'head', 'seg', 'tree', 'tiger', 'wyvern', 'dragon', 'magma', 'crab', 'kraken', 'ship', 'boat', 'rifle', 'cannon', 'shotgun', 'sniper', 'harpoon', 'citrus', 'abalone', 'mackerel', 'robot', 'sky', 'sky_port']);
-const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=30`;
+const asset = (n, ext) => `assets/${isTouch && LITE.has(n) ? 'm/' : ''}${n}.${ext}?v=31`;
 // 진행률 계산에 쓰는 파일 크기(KB). 어림값이면 충분하다
 const KB = { robot: 5000, sudal: 1200, haedal: 1250, cannon: 1250, rifle: 1060, drone: 450, kraken: 1045, crab: 710, ship: 745, boat: 750, harubang: 317 };
 let KIT = null;
@@ -1307,7 +1316,7 @@ async function load() {
   for (const n of SOUNDS) if (!MUSIC.includes(n)) track(loadSound(n));
   await Promise.all(jobs); $('loadText').textContent = '전장을 준비하는 중'; await new Promise(r => setTimeout(r, 60));   // 글자가 바뀐 화면을 한 번 그린 뒤 무거운 준비를 시작
   Object.assign(models, buildGuns()); resize(); buildWorld(floor); await breath(); initFX(); buildViewModels(); surfs.push(makeSurf(), makeSurf()); slug = makeSlug();
-  const kit = KIT = { scene, models, V3, rand, clamp, damp, lerp, player, spark, puff, light, ring, explode, shake, sfx, glow, hurt, radio, notice, after, launch, isTouch, PACE, canvasTex, glowTex, puffTex, ringTex, FX, HIT, venom, jumpCue: on => $('tJump').classList.toggle('call', on), ray, sphereHit, collide, hitMark, gainUlt, drop, spawnDrones, bolt, bossBar, toBoss, checkpoint, quayTex: quay, said: true, G: () => G, drones: () => drones, blastDrones: (p, r, d) => { for (const e of [...drones]) if (e.o.position.distanceTo(p) < r) damageDrone(e, d, true); }, sees: m => { const v = tmp3.copy(camera.position).sub(m).clone(), l = v.length(); return trace(m, v.normalize(), l, true).type === null; },
+  const kit = KIT = { scene, camera, keys, mate: () => mate, models, V3, rand, clamp, damp, lerp, player, spark, puff, light, ring, explode, shake, sfx, glow, hurt, radio, notice, after, launch, isTouch, PACE, canvasTex, glowTex, puffTex, ringTex, FX, HIT, venom, smite, jumpCue: on => $('tJump').classList.toggle('call', on), ray, sphereHit, collide, hitMark, gainUlt, drop, spawnDrones, bolt, bossBar, toBoss, checkpoint, quayTex: quay, said: true, G: () => G, drones: () => drones, killDrone: e => damageDrone(e, Math.max(1, e.hp) + 1, true), blastDrones: (p, r, d) => { for (const e of [...drones]) if (e.o.position.distanceTo(p) < r) damageDrone(e, d, true); }, sees: m => { const v = tmp3.copy(camera.position).sub(m).clone(), l = v.length(); return trace(m, v.normalize(), l, true).type === null; },
     puffTex, trace, arc, travel, enter, ending: n => n || !(packSrc || vipOpen) ? ending(n) : fork(), clear: (a, b) => { const v = b.clone().sub(a), l = v.length(); return trace(a, v.normalize(), l, true).type === null; }, safe: s => G.invul = s, isFin, startFinale };
   port = acts.port = makePort(kit); port.chief = port.kraken;
   boss = makeBoss(); mate = makeMate(); reset('normal', 'port'); for (const k of port.kraken.arms) k.o.visible = true; port.kraken.o.visible = true; camera.position.set(0, 2, 15); await warm0(); reset('normal', 'rig'); store.set('check', keep);
@@ -1377,7 +1386,7 @@ const readyGuns = async () => {
 const readyPack = () => packBuild ||= (async () => {
   await readyWild(); const { module: M, url } = packSrc, gl = new GLTFLoader(), tl = new THREE.TextureLoader(), tex = {};
   await Promise.all([...M.PACK.models.map(async n => gl.loadAsync(await url(n, 'glb')).then(g => models[n] = g)), ...M.PACK.tex.map(async n => tl.loadAsync(await url(n, 'jpg')).then(t => { t.colorSpace = THREE.SRGBColorSpace; if (n.startsWith('sky')) t.mapping = THREE.EquirectangularReflectionMapping; t.wrapS = THREE.RepeatWrapping; tex[n] = t; }))]);
-  const pm = new THREE.PMREMGenerator(renderer), was = world; for (const n in M.PACK.env) { const e = ENV[n]; e.sky = tex[M.PACK.env[n].sky]; e.map = pm.fromEquirectangular(e.sky).texture; }
+  const pm = new THREE.PMREMGenerator(renderer), was = world; for (const n in M.PACK.env) { const e = ENV[n]; e.sky = tex[M.PACK.env[n].sky]; const same = Object.keys(M.PACK.env).find(k => k !== n && ENV[k].sky === e.sky && ENV[k].map); e.map = same ? ENV[same].map : pm.fromEquirectangular(e.sky).texture; }
   const w = M.build({ ...KIT, tex: { ...wildTex, ...tex } }, wild.kit), warm = Object.values(w.art).map(a => { a.s.position.set(0, 1, 5); return a.s; }); Object.assign(acts, w.acts); scene.add(...warm);
   for (const n in w.acts) { setWorld(n); camera.position.set(0, 2, 15); camera.rotation.set(0, 0, 0); step0(); } warm.forEach(s => { scene.remove(s); s.position.set(0, 0, 0); }); setWorld(was);
 })().catch(e => { packBuild = null; throw e; });
