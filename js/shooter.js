@@ -51,8 +51,8 @@
       mat: '조개',
       matO: '조개를',
       boss: 'gullB',
-      sub: '항구를 떠나 바다로',
-      intro: '부산 항구에서 바다로 뛰어들어요! 바다에서는 해달이 앞장서면 물줄기가 훨씬 세져요. 통통 복어는 부풀기 전에 혼내 줘요!'
+      sub: '항구 물길 따라 제주 바다로!',
+      intro: '부산 항구에서 제주까지 첨벙첨벙 헤엄쳐 가요! 바다에서는 해달이 앞장서면 물줄기가 훨씬 세져요. 통통 복어는 부풀기 전에 혼내 줘요!'
     }
   ];
 
@@ -68,276 +68,30 @@
 
   /* ---------- 배경 & v3 도로 표지판/디테일 ---------- */
   function drawSign(y, to, km, sea) {
+    const board = (dy, c) => RR(112, y - 30 + dy, 226, 46, 12, c);
     if (sea) {
-      ctx.fillStyle = '#e8573a';
-      ctx.fillRect(222, y, 6, 40);
-      E(225, y + 42, 20, 8, '#e8573a');
+      // 바다에서는 부표 두 개에 매단 표지판
+      for (const x of [128, 322]) {
+        E(x, y + 24, 19, 11, 'rgba(210,240,250,.45)');
+        C(x, y + 16, 13, '#d9604a');
+        E(x - 4, y + 11, 5, 4, 'rgba(255,255,255,.55)');
+      }
     } else {
-      ctx.fillStyle = '#6b7480';
-      ctx.fillRect(100, y - 6, 6, 60);
-      ctx.fillRect(344, y - 6, 6, 60);
+      for (const x of [98, 344]) {
+        RR(x + 4, y - 4, 8, 62, 4, 'rgba(20,30,40,.18)');
+        RR(x, y - 10, 8, 62, 4, '#8b929b');
+        RR(x + 1.5, y - 10, 2.5, 62, 1, '#b9c0c8');
+      }
     }
-    RR(112, y - 30, 226, 46, 7, '#1f5fb8');
-    ctx.beginPath();
-    ctx.roundRect(112, y - 30, 226, 46, 7);
-    ol(3, '#fff');
+    board(9, 'rgba(20,30,40,.22)');
+    board(3, '#24508c');
+    board(0, '#3f78c4');
+    RR(118, y - 26, 214, 14, 7, 'rgba(255,255,255,.14)');
     txt(`${to} ↑  ${km}km`, 225, y - 7, 20, '#fff', 'center', null);
   }
 
   function drawBg(kind, s, t, stageIdx = 0) {
-    if (kind === 'seoul') {
-      ctx.fillStyle = '#d9d2c3';
-      ctx.fillRect(0, 0, W, H);
-      for (const side of [0, 1]) {
-        for (let k = Math.floor(s / 110) - 1; k < Math.floor((s + H) / 110) + 2; k++) {
-          const y = s + H - (k + 1) * 110;
-          const x = side ? 372 : 4;
-          const w = 74;
-          const c = ['#8fa3b8', '#b59a86', '#9aa3ab', '#c9b48f', '#7f93a8'][Math.floor(rn(k * 3 + side) * 5)];
-          RR(x, y + 6, w, 100, 6, c);
-          ctx.fillStyle = 'rgba(255,250,220,.85)';
-          for (let i = 0; i < 3; i++) {
-            for (let j = 0; j < 3; j++) {
-              if (rn(k * 31 + i * 7 + j * 3 + side) > 0.3) {
-                ctx.fillRect(x + 10 + i * 21, y + 16 + j * 28, 13, 16);
-              }
-            }
-          }
-        }
-      }
-      ctx.fillStyle = '#5b6068';
-      ctx.fillRect(88, 0, 274, H);
-      ctx.fillStyle = '#f5c542';
-      ctx.fillRect(222, 0, 3, H);
-      ctx.fillRect(227, 0, 3, H);
-      ctx.fillStyle = '#eee';
-      for (const lx of [155, 293]) {
-        for (let y = -(60 - (s % 60)); y < H; y += 60) ctx.fillRect(lx, y, 4, 30);
-      }
-      // 횡단보도 & 가로수/가로등
-      for (let k = Math.floor(s / 900); k < Math.floor((s + H) / 900) + 2; k++) {
-        const y = s + H - k * 900 - 450;
-        const mod = (k * 900 + 450) % 1900;
-        if (mod > 800 && mod < 1250) continue;
-        ctx.fillStyle = 'rgba(245,245,245,.88)';
-        for (let x = 100; x < 350; x += 26) ctx.fillRect(x, y, 15, 36);
-      }
-      for (let k = Math.floor(s / 120) - 1; k < Math.floor((s + H) / 120) + 2; k++) {
-        const y = s + H - k * 120 - 60;
-        for (const x of [82, 368]) {
-          if (k % 3 === 0) {
-            ctx.fillStyle = '#555';
-            ctx.fillRect(x - 2, y - 24, 4, 30);
-            C(x, y - 26, 6, '#fff6c0');
-          } else {
-            C(x + 3, y + 4, 13, 'rgba(0,0,0,.15)');
-            C(x, y, 13, '#3f9a55');
-            C(x - 4, y - 4, 6, '#6cc47c');
-          }
-        }
-      }
-      // 한강 다리
-      for (let n = Math.floor(s / 1900) - 1; n < Math.floor(s / 1900) + 2; n++) {
-        const top = s + H - (n * 1900 + 900 + 300);
-        const bot = top + 300;
-        if (bot < 0 || top > H) continue;
-        ctx.fillStyle = '#4aa3d8';
-        ctx.fillRect(0, top, W, 300);
-        ctx.strokeStyle = '#8fd0f0';
-        ctx.lineWidth = 3;
-        for (let y = top + 20; y < bot; y += 40) {
-          for (let x = ((y * 7) % 60) - 30; x < W; x += 60) {
-            ctx.beginPath();
-            ctx.arc(x, y, 10, 3.5, 5.9);
-            ctx.stroke();
-          }
-        }
-        ctx.fillStyle = '#5b6068';
-        ctx.fillRect(88, top, 274, 300);
-        ctx.fillStyle = '#c94b4b';
-        ctx.fillRect(80, top, 8, 300);
-        ctx.fillRect(362, top, 8, 300);
-        ctx.fillStyle = '#eee';
-        for (const lx of [155, 293]) {
-          for (let y = top + (s % 60); y < bot; y += 60) ctx.fillRect(lx, y, 4, 30);
-        }
-        txt('한강', 40, top + 150, 22, '#fff', 'center', '#1d4f86', 5);
-      }
-      if (s < 700) {
-        const y = s + H - 560;
-        ctx.fillStyle = '#e8e2d6';
-        ctx.fillRect(400, y - 130, 8, 140);
-        C(404, y - 140, 16, '#e8e2d6');
-        ol(2);
-        ctx.fillRect(398, y - 180, 12, 40);
-        ctx.fillStyle = '#c94b4b';
-        ctx.fillRect(402, y - 200, 4, 22);
-      }
-    } else if (kind === 'daejeon') {
-      ctx.fillStyle = '#9bd27a';
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#e9dcc0';
-      ctx.fillRect(110, 0, 230, H);
-      ctx.fillStyle = '#d8c8a5';
-      ctx.fillRect(110, 0, 6, H);
-      ctx.fillRect(334, 0, 6, H);
-      for (const side of [0, 1]) {
-        for (let k = Math.floor(s / 95) - 1; k < Math.floor((s + H) / 95) + 2; k++) {
-          const y = s + H - (k + 0.5) * 95;
-          const x = side ? 395 : 52;
-          const r = rn(k * 5 + side);
-          if (r < 0.18) {
-            E(x, y + 14, 40, 8, 'rgba(0,0,0,.15)');
-            ctx.fillStyle = '#eef3f7';
-            ctx.beginPath();
-            ctx.arc(x, y + 10, 36, Math.PI, 0);
-            ctx.fill();
-            ol(2.5);
-            ctx.fillStyle = '#9fc6e0';
-            ctx.fillRect(x - 36, y + 10, 72, 6);
-          } else {
-            C(x, y + 16, 8, '#7a4b26');
-            C(x, y, 30, '#3f9a55');
-            C(x - 8, y - 8, 15, '#5bb86c');
-          }
-        }
-      }
-      // 개울 & 징검다리
-      for (let k = Math.floor(s / 1100); k < Math.floor((s + H) / 1100) + 2; k++) {
-        if (k < 1) continue;
-        const y = s + H - k * 1100;
-        ctx.fillStyle = '#6fc0e8';
-        ctx.fillRect(0, y, W, 46);
-        for (let x = 130; x < 330; x += 36) {
-          E(x, y + 23, 14, 10, '#b8b0a2');
-          E(x - 3, y + 20, 8, 5, '#d8d0c2');
-        }
-      }
-      // 한빛탑
-      if (s < 900) {
-        const y = s + H - 520;
-        ctx.fillStyle = '#dfe6ee';
-        ctx.beginPath();
-        ctx.moveTo(392, y);
-        ctx.lineTo(404, y - 170);
-        ctx.lineTo(416, y);
-        ctx.fill();
-        ol(2);
-        C(404, y - 150, 12, '#9fc6e0');
-        ctx.beginPath();
-        ctx.arc(404, y - 150, 12, 0, Math.PI * 2);
-        ol(2);
-      }
-    } else if (kind === 'daegu') {
-      ctx.fillStyle = '#f2c27b';
-      ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = '#e1a964';
-      ctx.fillRect(100, 0, 250, H);
-      for (const side of [0, 1]) {
-        for (let k = Math.floor(s / 90) - 1; k < Math.floor((s + H) / 90) + 2; k++) {
-          const y = s + H - (k + 0.5) * 90;
-          const x = side ? 400 : 50;
-          ctx.fillStyle = '#7a4b26';
-          ctx.fillRect(x - 4, y + 6, 8, 22);
-          C(x, y, 28, '#4f9a3c');
-          C(x - 6, y - 6, 14, '#6ab84f');
-          for (let i = 0; i < 4; i++) {
-            C(x + Math.cos(i * 1.7 + k) * 16, y + Math.sin(i * 1.7 + k) * 14, 5, '#e0302a');
-          }
-        }
-      }
-      // 햇살 & 사과 상자
-      const g = ctx.createRadialGradient(W, 0, 10, W, 0, 400);
-      g.addColorStop(0, 'rgba(255,230,120,.5)');
-      g.addColorStop(1, 'rgba(255,200,80,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, H);
-      if (!still) {
-        ctx.strokeStyle = 'rgba(255,255,255,.25)';
-        ctx.lineWidth = 2;
-        for (let i = 0; i < 6; i++) {
-          const y = (i * 150 + t * 40) % H;
-          ctx.beginPath();
-          for (let x = 100; x <= 350; x += 10) ctx.lineTo(x, y + Math.sin(x / 20 + t * 3) * 4);
-          ctx.stroke();
-        }
-      }
-    } else {
-      const port = 1400;
-      ctx.fillStyle = '#1f6aa5';
-      ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = 'rgba(180,225,250,.55)';
-      ctx.lineWidth = 3;
-      for (let k = Math.floor(s / 50) - 1; k < Math.floor((s + H) / 50) + 2; k++) {
-        const y = s + H - k * 50;
-        for (let i = 0; i < 5; i++) {
-          const x = rn(k * 7 + i) * W;
-          ctx.beginPath();
-          ctx.arc(x + (still ? 0 : Math.sin(t + k) * 6), y, 10, 3.5, 5.9);
-          ctx.stroke();
-        }
-      }
-      for (let k = Math.floor(s / 700); k < Math.floor((s + H) / 700) + 2; k++) {
-        if (k * 700 < port + 300 || rn(k) > 0.6) continue;
-        const y = s + H - k * 700;
-        const x = rn(k * 3) > 0.5 ? 20 : 430;
-        E(x, y, 60, 40, '#e8d29a');
-        E(x, y - 6, 48, 30, '#5bb86c');
-        C(x, y - 14, 10, '#3f9a55');
-      }
-      // 바다 배
-      if (s > 900) {
-        for (let k = Math.floor(s / 650); k < Math.floor((s + H) / 650) + 2; k++) {
-          if (k * 650 < 1900) continue;
-          const y = s + H - k * 650 - 200;
-          const x = rn(k * 11) > 0.5 ? 48 : 402;
-          ctx.fillStyle = 'rgba(255,255,255,.38)';
-          ctx.beginPath();
-          ctx.moveTo(x - 14, y + 30);
-          ctx.lineTo(x, y + 18);
-          ctx.lineTo(x + 14, y + 30);
-          ctx.fill();
-          ctx.fillStyle = '#fff';
-          ctx.beginPath();
-          ctx.moveTo(x - 18, y - 10);
-          ctx.lineTo(x + 18, y - 10);
-          ctx.lineTo(x + 12, y + 22);
-          ctx.lineTo(x - 12, y + 22);
-          ctx.closePath();
-          ctx.fill();
-          ol(2);
-          RR(x - 9, y - 26, 18, 16, 3, '#3b7fd6');
-          ctx.fillStyle = '#e8573a';
-          ctx.fillRect(x - 18, y - 12, 36, 4);
-        }
-      }
-      const pt = s + H - port;
-      if (pt > -50) {
-        ctx.fillStyle = '#a9b2bb';
-        ctx.fillRect(0, pt, W, H - pt + 50);
-        ctx.fillStyle = '#8a939c';
-        ctx.fillRect(0, pt, W, 10);
-        ctx.fillStyle = '#1f6aa5';
-        ctx.fillRect(130, pt, 190, H);
-        for (let k = 0; k < 12; k++) {
-          const y = pt + 30 + k * 120;
-          if (y > H + 60) break;
-          for (const x of [20, 340]) {
-            ['#d64545', '#3b7fd6', '#e8a33a', '#4fa66a'].forEach((c, i) => {
-              if (rn(k * 4 + i + x) > 0.35) RR(x + (i % 2) * 46, y + Math.floor(i / 2) * 36, 42, 30, 3, c);
-            });
-          }
-        }
-        ctx.strokeStyle = '#e8573a';
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.moveTo(110, pt + 260);
-        ctx.lineTo(110, pt + 60);
-        ctx.lineTo(170, pt + 60);
-        ctx.stroke();
-        txt('부산항', 225, pt + 40, 26, '#fff', 'center', '#1d4f86', 5);
-      }
-    }
+    SGJ.ground.draw(kind, s, t);
 
     // 도로 표지판 & 구름 그림자
     const total = ST[stageIdx].len * SCROLL;
@@ -345,7 +99,7 @@
       if (k < 1 || k * 1300 > total) continue;
       const y = s + H - k * 1300;
       const km = Math.max(1, Math.round(KM[stageIdx] * (1 - (k * 1300) / total)));
-      drawSign(y, ST[stageIdx].to, km, kind === 'sea' && k * 1300 > 1400);
+      drawSign(y, ST[stageIdx].to, km, kind === 'sea');
     }
     if (!still) {
       for (let k = 0; k < 3; k++) {
@@ -448,6 +202,9 @@
 
   function initStage(shootIdx, cbs, hpBonus = 0) {
     callbacks = cbs || callbacks;
+    // 이번 판의 배경을 먼저 받고, 다음 판 배경도 미리 받아 둬요
+    SGJ.ground.load(ST[shootIdx].bg);
+    if (ST[shootIdx + 1]) SGJ.ground.load(ST[shootIdx + 1].bg);
     lastGauge = -1;
     uiLead = -1;
     shake = 0;
@@ -914,7 +671,7 @@
     // 발밑 먼지 / 바다 물거품
     if (!still && (G.dustT -= dt) < 0) {
       G.dustT = 0.16;
-      const inSea = ST[G.st].bg === 'sea' && G.dist > 1250;
+      const inSea = ST[G.st].bg === 'sea';
       const footSide = Math.floor(G.t * 5.2) % 2 ? 1 : -1;
       G.fx.push({
         dust: 1,
@@ -1347,11 +1104,11 @@
     // 폭발
     for (const e of G.ex) if (e.t >= 0) A.boom(e.x, e.y, e.s, e.t / e.d, e.r);
 
-    // 영웅들 (뒷모습 달리기 / 부산 앞바다에서는 뒷모습 헤엄!)
-    const sw = s.bg === 'sea' && G.dist > 1250;
+    // 영웅들 (뒷모습 달리기 / 부산 판에서는 처음부터 뒷모습 헤엄!)
+    const sw = s.bg === 'sea';
     if (sw && !G.swam) {
       G.swam = true;
-      say('바다다! 다 같이 헤엄쳐!', 2.0);
+      say('바다다! 제주까지 다 같이 헤엄쳐!', 2.0);
     }
     G.fol.forEach((f, i) =>
       heroRun(G.order[i + 1], f.x, f.y, 54, G.t, {

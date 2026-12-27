@@ -9,7 +9,7 @@
   let paused = false;
   let currentChapter = 0; // 0..7
   let lastTs = 0;
-  const VERSION = 'v.2.1'; // 타이틀 오른쪽 위에 보여요. 새 버전을 올릴 때 함께 고쳐요
+  const VERSION = 'v.2.2'; // 타이틀 오른쪽 위에 보여요. 새 버전을 올릴 때 함께 고쳐요
   const FIRST_MAIN = 1; // MAIN 1은 처음부터 열려 있어요
 
   SGJ.ui.syncSoundButton();
