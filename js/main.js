@@ -9,6 +9,7 @@
   let paused = false;
   let currentChapter = 0; // 0..7
   let lastTs = 0;
+  const VERSION = 'v.2.0'; // 타이틀 오른쪽 위에 보여요. 새 버전을 올릴 때 함께 고쳐요
   const FIRST_MAIN = 1; // MAIN 1은 처음부터 열려 있어요
 
   SGJ.ui.syncSoundButton();
@@ -75,6 +76,7 @@
     const continueChapter = canContinue ? CHAPTERS[resume] : null;
 
     const html = `
+      <span class="title-ver">${VERSION}</span>
       <div class="title-hero-head">
         <div class="title-kicker"><span>제주 신화 대모험 두 번째 이야기</span></div>
         <h1 id="modalTitle" class="title-logo" aria-label="서울 대전 대구 부산 찍고! '제주!'">

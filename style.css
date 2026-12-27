@@ -800,6 +800,18 @@ button:active {
   animation: titleDrop 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
+.title-ver {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  color: #fff;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 3px rgba(12, 48, 92, 0.75);
+}
+
 .title-kicker span {
   display: inline-block;
   padding: 4px 14px 5px;
