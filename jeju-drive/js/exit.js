@@ -2,9 +2,9 @@
 // 1차로 주차장(파란 선), 2차로 용담(초록 선), 3차로 도청(분홍 선, 공항로와 해달버거 쪽), 4차로 오일장·중문(분홍 선, 공항서로와 이호테우 쪽)
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { lerp, sm, rng } from './map.js?v=170';
-import * as X from './tex.js?v=170';
-import { GS } from './airport.js?v=170';
+import { lerp, sm, rng } from './map.js?v=190';
+import * as X from './tex.js?v=190';
+import { GS } from './airport.js?v=190';
 
 // 순환로에서 잰 자리: 합쳐지는 곳, 4차로가 갈라지는 곳. 공항로 사거리 앞에서 표시를 끝낸다
 export const MG = 482, BR = 608, END = GS.cross - 30, LANE = [-3.2, 0, 3.2, 7.6], ON = 376;

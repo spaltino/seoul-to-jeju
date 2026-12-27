@@ -1,9 +1,10 @@
 // 실사 소재(Poly Haven, CC0)로 만드는 숲과 바다: 사진 질감의 땅과 도로, 삼나무, 고사리, 스캔한 바위
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { clamp, lerp, sm, rng, whole } from './map.js?v=170';
-import { NOISE, PHOTO } from './sky.js?v=170';
-import * as X from './tex.js?v=170';
+import { clamp, lerp, sm, rng, whole } from './map.js?v=190';
+import { NOISE, PHOTO } from './sky.js?v=190';
+import * as X from './tex.js?v=190';
+import { concrete } from './grime.js?v=190';
 
 const DIR = 'assets/real/', load = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(n)); i.src = DIR + n + '.webp?v=1'; });
 const wrap = (t, srgb) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; };
@@ -80,7 +81,7 @@ vec3 m1=texture2D(soN,q*.42).xyz,m2=texture2D(flN,q*.36).xyz,m3=texture2D(saN,q*
     K.fern.p = [[K.fern.p[0][0], this.leafMat(fernTx(I.fern, n), 1.0, 1.0, .05), !lo]]; K.palm.p = K.palm.p.map((q, i) => i ? q : [q[0], this.leafMat(q[1].map, .60, .5, .004), ...q.slice(2)]); K.pine.p = K.pine.p.map((q, i) => i ? q : [q[0], this.leafMat(q[1].map, .66, .42, .012), ...q.slice(2)]); K.bush.p = [[K.bush.p[0][0], br, true]]; for (const [k, z] of [['broad', .74], ['holly', .64]]) K[k].p = [[K.wide.p[0][0].clone().scale(z * 1.12, z, z), br, true], [K.wide.p[1][0].clone().scale(z * 1.12, z, z), bw, true]]; K.reed.p = [[K.reed.p[0][0].clone().scale(.72, .74, .72), this.leafMat(K.reed.p[0][1].map, .74, .95, .045)]];
     const sea = this.rockReal(true), wo = this.rockReal(false), [r0, r1, r2, r3, r4, r5, r6] = re.rocks, fit = (g, y) => g.clone().scale(1.25, y, 1.25); K.rock0.p = [[fit(r3, 1.15), sea]]; K.rock1.p = [[fit(r5, 1.05), sea]]; K.rock0.o.far = K.rock1.o.far = lo ? 160 : 300; K.guard.p = [[fit(r6, 1.2), sea]]; K.mbig.p = [[fit(r2, 1.1), wo]]; K.mst.p = [[fit(r1, 1.1), wo]]; { // 바닷길 난간: 비바람에 물든 콘크리트
       const m = new T.MeshStandardMaterial({ color: 0xc9c5ba, roughness: .95, envMapIntensity: .35 }), s = new T.Shape(), w = .82, h = .72, c = .05; s.moveTo(-w, 0); s.lineTo(-w, h - c); s.lineTo(-w + c, h); s.lineTo(w - c, h); s.lineTo(w, h - c); s.lineTo(w, 0); const g = new T.ExtrudeGeometry(s, { depth: .3, bevelEnabled: true, bevelSize: .04, bevelThickness: .05, bevelSegments: 2 }).translate(0, -.06, -.15);
-      m.onBeforeCompile = e => { e.uniforms.sa = { value: re.sand }; e.vertexShader = e.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 rp;varying float ly;').replace('#include <project_vertex>', '#include <project_vertex>\nrp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;ly=position.y;'); e.fragmentShader = e.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 rp;varying float ly;uniform sampler2D sa;${NOISE}`).replace('#include <map_fragment>', `float a=texture2D(sa,vec2(rp.x+rp.z,rp.y)*.8).a,b=vn(vec2((rp.x+rp.z)*2.6,rp.y*.9)),n=vn(rp.xz*.7);diffuseColor.rgb*=(.62+.5*a)*(.78+.34*n);diffuseColor.rgb*=mix(vec3(1.),vec3(.52,.47,.40),smoothstep(.45,.8,b)*.6);diffuseColor.rgb*=mix(vec3(.46,.44,.36),vec3(1.),smoothstep(-.02,.24,ly+(a-.5)*.2));`); }; K.block.p = [[g, m]]; }
+      concrete(m); K.block.p = [[g, m]]; }
     { // 벚나무: 옆으로 넓게 벌어진 가지마다 잔꽃이 성글게 달린다
       const R = rng(9), cl = []; for (let i = 0; i < 17; i++) { const a = i * 2.4, d = i < 3 ? .6 : 1.2 + R() * 1.9; cl.push([Math.cos(a) * d, 5.2 - d * .5 + (R() - .45) * 1.5, Math.sin(a) * d, .85 + R() * .5, .74]); } const g = this.crown(cl, lo ? 12 : 28, lo ? 1.35 : 1.0, 41), c = g.attributes.color; for (let i = 0; i < c.count; i++) { const v = .60 + .48 * c.getX(i); c.setXYZ(i, v, v, v); }
       const V3 = p => new T.Vector3(...p), tb = (pts, r0, r1, k = 7, m = 7) => { const cu = new T.CatmullRomCurve3(pts.map(V3)), g = new T.TubeGeometry(cu, k, 1, m), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i <= k; i++) { const o = cu.getPointAt(i / k), r = lerp(r0, r1, i / k) * (i ? 1 : 1.35); for (let j = 0; j <= m; j++) { const q = i * (m + 1) + j; p.setXYZ(q, o.x + (p.getX(q) - o.x) * r, o.y + (p.getY(q) - o.y) * r, o.z + (p.getZ(q) - o.z) * r); u.setXY(q, j / m, i / k); } } g.computeVertexNormals(); return g; };

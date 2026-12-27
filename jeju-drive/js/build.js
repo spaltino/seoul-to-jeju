@@ -1,8 +1,9 @@
 // 건물: 창 안쪽의 깊이와 유리 반사, 비 얼룩, 현무암 벽, 기와를 화면에서 계산한다. 두 지도가 같은 재질을 나눠 쓴다
 import * as T from 'three';
-import { clamp, rng, whole } from './map.js?v=170';
-import { HAZE, ZEN, NOISE, PHOTO } from './sky.js?v=170';
-import * as X from './tex.js?v=170';
+import { clamp, rng, whole } from './map.js?v=190';
+import { HAZE, ZEN, NOISE, PHOTO } from './sky.js?v=190';
+import * as X from './tex.js?v=190';
+import { COLS, ROWS } from './names.js?v=190';
 
 // 벽 종류
 export const STUCCO = 0, APT = 1, GLASS = 2, STONE = 3, SHOP = 4, BRICK = 5, HALL = 6, GATE = 7, DINER = 8;
@@ -76,7 +77,7 @@ diffuseColor.rgb*=mix(.86,(.72+.36*v)*mix(.45,1.,e)*(.70+.42*cos(x*6.28319)*.5+.
 
 let BS, once; export const stones = function* (lo) { BS ||= yield* basalt(lo ? 256 : 512); }; // mats보다 먼저 부르면 끊어 가며 만든다
 export const mats = lo => once ||= (() => {
-  const n = lo ? 256 : 512, [bs, bsN] = BS ||= whole(basalt(n)), g = new Uint8Array(4 * 4 * 4).fill(128), v = x => ({ value: x }), st = X.signs(); SA.value ||= px(g, 4);
+  const n = lo ? 256 : 512, [bs, bsN] = BS ||= whole(basalt(n)), g = new Uint8Array(4 * 4 * 4).fill(128), v = x => ({ value: x }), st = X.signs(lo); SA.value ||= px(g, 4);
   const mk = (key, o, uni, vh, vb, fh, fb) => { const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .88, envMapIntensity: .55, ...o }); m.onBeforeCompile = s => { Object.assign(s.uniforms, { sa: SA, hz: v(HAZE), zn: v(ZEN) }, uni); VTX(s, vh, vb); FRG(s, fh, fb); }; m.customProgramCacheKey = () => key; return m; };
   return { wall: mk('건물벽', {}, { bs: v(bs), bsN: v(bsN), ph: PHOTO.map, po: PHOTO.on }, 'attribute vec2 bu;attribute vec4 bs;varying vec2 bU;varying vec4 bS;', 'bU=bu;bS=bs;', WALL_H, WALL), flat: mk('건물판', {}, {}, '', '', '', FLAT), tile: mk('기와', {}, {}, 'attribute vec2 bu;varying vec2 bU;', 'bU=bu;', TILE_H, TILE),
     sign: new T.MeshStandardMaterial({ map: st, roughness: .42, color: 0xd8d8d8, emissive: 0xffffff, emissiveMap: st, emissiveIntensity: .12, envMapIntensity: .6 }) };
@@ -98,7 +99,7 @@ export class Bricks {
   // 벽을 기준으로 놓는 상자: x는 벽 가운데서 옆으로, z는 바깥으로
   box(e, x, y, z, w, h, d, tint, no = '') { const k = rgb(tint), F = this.f, p = (i, j, l) => { const X = x + i * w / 2, Z = z + l * d / 2; return [e.mx + e.tx * X + e.nx * Z, y + j * h / 2, e.mz + e.tz * X + e.nz * Z]; }, q = (a, b, c, g, n) => { this.tri(F, a, b, c, n, k); this.tri(F, a, c, g, n, k); }, t = [e.tx, 0, e.tz], n = [e.nx, 0, e.nz], m = v => v.map(a => -a); q(p(-1, -1, 1), p(1, -1, 1), p(1, 1, 1), p(-1, 1, 1), n); if (!no.includes('b')) q(p(1, -1, -1), p(-1, -1, -1), p(-1, 1, -1), p(1, 1, -1), m(n)); q(p(1, -1, 1), p(1, -1, -1), p(1, 1, -1), p(1, 1, 1), t); q(p(-1, -1, -1), p(-1, -1, 1), p(-1, 1, 1), p(-1, 1, -1), m(t)); q(p(-1, 1, 1), p(1, 1, 1), p(1, 1, -1), p(-1, 1, -1), [0, 1, 0]); if (!no.includes('d')) q(p(-1, -1, -1), p(1, -1, -1), p(1, -1, 1), p(-1, -1, 1), [0, -1, 0]); }
   drum(e, x, y, z, r, h, tint) { const k = rgb(tint), n = this.lo ? 8 : 12, c = (i, Y) => { const a = i / n * 6.28319; return [e.mx + e.tx * x + e.nx * z + Math.cos(a) * r, Y, e.mz + e.tz * x + e.nz * z + Math.sin(a) * r]; }; for (let i = 0; i < n; i++) { const a = (i + .5) / n * 6.28319, N = [Math.cos(a), 0, Math.sin(a)], A = c(i, y), B = c(i + 1, y), C = c(i + 1, y + h), D = c(i, y + h), O = [e.mx + e.tx * x + e.nx * z, y + h + r * .22, e.mz + e.tz * x + e.nz * z]; this.tri(this.f, A, C, B, N, k); this.tri(this.f, A, D, C, N, k); this.tri(this.f, D, O, C, [N[0] * .25, .97, N[2] * .25], k); } }
-  sign(e, x, y, z, w, h, i) { const { P, N, U, I } = this.s, q = P.length / 3, at = (a, b) => { const X = x + a * w / 2; P.push(e.mx + e.tx * X + e.nx * z, y + b * h / 2, e.mz + e.tz * X + e.nz * z); N.push(e.nx, 0, e.nz); U.push(((a + 1) / 2 + i % 2) / 2, 1 - ((i >> 1) + 1 - (b + 1) / 2) / 8); }; at(-1, -1); at(1, -1); at(1, 1); at(-1, 1); I.push(q, q + 1, q + 2, q, q + 2, q + 3); }
+  sign(e, x, y, z, w, h, i) { const { P, N, U, I } = this.s, q = P.length / 3, at = (a, b) => { const X = x + a * w / 2; P.push(e.mx + e.tx * X + e.nx * z, y + b * h / 2, e.mz + e.tz * X + e.nz * z); N.push(e.nx, 0, e.nz); U.push(((a + 1) / 2 * .996 + .002 + i % COLS) / COLS, 1 - ((i / COLS | 0) + 1 - (b + 1) / 2 * .98 - .01) / ROWS); }; at(-1, -1); at(1, -1); at(1, 1); at(-1, 1); I.push(q, q + 1, q + 2, q, q + 2, q + 3); }
   // 기와나 강판을 얹은 낮은 집
   house(p, y) {
     const R = this.R, E = this.edges(p), sd = R(), st = R() < .55 ? STONE : STUCCO, t = st == STONE ? '#ffffff' : WHITE[R() * 5 | 0]; for (const e of E) this.wall(e, y, y - 1, y + 2.7, st, t, 1, sd);
@@ -119,7 +120,7 @@ export class Bricks {
     if (E.ar > 60 && D > 5) { const x = (R() - .5) * ax.L * .4; if (f > 1) { this.box(c, x, H + 1.25, 0, 3, 2.5, 2.8, t); this.box(c, x, H + 2.55, 0, 3.3, .14, 3.1, cap); this.box(c, x, H + 1, 1.42, .9, 1.9, .06, '#5a605f'); } if (R() < .7) { const tx = x + (x > 0 ? -3 : 3); this.box(c, tx, H + .3, 0, 1.7, .6, 1.7, '#8b8983'); this.drum(c, tx, H + .6, 0, .72, 1.35, ['#b9932f', '#34608c', '#aeb2b3'][R() * 3 | 0]); } if (!lo) for (let i = R() * 3 | 0; i > 0; i--) this.box(c, (R() - .5) * ax.L * .7, H + .4, (R() < .5 ? -1 : 1) * D * .3, .9, .75, .4, '#c4c4bf'); }
     const fr = front || ax, bal = st == APT || (st == STUCCO && f > 1 && R() < .35);
     // 발코니: 바닥판과 난간
-    if (bal && fr.L > 5 && (!lo || f < 6)) { const n = Math.max(1, Math.round(fr.L / 6.4)), W = fr.L / n; for (let l = 1; l < Math.min(f, 14); l++) for (let i = 0; i < n; i++) { const x = (i + .5) * W - fr.L / 2, bw = W * .78, Y = y + l * 3; this.box(fr, x, Y + .0, .55, bw, .16, 1.1, '#c2beb4', 'b'); if (sd < .5) this.box(fr, x, Y + .58, 1.06, bw, 1.0, .06, t); else { this.box(fr, x, Y + 1.08, 1.06, bw, .06, .06, '#4c4f50'); if (!lo) for (let g = 0, G = Math.round(bw / .32); g <= G; g++) this.box(fr, -bw / 2 + x + bw * g / G, Y + .56, 1.06, .03, .98, .03, '#4c4f50', 'bd'); } } }
+    if (bal && fr.L > 5 && (!lo || f < 6)) { const n = Math.max(1, Math.round(fr.L / 6.4)), W = fr.L / n; for (let l = shop ? 2 : 1; l < Math.min(f, 14); l++) for (let i = 0; i < n; i++) { const x = (i + .5) * W - fr.L / 2, bw = W * .78, Y = y + l * 3; this.box(fr, x, Y + .0, .55, bw, .16, 1.1, '#c2beb4', 'b'); if (sd < .5) this.box(fr, x, Y + .58, 1.06, bw, 1.0, .06, t); else { this.box(fr, x, Y + 1.08, 1.06, bw, .06, .06, '#4c4f50'); if (!lo) for (let g = 0, G = Math.round(bw / .32); g <= G; g++) this.box(fr, -bw / 2 + x + bw * g / G, Y + .56, 1.06, .03, .98, .03, '#4c4f50', 'bd'); } } }
     // 실외기와 빗물관
     if (st != GLASS) for (const e of E) { if (e.L < 4) continue; if (!lo) this.box(e, -e.L / 2 + .25, y + f * 1.5 + .3, .07, .10, f * 3 + .6, .10, '#8f8d86', 'bd'); if (e == fr) continue; for (let l = 0; l < Math.min(f, 6); l++) if (R() < (lo ? .2 : .45)) { const u = Math.max(1, Math.round(e.L / 3.2)), x = ((R() * u | 0) + 1) * e.L / u - e.L / 2 - .1; if (Math.abs(x) > e.L / 2 - .5) continue; this.box(e, x, y + l * 3 + .75, .26, .78, .58, .32, '#cfcec8'); this.box(e, x - .1, y + l * 3 + .75, .43, .42, .42, .02, '#3a3d3e', 'bd'); this.box(e, x, y + l * 3 + .43, .24, .9, .05, .44, '#6b6d6c'); } }
     if (shop && fr.L > 4) this.shop(fr, y, sd);
@@ -133,7 +134,7 @@ export class Bricks {
     const R = this.R, s = Math.min(e.L * .96, 16), n = Math.max(1, Math.round(s / 5)), W = s / n, x0 = (e.L - s) / 2, dk = ['#2e2c2a', '#4a3a2c', '#5b5d5c', '#26343a'][R() * 4 | 0];
     this.wall(e, y, y - .02, y + 2.8, SHOP, '#ffffff', 1, sd, .14, x0, x0 + s, W); this.box(e, 0, y + 2.98, .12, s + .1, .4, .32, dk); this.box(e, 0, y + .06, .16, s, .16, .2, '#6d6b66');
     for (let i = 0; i <= n; i++) this.box(e, -s / 2 + i * W, y + 1.4, .12, .22, 2.85, .30, dk, 'bd');
-    for (let i = 0; i < n; i++) { const x = (i + .5) * W - s / 2, w = Math.min(W * .9, 5.4), k = R() * 16 | 0; this.box(e, x, y + 3.72, .14, w + .12, w / 4 + .02, .22, '#39393a'); this.sign(e, x, y + 3.72, .262, w, w / 4 - .08, k); if (R() < .42) { const c = CLOTH[R() * 5 | 0]; this.box(e, x, y + 2.74, .82, W * .94, .06, 1.3, c); this.box(e, x, y + 2.62, 1.46, W * .94, .26, .03, c); } }
+    for (let i = 0; i < n; i++) { const x = (i + .5) * W - s / 2, w = Math.min(W * .9, 5.4), k0 = R() * 16 | 0, k = this.pick ? this.pick(e.mx + e.tx * x, e.mz + e.tz * x, k0) : k0; this.box(e, x, y + 3.72, .14, w + .12, w / 4 + .02, .22, '#39393a'); this.sign(e, x, y + 3.72, .262, w, w / 4 - .08, k); if (R() < .42) { const c = CLOTH[R() * 5 | 0]; this.box(e, x, y + 2.74, .82, W * .94, .06, 1.3, c); this.box(e, x, y + 2.62, 1.46, W * .94, .26, .03, c); } }
   }
   // 재질마다 한 덩어리: [모양, 재질 이름]
   out() {

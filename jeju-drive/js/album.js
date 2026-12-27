@@ -1,16 +1,16 @@
 // 기념사진: 이름난 곳 50군데에서 찍고 사진첩에 모은다
 import * as T from 'three';
-import { clamp, lerp } from './map.js?v=170';
-import { vc, ring } from './props.js?v=170';
-import { inLot, toA } from './fuel.js?v=170';
-import * as X from './tex.js?v=170';
+import { clamp, lerp } from './map.js?v=190';
+import { vc, ring } from './props.js?v=190';
+import { inLot, toA } from './fuel.js?v=190';
+import * as X from './tex.js?v=190';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
 
 // [파일 이름, 이름, 위도, 경도, 같은 곳에 닿는 코스]. 자리는 OpenStreetMap에서 확인했다
 export const SPOTS = [['halla', '한라산 백록담', 33.3626, 126.5336], ['yongduam', '용두암', 33.516, 126.512], ['mokgwana', '제주목관아', 33.5139, 126.5222], ['samyang', '삼양 검은모래해변', 33.5265, 126.586], ['dodubong', '도두봉', 33.508, 126.4684], ['iho', '이호테우해변', 33.4977, 126.4519, 'iho'], ['aewol', '애월 한담해변', 33.4612, 126.3125, 'aewol'], ['gwakji', '곽지해수욕장', 33.4512, 126.3051], ['hyeopjae', '협재해수욕장', 33.3951, 126.2403], ['biyang', '비양도', 33.4083, 126.2325, 'biyang'],
   ['geumo', '금오름', 33.3546, 126.3058], ['jeoji', '저지예술인마을', 33.3364, 126.255, 'jeoji'], ['sinchang', '신창 풍차해안', 33.3425, 126.17, 'sinchang'], ['suwol', '수월봉', 33.2946, 126.1632], ['osulloc', '서광 녹차밭', 33.3061, 126.2898], ['songak', '송악산', 33.2066, 126.2894], ['gapado', '가파도 청보리밭', 33.169, 126.2706, 'gapado'], ['yongmeori', '용머리해안', 33.2318, 126.3147], ['sanbang', '산방산', 33.2389, 126.3166, 'sanbang'], ['saebyeol', '새별오름', 33.3642, 126.359, 'saebyeol'],
   ['h1100', '1100고지', 33.3577, 126.4629, 'h1100'], ['saekdal', '중문색달해변', 33.2449, 126.4103], ['cheonje', '천제연폭포', 33.2529, 126.4176], ['jusang', '중문 주상절리', 33.2389, 126.4263, 'jusang'], ['oedol', '외돌개', 33.2396, 126.5455], ['cheonji', '천지연폭포', 33.2467, 126.5546, 'seogwipo'], ['jeongbang', '정방폭포', 33.2449, 126.5718], ['gamgyul', '서귀포 감귤밭', 33.2715, 126.6074], ['soesokkak', '쇠소깍', 33.2526, 126.6235], ['wimi', '위미 동백마을', 33.2728, 126.6766, 'wimi'],
-  ['pyoseon', '표선해수욕장', 33.3277, 126.8371, 'pyoseon'], ['seongeup', '성읍민속마을', 33.387, 126.8015], ['gasiri', '가시리 유채꽃길', 33.3672, 126.7607, 'gasiri'], ['boromwat', '보롬왓', 33.4129, 126.7526], ['seopji', '섭지코지', 33.424, 126.9307], ['gwangchigi', '광치기해변', 33.4538, 126.9258], ['seongsan', '성산일출봉', 33.4595, 126.9345, 'seongsan'], ['udo', '우도등대', 33.4931, 126.9661], ['geommeolle', '우도 검멀레해변', 33.4979, 126.967, 'udo'], ['sehwa', '세화해변', 33.525, 126.8604],
+  ['pyoseon', '표선해수욕장', 33.3277, 126.8371, 'pyoseon'], ['seongeup', '성읍민속마을', 33.387, 126.8015], ['gasiri', '가시리 유채꽃길', 33.3672, 126.7607, 'gasiri'], ['boromwat', '바람밭', 33.4129, 126.7526], ['seopji', '섭지코지', 33.424, 126.9307], ['gwangchigi', '광치기해변', 33.4538, 126.9258], ['seongsan', '성산일출봉', 33.4595, 126.9345, 'seongsan'], ['udo', '우도등대', 33.4931, 126.9661], ['geommeolle', '우도 검멀레해변', 33.4979, 126.967, 'udo'], ['sehwa', '세화해변', 33.525, 126.8604],
   ['yongnuni', '용눈이오름', 33.4599, 126.8325], ['darang', '다랑쉬오름', 33.4777, 126.8265, 'darang'], ['bijarim', '비자림', 33.4828, 126.8073], ['woljeong', '월정리해변', 33.5561, 126.7968, 'woljeong'], ['manjang', '만장굴', 33.5283, 126.7701], ['gimnyeong', '김녕해변', 33.5576, 126.7592], ['hamdeok', '함덕해수욕장', 33.5427, 126.6692, 'hamdeok'], ['sangumburi', '산굼부리', 33.4343, 126.6898], ['stone', '제주돌문화공원', 33.4497, 126.6592], ['saryeoni', '사려니숲길', 33.423, 126.6261, 'saryeoni']]
   .map(([id, n, la, lo, c], i) => ({ id, n, la, lo, c, i }));
 const N = SPOTS.length, src = id => id == 'halla' ? 'assets/selfie.webp' : `assets/album/${id}.webp?v=1`, ASK = ['언니, 여기서 사진 찍자!', '와, 예쁘다! 찰칵 찍자!', '언니, 같이 찍자! 하나, 둘…', '여기도 사진첩에 넣자!'], eul = s => (s.charCodeAt(s.length - 1) - 44032) % 28 ? '을' : '를';
@@ -56,7 +56,7 @@ export class Album {
   // ---------- 사진첩 ----------
   open() { const { G, sound } = this.o; if (!this.$('album').hidden) return; this.was = G.pause; G.pause = true; sound.quiet(); this.back = document.activeElement; this.$('albG').innerHTML = SPOTS.map(s => { const ok = this.S.has(s.id); return `<button type="button" data-i="${s.i}" class="${ok ? 'ok' : ''}" aria-label="${s.i + 1}번 ${s.n}${ok ? '' : ', 아직 못 찍음'}">${ok ? `<img src="${src(s.id)}" alt="" loading="lazy">` : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5h7l1.4 2.4H21V20H3V7.4h4.1zM12 17.4a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4z"/></svg>'}<span><i>${s.i + 1}</i>${s.n}</span></button>`; }).join(''); this.count(); this.$('albB').style.width = this.n / N * 100 + '%'; this.view(-1); this.$('album').hidden = false; this.$('albG').scrollTop = 0; this.$('albX').focus(); }
   close() { this.$('album').hidden = true; this.o.G.pause = this.was; this.back?.focus?.(); }
-  view(i) { const v = this.$('albV'), s = SPOTS[i]; this.vi = i; v.hidden = !s; if (!s) return; const ok = this.S.has(s.id); v.classList.toggle('no', !ok); if (ok) { this.$('albI').src = src(s.id); this.$('albI').alt = `${s.n}에서 찍은 수달과 해달의 사진`; } this.$('albT').textContent = `${s.i + 1}/${N} ${s.n}`; this.$('albW').textContent = ok ? '' : s.id == 'halla' ? '아직 비어 있어요! 하늘이를 타고 백록담 전망대에 내려 보세요' : s.c ? `아직 비어 있어요! ${s.n} 코스에 도착하면 찍혀요. 자유 주행으로 찾아가도 돼요` : '아직 비어 있어요! 자유 주행에서 지도의 분홍 카메라를 찾아가 보세요'; }
+  view(i) { const v = this.$('albV'), s = SPOTS[i]; this.vi = i; v.hidden = !s; if (!s) return; const ok = this.S.has(s.id); v.classList.toggle('no', !ok); if (ok) { this.$('albI').src = src(s.id); this.$('albI').alt = `${s.n}에서 찍은 수달과 해달의 사진`; } this.$('albT').textContent = `${s.i + 1}/${N} ${s.n}`; this.$('albW').textContent = ok ? '' : s.id == 'halla' ? '아직 비어 있어요! 플라밍호퍼를 타고 백록담 전망대에 내려 보세요' : s.c ? `아직 비어 있어요! ${s.n} 코스에 도착하면 찍혀요. 자유 주행으로 찾아가도 돼요` : '아직 비어 있어요! 자유 주행에서 지도의 분홍 카메라를 찾아가 보세요'; }
   turn(d) { this.view((this.vi + d + N) % N); }
   key(e) { if (this.$('album').hidden) return false; if (e.code == 'Escape') this.vi >= 0 ? this.view(-1) : this.close(); if (this.vi >= 0 && e.code == 'ArrowLeft') this.turn(-1); if (this.vi >= 0 && e.code == 'ArrowRight') this.turn(1); if (e.code == 'KeyP') this.close(); return true; }
 }

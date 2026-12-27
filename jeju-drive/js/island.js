@@ -1,17 +1,19 @@
 // 제주 섬 전체: 길 찾기는 섬 전체를 한 번에, 풍경은 차 둘레만 조각(168m)으로 만들고 멀어지면 지운다
-import { summit, calm, Halla } from './halla.js?v=170';
-import { trail, trailD, trailPaint } from './trail.js?v=170';
+import { summit, calm, Halla } from './halla.js?v=190';
+import { trail, trailD, trailPaint } from './trail.js?v=190';
+import { picker, boards, byBoard, stone } from './names.js?v=190';
+import { concrete } from './grime.js?v=190';
 import * as T from 'three';
-import { MILLS } from './courses.js?v=170';
+import { MILLS } from './courses.js?v=190';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { Course, clamp, lerp, sm, rng, whole } from './map.js?v=170';
-import { World, SUN, HAZE } from './world.js?v=170';
-import { Forest } from './forest.js?v=170';
-import * as X from './tex.js?v=170';
-import { Bricks, mats, photo } from './build.js?v=170';
-import { mark, claim, settle } from './smash.js?v=170';
-import { lots, level, station, inLot, onLot } from './fuel.js?v=170';
-import { PLACES, BEACHES, lift, inGapa, inBiya, inUdo, inBay } from './places.js?v=170';
+import { Course, clamp, lerp, sm, rng, whole } from './map.js?v=190';
+import { World, SUN, HAZE } from './world.js?v=190';
+import { Forest } from './forest.js?v=190';
+import * as X from './tex.js?v=190';
+import { Bricks, mats, photo } from './build.js?v=190';
+import { mark, claim, settle } from './smash.js?v=190';
+import { lots, level, station, inLot, onLot } from './fuel.js?v=190';
+import { PLACES, BEACHES, lift, inGapa, inBiya, inUdo, inBay } from './places.js?v=190';
 
 const CH = 168, NC = 32, HC = 12, SL = 8, AT = CH * SL, PX = 1024, hk = (i, j) => (i + 2000) * 4096 + j + 2000, ck = (i, j) => (i + 500) * 1000 + j + 500, mod = (a, n) => ((a % n) + n) % n;
 const FIELD = 1, WOOD = 2, GRASS = 3, TOWN = 4, ORANGE = 5, SCRUB = 6, BEACH = 7;
@@ -53,6 +55,7 @@ export class IslandMap {
     // 목적지: 가장 가까운 큰길에 맞추고, 길 오른쪽에 입구 자리를 만든다
     this.dest = {}; for (const d of dest) { const [x, z] = isl(d.la, d.lo), n = this.near(x, z, 500, r => r.t != 'lane' && !r.one && r.len > 40 && (!d.road || r.name == d.road)); if (!n) continue; const s = clamp(n.s, 16, n.r.len - 16), q = this.at(n.r, s), k = d.head && q.dx * d.head[0] + q.dz * d.head[1] < 0 ? -1 : 1, dx = q.dx * k, dz = q.dz * k, o = n.r.w / 2 + 8.3, e = { ...d, r: n.r, s, x: q.x, z: q.z, dx, dz, lx: -dz, lz: dx }; e.ax = e.x + e.lx * o; e.az = e.z + e.lz * o; e.y = this.road(e.x, e.z) - .14; this.dest[d.id] = e; this.pads.push(e); }
     lots(this, isl, 330); // 주유소
+    boards(this, isl, (x, z) => !!inLot(this, x, z, 4) || this.pads.some(p => Math.hypot(p.ax - x, p.az - z) < 32), 420);
   }
   // 길 높이: 비탈에서도 길 폭 안은 거의 평평하게, 가운데 선의 높이를 따른다. 길이 만나는 곳은 서로 섞어 턱이 없다
   rise(x, z) {
@@ -123,7 +126,7 @@ export class Island extends Forest {
     K.cherry = { p: K.broad.p.map((q, i) => i ? q : [q[0], this.leafMat(pink, 1.12, .8, .012), ...q.slice(2)]), o: { ...K.broad.o, far: 420 } };
     const box = (w, h, d, x, y, z, r = 0) => { const g = new T.BoxGeometry(w, h, d); if (r) g.rotateX(r); return g.translate(x, y, z); }, chair = mergeGeometries([box(.62, .07, .56, 0, .5, 0), box(.62, .72, .07, 0, .88, -.28, -.12), ...[[-.27, -.24], [.27, -.24], [-.27, .24], [.27, .24]].map(([x, z]) => box(.07, .5, .07, x, .25, z))]);
     ['#ef5a4c', '#f4c531', '#2f9fd0', '#f7f4ea'].forEach((c, i) => K['chair' + i] = { p: [[chair, new T.MeshStandardMaterial({ color: c, roughness: .55 })]], o: { far: 160 } });
-    K.guard = { p: [[this.stone(9, 2, 1.5, .8, .75), this.basalt]], o: { far: 260 } }; K.block = { p: [[box(1.7, .72, .4, 0, .3, 0), new T.MeshStandardMaterial({ color: '#f1efe6', roughness: .7 })]], o: { far: 260 } };
+    K.guard = { p: [[this.stone(9, 2, 1.5, .8, .75), this.basalt]], o: { far: 260 } }; K.block = { p: [[box(1.7, .72, .4, 0, .3, 0), concrete(new T.MeshStandardMaterial({ color: '#f1efe6', roughness: .7 }))]], o: { far: 260 } };
   }
   // 멀리서도 보이는 것들: 풍차, 형제섬
   sights() {
@@ -177,7 +180,7 @@ export class Island extends Forest {
     const at = (u, v) => [d.ax + d.dx * u + d.lx * v, d.az + d.dz * u + d.lz * v], [x, z] = at(0, .5), y = this.C.land(x, z), ry = Math.atan2(-d.lx, -d.lz), m = this.rock({ k: .7, moss: .5, color: 0xe6e2da }), st = this.add(this.stone(5, 3, 2.6, 2, .7), m, { cast: 1 }); st.position.set(x, y + 1.25, z); st.rotation.y = ry; this.points.push([x, z, 1.9]); const w = this.add(new T.PlaneGeometry(4, 1), new T.MeshStandardMaterial({ map: X.word(d.n, '#1d1a16', null, 1024, 256, d.n.length > 6 ? 130 : 180), transparent: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4 })); w.position.set(x - d.lx * 1.5, y + 1.45, z - d.lz * 1.5); w.rotation.y = ry; w.userData.own = 1; this.place(d, at, y, ry);
     if (!['h1100', 'seongsan', 'gasiri', 'seogwipo', 'jeoji', 'gapado', 'biyang', 'darang', 'wimi', 'saebyeol', 'pyoseon'].includes(d.id)) for (const u of [-6, 6]) { const [a, b] = at(u, 1.5); this.scatter(this.K.palm.p, [[a, this.C.land(a, b) - .1, b, .9, u, 1, 0, 0]], { far: 320, cell: CH }); this.points.push([a, b, .3]); } d.lights = [at(-1, .5), at(1, .5)];
   }
-  pad(x, z) { for (const d of this.C.pads) { const u = (x - d.x) * d.dx + (z - d.z) * d.dz, v = (x - d.x) * d.lx + (z - d.z) * d.lz; if (u > -22 && u < 22 && v > 0 && v < 20) return true; } return trailD(x, z) < 2.4 || !!inLot(this.C, x, z); }
+  pad(x, z) { for (const d of this.C.pads) { const u = (x - d.x) * d.dx + (z - d.z) * d.dz, v = (x - d.x) * d.lx + (z - d.z) * d.lz; if (u > -22 && u < 22 && v > 0 && v < 20) return true; } return trailD(x, z) < 2.4 || !!inLot(this.C, x, z) || byBoard(this.C, x, z); }
   patch(g, mat, N, L, fw, dens, extra, seed) { const e = World.prototype.patch.call(this, g, mat, N, L, fw, dens, extra, seed), f = mat.onBeforeCompile; mat.onBeforeCompile = s => { f(s); s.vertexShader = s.vertexShader.replace('*step(0.,u.x)*step(u.x,1.)*step(0.,u.y)*step(u.y,1.)', ''); }; mat.customProgramCacheKey = () => '섬풀' + seed; return e; }
 
   // ---------- 조각 하나 만들기: yield마다 쉬어 가며 화면이 끊기지 않게 한다 ----------
@@ -196,7 +199,7 @@ export class Island extends Forest {
     // 이 조각을 지나는 길 구간
     const S = new Map(); for (let a = 0; a < CH / HC; a++) for (let b = 0; b < CH / HC; b++) { const l = C.hash.get(hk(i * CH / HC + a, j * CH / HC + b)); if (l) for (let q = 0; q < l.length; q += 2) (S.get(l[q]) || S.set(l[q], []).get(l[q])).push(l[q + 1]); } const runs = []; for (const [r, l] of S) { l.sort((a, b) => a - b); let a = l[0], b = a; for (const k of [...l.slice(1), 1e9]) if (k == b + 1) b = k; else { runs.push([r, r.cum[a], r.cum[b + 1]]); a = b = k; } }
     const F = this.plots(x0, z0); yield; this.tint(i, j, h, F, C.bk.get(ck(i, j)) || []); yield; const L = {}, put = (k, x, z, s, ry, sy = 1, dy = 0, rx = 0, rz = 0) => (L[k] ||= []).push([x, C.land(x, z) + dy, z, s, ry, sy, rx, rz]), near = runs.some(r => r[0].t != 'lane') || C.near(x0 + CH / 2, z0 + CH / 2, 190);
-    yield* this.pave(runs, R); yield; yield* this.houses(C.bk.get(ck(i, j)) || [], R, c, this.fill(C.bk.get(ck(i, j)) || [], runs, x0, z0)); yield* this.verges(runs, R, put, c); yield* this.decor(runs, R, put); yield* this.decor2(runs, R, put); if (this.K.tea) yield* this.rows(F, R, put); if (near) yield* this.stones(F, x0, z0, R, put); yield* this.plant(F, x0, z0, h, R, put); yield* trail(this, x0, z0, CH, put, R); yield* this.posts(i, j, c); yield* this.rays(runs, R); for (const d of C.pads) if (d.ax >= x0 && d.ax < x0 + CH && d.az >= z0 && d.az < z0 + CH) this.spot(d); for (const d of C.fuels) if (d.ax >= x0 && d.ax < x0 + CH && d.az >= z0 && d.az < z0 + CH) { station(this, d); yield; }
+    yield* this.pave(runs, R); yield; yield* this.houses(C.bk.get(ck(i, j)) || [], R, c, this.fill(C.bk.get(ck(i, j)) || [], runs, x0, z0), x0, z0); yield* this.verges(runs, R, put, c); yield* this.decor(runs, R, put); yield* this.decor2(runs, R, put); if (this.K.tea) yield* this.rows(F, R, put); if (near) yield* this.stones(F, x0, z0, R, put); yield* this.plant(F, x0, z0, h, R, put); yield* trail(this, x0, z0, CH, put, R); yield* this.posts(i, j, c); yield* this.rays(runs, R); for (const d of C.pads) if (d.ax >= x0 && d.ax < x0 + CH && d.az >= z0 && d.az < z0 + CH) this.spot(d); for (const d of C.fuels) if (d.ax >= x0 && d.ax < x0 + CH && d.az >= z0 && d.az < z0 + CH) { station(this, d); yield; }
     for (const k in L) { const e = this.K[k]; if (e.grove) this.grove(L[k], e.p, e.far, e.near, e.dist, CH / 3); else this.scatter(e.p, L[k], { ...e.o, cell: e.o.cell || CH }); yield; }
   }
   // 밭 나누기: 섬 어디서나 같은 규칙으로 같은 밭이 나온다
@@ -231,13 +234,14 @@ export class Island extends Forest {
     for (const [r, a, e] of runs) { if (r.t == 'lane' || r.slim) continue; const R = rng(r.id * 911 + 7); for (let s = Math.ceil(a / 15) * 15; s < e; s += 15) for (const k of [-1, 1]) for (let row = 0; row < (this.lo ? 2 : 3); row++) { const h = rng(r.id * 7919 + s * 31 + k * 5 + row * 77), q = C.at(r, s + (h() - .5) * 3), w = 9.5 + h() * 4.5, d = 9 + h() * 4, off = r.w / 2 + 4.6 + d / 2 + row * 17 + (row ? h() * 3 : 0), x = q.x - q.dz * k * off, z = q.z + q.dx * k * off, co = C.core(x, z), v = h(); if (C.cov(x, z) != TOWN || v > (co ? .93 : .62) - row * .14 || this.pad(x, z)) continue; const W = Math.max(w, d) / 2; if (U.some(u => Math.hypot(u[0] - x, u[1] - z) < u[2] + W + .8)) continue; const m = C.near(x, z, 16); if (m && m.e < W + 2.2) continue; U.push([x, z, W]); const f = h(), lv = co ? (row ? 2 + (f * 4 | 0) : r.t == 'main' ? 3 + (f * f * 8 | 0) : 2 + (f * f * 6 | 0)) : 1 + (f * 2.4 | 0); o.push([x * 2, z * 2, w * 4, d * 4, Math.atan2(q.dz, q.dx) / Math.PI * 128, lv]); } } return o;
   }
   // 실제 자리의 건물
-  *houses(bl, R, c, more = []) {
-    const C = this.C, Q = new Bricks(R, this.lo), BL = []; let t = 0;
+  *houses(bl, R, c, more = [], x0 = 0, z0 = 0) {
+    const C = this.C, Q = new Bricks(R, this.lo), BL = []; let t = 0; Q.pick = picker(C, isl);
     for (const it of [...bl, ...more]) {
-      const [b, k] = it.length ? [it, 0] : [C.bld, it]; let p = null; for (const m of [1, .82, .64]) { const e = this.rect(k, m, b); if (!this.over(e, b[k] / 2, b[k + 1] / 2)) { p = e; break; } } if (!p || b[k + 2] * b[k + 3] < 200) continue; const x = b[k] / 2, z = b[k + 1] / 2, w = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), d = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]), ar = w * d, y = Math.min(...p.map(v => C.land(v[0], v[1]))), town = C.cov(x, z) == TOWN; if (y < .6 || onLot(C, p) || C.pads.some(e => e.clear && Math.hypot(x - e.x, z - e.z) < e.clear && (x - e.x) * e.lx + (z - e.z) * e.lz > 0)) continue; const m0 = mark(Q), s0 = this.solids.length; for (let i = 0; i < 4; i++) this.solids.push([...p[i], ...p[(i + 1) % 4]]);
+      const [b, k] = it.length ? [it, 0] : [C.bld, it]; let p = null; for (const m of [1, .82, .64]) { const e = this.rect(k, m, b); if (!this.over(e, b[k] / 2, b[k + 1] / 2)) { p = e; break; } } if (!p || b[k + 2] * b[k + 3] < 200) continue; const x = b[k] / 2, z = b[k + 1] / 2, w = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), d = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]), ar = w * d, y = Math.min(...p.map(v => C.land(v[0], v[1]))), town = C.cov(x, z) == TOWN; if (y < .6 || onLot(C, p) || byBoard(C, x, z, Math.max(w, d) / 2 + 4) || C.pads.some(e => e.clear && Math.hypot(x - e.x, z - e.z) < e.clear && (x - e.x) * e.lx + (z - e.z) * e.lz > 0)) continue; const m0 = mark(Q), s0 = this.solids.length; for (let i = 0; i < 4; i++) this.solids.push([...p[i], ...p[(i + 1) % 4]]);
       const lv = b[k + 5], f = lv || (ar > 500 ? 2 : ar > 150 && town ? 2 + (R() * 3 | 0) : 1 + (R() * 1.6 | 0)); if (f < 2 && ar < 130) Q.house(p, y);
       else { const n = C.near(x, z, 34); let F = null; if (n) for (const e of Q.edges(p)) { const q = Math.hypot(e.mx - n.px, e.mz - n.pz); if (!F || q < F.q) F = { ...e, q }; } Q.block(p, y, f, F, town && f < 7 && n && n.e < 20 && R() < .8); } claim(Q, m0, p, y, this.solids.slice(s0), BL); if (++t % 3 == 0) yield;
     }
+    for (const b of C.brd) if (b.x >= x0 && b.x < x0 + CH && b.z >= z0 && b.z < z0 + CH) { const m0 = mark(Q), s0 = this.solids.length, p = stone(Q, b); for (let i = 0; i < 4; i++) this.solids.push([...p[i], ...p[(i + 1) % 4]]); claim(Q, m0, p, b.y, this.solids.slice(s0), BL); }
     yield; const ms = {}; for (const [g, k] of Q.out()) { ms[k] = this.add(g, this.B[k], { cast: k != 'sign', recv: k != 'sign' }); yield; } settle(BL, ms);
   }
   free(x, z, m) { if (this.pad(x, z)) return false; const n = this.C.near(x, z, 12); return !n || n.e > m; }

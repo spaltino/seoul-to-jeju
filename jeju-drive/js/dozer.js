@@ -1,7 +1,6 @@
-// 불도저 '쿵쾅이': 무한궤도, 큰 삽날, 유리 운전석. 앞쪽이 +z, 위가 +y
+// 불도저 '벽뚫고퓨처': 무한궤도, 큰 삽날, 유리 운전석. 앞쪽이 +z, 위가 +y
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
-import { plate } from './tex.js?v=170';
 
 export function buildDozer(c, ci, M, { box, cyl, rbox, tube }) {
   const B = {}, add = (k, ...g) => (B[k] ||= []).push(...g), g = new T.Group(), hw = c.hw, tx = hw - .24, st = c.seat;
@@ -33,9 +32,8 @@ export function buildDozer(c, ci, M, { box, cyl, rbox, tube }) {
   const track = s0 => { for (let i = 0; i < N; i++) { let d = ((i / N * per + s0) % per + per) % per, z, y, a; if (d < S) { z = z0 + d; y = 2 * R; a = 0; } else if ((d -= S) < Math.PI * R) { a = d / R; z = z1 + Math.sin(a) * R; y = R + Math.cos(a) * R; } else if ((d -= Math.PI * R) < S) { z = z1 - d; y = 0; a = Math.PI; } else { a = Math.PI + (d - S) / R; z = z0 + Math.sin(a) * R; y = R + Math.cos(a) * R; } for (const s of [0, 1]) { O.position.set((s ? 1 : -1) * tx, y + .012, z); O.rotation.set(a, 0, 0); O.updateMatrix(); pads.setMatrixAt(i * 2 + s, O.matrix); } } pads.instanceMatrix.needsUpdate = true; }; track(0);
   const wheels = [], wg = mergeGeometries([cyl(R - .1, .3, 0, 0, 0, 'x', 26), ...Array.from({ length: 10 }, (_, i) => box(.2, .09, .07, 0, R - .07, 0).rotateX(i * Math.PI / 5))].map(one)), hub = mergeGeometries([cyl(R * .52, .34, 0, 0, 0, 'x', 22), ...Array.from({ length: 6 }, (_, i) => box(.36, .05, .05, 0, R * .36, 0).rotateX(i * Math.PI / 3))].map(one));
   for (const z of c.wz) for (const s of [1, -1]) { const o = new T.Group(), q = new T.Group(); q.add(new T.Mesh(wg, m.dark), new T.Mesh(hub, m.paint)); o.add(q); o.position.set(s * tx, R, z); g.add(o); wheels.push({ o, w: q, f: 0, fix: 1 }); }
-  // ---- 핸들과 번호판 ----
+  // ---- 핸들 ----
   const wh = new T.Group(), sw = new T.Group(); sw.add(new T.Mesh(new T.TorusGeometry(.14, .017, 8, 26), M.dark), new T.Mesh(mergeGeometries([box(.28, .03, .02, 0, 0, 0), box(.03, .15, .02, 0, -.07, 0), cyl(.045, .03, 0, 0, 0, 'z', 14)].map(one)), M.dark)); wh.add(sw); wh.position.set(st.x, y0 + .13, st.z + .43); wh.rotation.x = .45; g.add(wh);
-  const pt = new T.MeshStandardMaterial({ map: plate(c.plate), roughness: .5 }), pl = new T.Mesh(new T.PlaneGeometry(.46, .115), pt), p2 = new T.Mesh(pl.geometry, pt); pl.position.set(0, .72, -1.87); pl.rotation.y = Math.PI; p2.position.set(0, .64, 1.66); g.add(pl, p2);
   for (const k in B) { if (k == 'misc') { const e = mesh(B[k], new T.MeshStandardMaterial({ color: 0xb99a6c, roughness: .8 })); continue; } const e = mesh(B[k], m[k], g, !/lamp|glass|beacon/.test(k)); if (k == 'glass') { e.renderOrder = 3; e.receiveShadow = false; } }
   return Object.assign(g, { userData: { fans: null, doors: [], sw, door() { }, track, blade: bl, beacon: m.beacon, spec: c, wheels, tail: m.lampR, paint: m.paint, paint2: m.paint2, setColor(i) { const [, a, b] = c.colors[i]; m.paint.color.set(a).multiplyScalar(.9); pd.color.copy(m.paint.color); m.paint2.color.set(b); } } });
 }

@@ -1,8 +1,9 @@
 // 주유소와 기름(배터리) 게이지
 import * as T from 'three';
-import { clamp, lerp, sm } from './map.js?v=170';
-import { vc, ring } from './props.js?v=170';
-import * as X from './tex.js?v=170';
+import { VIP } from './vip.js?v=190';
+import { clamp, lerp, sm } from './map.js?v=190';
+import { vc, ring } from './props.js?v=190';
+import * as X from './tex.js?v=190';
 import { mergeGeometries } from '../vendor/utils/BufferGeometryUtils.js';
 
 // 실제 제주 주유소 자리 (OpenStreetMap). [위도-33, 경도-126] x 10000
@@ -76,10 +77,11 @@ const KMH = 3.6, RANGE = 12000, LOW = .3; // 가득 채우면 게임 거리로 1
 export class Fuel {
   constructor(o) { this.o = o; this.v = new T.Vector3(); this.u = { value: 0 }; this.$ = i => document.getElementById(i); this.f = 1; const e = this.e = document.createElement('div'); e.className = 'far gas'; this.$('bubs').append(e); this.R = ring(this.u, 2.9); this.R.visible = false; o.S.add(this.R); this.S = o.store.get('fuel') || {}; this.k = 0; }
   get ev() { return !!this.o.me?.c.ev; }
+  get free() { return !!VIP[this.o.me?.c.id]; } // VIP 차는 기름도 배터리도 닳지 않는다
   get dry() { return this.f <= 0; }
-  save() { const { me, store } = this.o; if (!me) return; this.S[me.c.id] = +this.f.toFixed(3); store.set('fuel', this.S); }
+  save() { const { me, store } = this.o; if (!me || this.free) return; this.S[me.c.id] = +this.f.toFixed(3); store.set('fuel', this.S); }
   // 새로 출발할 때: 지난번에 남긴 만큼. 렌터카라 적어도 반은 채워 준다
-  start(me) { this.me = me; for (const p of this.o.C.fuels || []) if (p.B?.off) p.B = null; this.f = Math.max(.5, this.S[me.c.id] ?? 1); this.warn = this.f < LOW ? 1 : 0; this.out = 0; this.on = 0; this.full = 0; this.hold = 0; this.fit = 0; this.gauge(1); }
+  start(me) { this.me = me; for (const p of this.o.C.fuels || []) if (p.B?.off) p.B = null; this.f = this.free ? 1 : Math.max(.5, this.S[me.c.id] ?? 1); this.warn = this.f < LOW ? 1 : 0; this.out = 0; this.on = 0; this.full = 0; this.hold = 0; this.fit = 0; this.gauge(1); }
   // 차에 전해지는 힘: 다 떨어지면 천천히만 간다
   limit(i) { const { me } = this.o; if (!this.dry || !me) return i; const top = (me.alt ? 60 : 28) / KMH; return { ...i, gas: me.v > top ? 0 : i.gas * .55 }; }
   spot(p, w = this.ev) { const u = w ? 2.9 : -2.9; let v = -3.1; return [p.ax + p.dx * u + p.lx * v, p.az + p.dz * u + p.lz * v]; }
@@ -89,7 +91,7 @@ export class Fuel {
     const { G, C, me, toast } = this.o; if (me && this.me != me) this.start(me); this.u.value = G.t; if (!me || G.mode != 'drive') { if (this.on) { this.on = 0; this.save(); } if (this.H) this.cable(null); this.show(0); this.R.visible = false; return; } if (this.C != C) { this.C = C; this.n = null; this.nt = 0; }
     if (!this.fit) { this.fit = 1; if (!G.free && G.left) { this.f = Math.max(this.f, Math.min(1, (G.left + (G.via ? G.rest || 0 : 0)) * 1.3 / RANGE)); this.warn = 0; } } // 긴 코스는 끝까지 갈 만큼 채워서 출발한다
     const ev = this.ev, v = Math.abs(me.v), n = this.n = (this.nt = (this.nt || 0) - dt) < 0 || !this.n ? (this.nt = .25, this.nearest()) : this.n && { p: this.n.p, d: Math.hypot(this.n.p.ax - me.x, this.n.p.az - me.z) };
-    if (!this.on) { this.f = Math.max(0, this.f - v * dt / RANGE); if ((this.sv = (this.sv || 0) - dt) < 0) { this.sv = 4; this.save(); } }
+    if (!this.on && !this.free) { this.f = Math.max(0, this.f - v * dt / RANGE); if ((this.sv = (this.sv || 0) - dt) < 0) { this.sv = 4; this.save(); } }
     if (this.f < LOW && !this.warn) { this.warn = 1; toast(`${ev ? '배터리가' : '기름이'} 얼마 안 남았어요!${n ? ` 가까운 주유소 ${this.far(n.d)}` : ''}`, 4.5); this.o.sound.note(880, .16); this.o.sound.note(660, .24, .18); }
     if (this.dry && !this.out) { this.out = 1; toast(`${ev ? '배터리가' : '기름이'} 다 떨어졌어요. 주유소까지 천천히 가요`, 5); }
     this.fill(dt, n, v); this.mark(n); this.gauge();
@@ -97,7 +99,7 @@ export class Fuel {
   fill(dt, n, v) {
     const { me, toast, sound, W } = this.o, ev = this.ev, q = n && n.d < 20 && !n.p.B?.off ? uv(n.p, me.x, me.z) : null, yes = q && Math.abs(q[0]) < 8.5 && q[1] > -6.6 && q[1] < 6.4 && v * KMH < 3 && !me.alt && !me.wet;
     if (!yes) { if (this.on) { this.on = 0; this.cable(null); this.save(); } this.hold = 0; if (!q) this.full = 0; return; } if (this.full) return; this.hold += dt; if (this.hold < .4) return;
-    if (this.f > .985 && !this.on) { this.full = 1; toast(ev ? '배터리가 이미 가득해요!' : '기름이 이미 가득해요!', 2); return; }
+    if (this.f > .985 && !this.on) { this.full = 1; toast(this.free ? 'VIP 차는 기름을 넣지 않아도 돼요!' : ev ? '배터리가 이미 가득해요!' : '기름이 이미 가득해요!', 2); return; }
     if (!this.on) { this.on = 1; this.k = 0; this.cable(n.p, q); toast(ev ? '충전하는 중이에요. 잠깐만 기다려요' : '기름을 넣는 중이에요. 잠깐만 기다려요', 6); sound.hop(0); }
     this.f = Math.min(1, this.f + dt / 6); if ((this.k -= dt) < 0) { this.k = .3; sound.note(ev ? 520 + this.f * 420 : 300 + this.f * 260, .1, 0, ev ? 'sine' : 'triangle', .09); }
     if (this.f >= .999) { this.f = 1; this.on = 0; this.full = 1; this.warn = this.out = 0; this.cable(null); this.save(); toast(ev ? '충전 끝! 배터리가 가득 찼어요' : '가득 찼어요! 이제 출발해요', 3); for (const [f, w] of [[784, 0], [988, .1], [1318, .2]]) sound.note(f, .35, w, 'triangle', .15); } else if (this.f > LOW) this.warn = this.out = 0;
@@ -109,11 +111,11 @@ export class Fuel {
   }
   // 얼마 없을 때는 가까운 주유소를 화면에 알려 준다. 노란 원은 세울 자리
   mark(n) {
-    const { me, C, cam, V } = this.o, r = this.R, near = n && n.d < 130 && !n.p.B?.off && this.f < .985 && !me.alt && !me.wet; r.visible = !!near; if (near) { const [x, z] = this.spot(n.p); r.position.set(x, C.land(x, z) + .75, z); }
+    const { me, C, cam, V } = this.o, r = this.R, near = n && !this.free && n.d < 130 && !n.p.B?.off && this.f < .985 && !me.alt && !me.wet; r.visible = !!near; if (near) { const [x, z] = this.spot(n.p); r.position.set(x, C.land(x, z) + .75, z); }
     let s = 0; if (n && this.f < LOW + .03 && !this.on && n.d > 14 && n.d < 9000) { const k = Math.min(1, 500 / n.d), c = cam.position, p = this.v.set(lerp(c.x, n.p.ax, k), lerp(c.y, n.p.y + 9, k), lerp(c.z, n.p.az, k)).project(cam); let x = p.x, b = p.z >= 1; if (b) x = x > 0 ? -1.2 : 1.2; const t = `${this.ev ? '충전' : '주유소'} ${this.far(n.d)}`; if (this.e.textContent != t) this.e.textContent = t; s = 1; this.e.style.transform = `translate(${clamp((x + 1) / 2 * V.w, V.w * .3, V.w * .7)}px,${clamp((1 - (b ? .3 : p.y)) / 2 * V.h, 150, V.h * .5)}px) translate(-50%,-100%)`; this.e.dataset.d = x < -.42 ? 'l' : x > .42 ? 'r' : ''; } this.show(s);
   }
   show(s) { if (s != this.sh) { this.sh = s; this.e.classList.toggle('on', !!s); } }
-  gauge(all) { const g = this.$('fuel'), p = Math.ceil(this.f * 100), c = (this.ev ? 'ev' : '') + (this.on ? ' in' : this.f < .1 ? ' low out' : this.f < LOW ? ' low' : ''); if (all || p != this.gp) { this.gp = p; this.$('fuelB').style.width = p + '%'; g.setAttribute('aria-label', `${this.ev ? '배터리' : '기름'} ${p}%`); } if (all || c != this.gc) { this.gc = c; g.className = c.trim(); } }
+  gauge(all) { const g = this.$('fuel'), p = Math.ceil(this.f * 100), c = (this.ev ? 'ev' : '') + (this.free ? ' free' : this.on ? ' in' : this.f < .1 ? ' low out' : this.f < LOW ? ' low' : ''); if (all || p != this.gp) { this.gp = p; this.$('fuelB').style.width = p + '%'; g.setAttribute('aria-label', this.free ? '기름 걱정 없음' : `${this.ev ? '배터리' : '기름'} ${p}%`); } if (all || c != this.gc) { this.gc = c; g.className = c.trim(); } }
   // 작은 지도의 주유소
   map(g, f, w, h, r = 6.5, L = this.o.C.fuels) { for (const p of L || []) { if (p.B?.off) continue; const [x, y] = f(p.ax, p.az); if (x < 3 || y < 3 || x > w - 3 || y > h - 3) continue; g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, r + 1.6, 0, 7); g.fill(); g.fillStyle = '#1f8f92'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); if (r < 5) continue; g.fillStyle = '#fff'; g.fillRect(x - 3, y - 3.6, 4.4, 7.2); g.fillRect(x + 1.4, y - 1.8, 2, 1.2); g.fillRect(x + 2.6, y - 1.8, 1, 4.4); } }
 }

@@ -1,8 +1,8 @@
 // 한라산 꼭대기: 백록담 분화구와 전망대
 import * as T from 'three';
-import { clamp, lerp, sm, rng } from './map.js?v=170';
-import * as X from './tex.js?v=170';
-import { Trails, trailD } from './trail.js?v=170';
+import { clamp, lerp, sm, rng } from './map.js?v=190';
+import * as X from './tex.js?v=190';
+import { Trails, trailD } from './trail.js?v=190';
 
 // 분화구 가운데와 크기, 물 높이, 전망대 자리(동쪽 능선)
 export const CR = { x: -637, z: 822, a: 104, b: 80, floor: 1023.2, rim: 1043, lake: 1024 }, DECK = { x: -526, z: 826, y: 1052, r: 20 };
