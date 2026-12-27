@@ -6,7 +6,7 @@
   const { ctx, W, still } = SGJ;
 
   const key = new Image();
-  key.src = 'img/title.webp?v=7';
+  key.src = 'img/title.webp?v=8';
 
   // 그림 안에서 바다가 보이는 자리 (가로, 세로 비율)
   const SEA = [0.3, 0.96, 0.428, 0.462];

@@ -52,6 +52,7 @@
     SGJ.ui.setDock('none');
 
     const unlocked = SGJ.progress.unlocked;
+    if (!unlocked) SGJ.intro.load(); // 처음 온 사람은 여는 영상을 미리 받아 둬요
     const canContinue = unlocked > 0 && unlocked < CHAPTERS.length;
     const continueChapter = canContinue ? CHAPTERS[unlocked] : null;
 

@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -53,18 +53,19 @@
         </div>
       </header>
 
-      <!-- 인트로 컷신 HUD -->
+      <!-- 여는 이야기: 세로 애니메이션과 자막 -->
       <div id="introHud" class="intro-hud hidden">
-        <div class="intro-top">
-          <div id="introDots" class="intro-dots" aria-label="장면 진행"></div>
-          <button id="btnSkipIntro" class="pill-btn ghost-dark" type="button">건너뛰기 ▸</button>
+        <div id="introFilm" class="intro-film">
+          <video id="introVideo" playsinline preload="none" disablepictureinpicture aria-hidden="true"></video>
+          <img id="introStill" alt="">
         </div>
-        <div id="introDialogBox" class="intro-dialog" role="button" tabindex="0" aria-label="다음 대사 보기">
-          <div class="intro-speaker-row">
-            <span id="introSpeaker" class="speaker-tag">나레이션</span>
-            <span class="tap-hint">터치하여 계속 ▾</span>
-          </div>
-          <p id="introText" class="intro-text"></p>
+        <div class="intro-top">
+          <div id="introDots" class="intro-dots" role="img" aria-label="장면 진행"></div>
+          <button id="btnSkipIntro" class="intro-skip" type="button">건너뛰기</button>
+        </div>
+        <div class="intro-bottom">
+          <p id="introText" class="intro-text" aria-live="polite"></p>
+          <small class="tap-hint">화면을 누르면 다음 장면</small>
         </div>
       </div>
 
@@ -82,7 +83,7 @@
           <div class="puzzle-right-stack">
             <div class="hero-picker" id="puzzleHeroPicker" aria-label="앞장 캐릭터 선택">
               <button class="hero-chip" data-hero="0" type="button">
-                <img src="img/hero/sudal_face.webp?v=4" alt="수달">
+                <img src="img/hero/sudal_face.webp?v=5" alt="수달">
                 <span>수달</span>
               </button>
               <button class="hero-chip" data-hero="1" type="button">
@@ -107,12 +108,12 @@
       <section id="shooterControls" class="bottom-dock shooter-dock hidden" aria-label="액션 조작">
         <div class="shooter-left-dock">
           <button id="btnShootSwap" class="circle-btn swap-circle" type="button" aria-label="앞장 바꾸기">
-            <img id="swapLeadImg" src="img/hero/sudal_face.webp?v=4" alt="">
+            <img id="swapLeadImg" src="img/hero/sudal_face.webp?v=5" alt="">
             <span class="circle-label">교대</span>
           </button>
           <div class="mini-party" id="shooterHeroPicker" aria-label="캐릭터 바로 선택">
             <button class="mini-hero" data-hero="0" type="button" title="수달">
-              <img src="img/hero/sudal_face.webp?v=4" alt="수달">
+              <img src="img/hero/sudal_face.webp?v=5" alt="수달">
             </button>
             <button class="mini-hero" data-hero="1" type="button" title="해달">
               <img src="img/hero/haedal_face.webp?v=4" alt="해달">
@@ -139,14 +140,14 @@
     </main>
   </div>
 
-  <script src="js/core.js?v=7"></script>
-  <script src="js/intro.js?v=7"></script>
-  <script src="js/puzzle.js?v=7"></script>
-  <script src="js/art.js?v=7"></script>
-  <script src="js/sound.js?v=7"></script>
-  <script src="js/foes.js?v=7"></script>
-  <script src="js/shooter.js?v=7"></script>
-  <script src="js/title.js?v=7"></script>
-  <script src="js/main.js?v=7"></script>
+  <script src="js/core.js?v=8"></script>
+  <script src="js/intro.js?v=8"></script>
+  <script src="js/puzzle.js?v=8"></script>
+  <script src="js/art.js?v=8"></script>
+  <script src="js/sound.js?v=8"></script>
+  <script src="js/foes.js?v=8"></script>
+  <script src="js/shooter.js?v=8"></script>
+  <script src="js/title.js?v=8"></script>
+  <script src="js/main.js?v=8"></script>
 </body>
 </html>
