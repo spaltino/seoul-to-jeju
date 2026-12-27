@@ -61,14 +61,14 @@
   const D = {
     /* 서울 */
     pigeon: {
-      n: '비둘기 전투기', hp: 20, r: 21, w: 72, sc: 120, air: 1, s: 1,
+      n: '꼬마 비둘기', hp: 20, r: 21, w: 82, sc: 120, air: 1, s: 1,
       up(e, dt) {
         fly(e, dt, e.turn ? 0 : 46);
         if ((e.cd -= dt) < 0 && canFire(e)) { e.cd = 99; aim(e.x, e.y + 20, 185 + G.st * 12, 1, 0, 'red', 6); }
       }
     },
     taxi: {
-      n: '택시 전차', hp: 125, r: 28, w: 62, sc: 320, s: 2,
+      n: '방긋 택시', hp: 125, r: 28, w: 68, sc: 320, s: 2,
       up(e, dt) {
         if (e.rush) {
           if (e.warn > 0) { e.warn -= dt; e.y = -70; return; }
@@ -83,7 +83,7 @@
       }
     },
     bin: {
-      n: '쓰레기통 미사일 전차', hp: 190, r: 31, w: 74, sc: 450, s: 2,
+      n: '뾰로통 쓰레기통', hp: 190, r: 31, w: 74, sc: 450, s: 2,
       up(e, dt) {
         roll(e, dt, -8);
         if ((e.cd -= dt) < 0 && canFire(e)) {
@@ -93,7 +93,7 @@
       }
     },
     crow: {
-      n: '까마귀 공격헬기', hp: 150, r: 29, w: 92, sc: 420, air: 1, rotor: 1, s: 2,
+      n: '바람개비 까마귀', hp: 150, r: 29, w: 102, sc: 420, air: 1, s: 2,
       up(e, dt) {
         hover(e, dt, e.ty, 74, 6.5);
         if ((e.cd -= dt) < 0 && canFire(e)) { e.cd = 1.55; aim(e.x, e.y + 34, 205, 3, 0.24, 'pink', 6); }
@@ -101,7 +101,7 @@
     },
     /* 대전 */
     cleaner: {
-      n: '청소 로봇 호버탱크', hp: 170, r: 31, w: 84, sc: 430, air: 1, s: 2,
+      n: '반짝 청소 로봇', hp: 170, r: 31, w: 84, sc: 430, air: 1, s: 2,
       up(e, dt) {
         hover(e, dt, e.ty, 92, 7);
         if ((e.cd -= dt) < 0 && canFire(e)) {
@@ -112,7 +112,7 @@
       }
     },
     bun: {
-      n: '톱니 튀김빵', hp: 85, r: 30, w: 74, sc: 300, air: 1, spin: 5, s: 2,
+      n: '데굴데굴 튀김빵', hp: 85, r: 30, w: 72, sc: 300, air: 1, spin: 5, s: 2,
       up(e, dt) {
         e.x += e.vx * dt;
         e.y += (e.vy || 105) * dt;
@@ -120,14 +120,14 @@
       }
     },
     mini: {
-      n: '꼬마 톱니빵', im: 'bun', hp: 24, r: 18, w: 48, sc: 130, air: 1, spin: 9, s: 1,
+      n: '꼬마 튀김빵', im: 'bun', hp: 24, r: 18, w: 48, sc: 130, air: 1, spin: 9, s: 1,
       up(e, dt) {
         fly(e, dt, e.turn ? 0 : 70);
         if ((e.cd -= dt) < 0 && canFire(e)) { e.cd = 99; aim(e.x, e.y + 14, 195, 1, 0, 'pink', 6); }
       }
     },
     drill: {
-      n: '두더지 드릴 전차', hp: 230, r: 31, w: 74, sc: 480, s: 2,
+      n: '두더지 자동차', hp: 230, r: 31, w: 72, sc: 480, s: 2,
       up(e, dt) {
         if (e.warn > 0) { e.warn -= dt; e.y = -80; return; }
         // 멈칫했다가 드릴을 앞세워 돌진
@@ -137,7 +137,7 @@
       }
     },
     sat: {
-      n: '레이저 위성', hp: 145, r: 26, w: 108, sc: 480, air: 1, s: 2,
+      n: '동글눈 위성', hp: 145, r: 26, w: 112, sc: 480, air: 1, s: 2,
       up(e, dt) {
         hover(e, dt, e.ty, 40, 8);
         if ((e.cd -= dt) < 0 && canFire(e)) {
@@ -148,7 +148,7 @@
     },
     /* 대구 */
     furnace: {
-      n: '용광로 드론', hp: 66, r: 25, w: 64, sc: 240, air: 1, hot: 1, s: 2,
+      n: '꾸벅꾸벅 화덕', hp: 66, r: 25, w: 64, sc: 240, air: 1, hot: 1, s: 2,
       up(e, dt) {
         e.y += 120 * dt;
         e.x += cl(G.p.x - e.x, -78, 78) * dt;
@@ -157,7 +157,7 @@
       die(e) { if (canFire(e)) ring(e.x, e.y, 6, 120, e.t, 'red', 6); }
     },
     apple: {
-      n: '사과 폭탄', hp: 48, r: 25, w: 70, sc: 220, air: 1, s: 2,
+      n: '볼빵빵 사과', hp: 48, r: 25, w: 82, sc: 220, air: 1, s: 2,
       up(e, dt) {
         e.y += (e.y < e.ty ? 165 : 26) * dt;
         e.rot = Math.sin(e.t * 4 + e.ph) * 0.16;
@@ -169,14 +169,14 @@
       }
     },
     cicada: {
-      n: '매미 스텔스기', hp: 44, r: 23, w: 78, sc: 200, air: 1, s: 1,
+      n: '아기 매미', hp: 44, r: 23, w: 86, sc: 200, air: 1, s: 1,
       up(e, dt) {
         fly(e, dt, e.turn ? 0 : 150);
         if ((e.cd -= dt) < 0 && canFire(e)) { e.cd = 2.2; for (const s of [-1, 1]) shot(e.x + s * 14, e.y + 26, DOWN, 230, 'violet', 6, { needle: 1 }); }
       }
     },
     fan: {
-      n: '선풍기 전차', hp: 260, r: 33, w: 82, sc: 520, s: 2,
+      n: '빙글 선풍기', hp: 260, r: 33, w: 78, sc: 520, s: 2,
       up(e, dt) {
         roll(e, dt, -14);
         if ((e.cd -= dt) < 0 && canFire(e)) { e.cd = 0.17; e.sp = (e.sp || 0) + 0.36; for (const k of [0, PI]) shot(e.x, e.y, e.sp + k, 135, 'cyan', 6); }
@@ -184,14 +184,14 @@
     },
     /* 부산 앞바다 */
     gull: {
-      n: '갈매기 전투기', hp: 34, r: 23, w: 80, sc: 180, air: 1, s: 1,
+      n: '뒤뚱 갈매기', hp: 34, r: 23, w: 86, sc: 180, air: 1, s: 1,
       up(e, dt) {
         fly(e, dt, e.turn ? 0 : 60);
         if ((e.cd -= dt) < 0 && canFire(e)) { e.cd = 99; aim(e.x, e.y + 24, 235, 2, 0.16, 'pink', 6, { needle: 1 }); }
       }
     },
     jelly: {
-      n: '해파리 전기 드론', hp: 150, r: 28, w: 78, sc: 380, air: 1, s: 2,
+      n: '말랑 해파리', hp: 150, r: 28, w: 76, sc: 380, air: 1, s: 2,
       up(e, dt) {
         e.y += (62 + Math.sin(e.t * 3.4) * 42) * dt;
         e.x += Math.sin(e.t * 1.6 + e.ph) * 46 * dt;
@@ -200,7 +200,7 @@
       }
     },
     crab: {
-      n: '꽃게 전차', hp: 280, r: 34, w: 96, sc: 560, s: 2,
+      n: '집게 꽃게', hp: 280, r: 34, w: 98, sc: 560, s: 2,
       up(e, dt) {
         e.y += 52 * dt;
         e.x += e.vx * dt;
@@ -210,7 +210,7 @@
       }
     },
     puffer: {
-      n: '복어 기뢰', hp: 105, r: 27, w: 66, sc: 320, air: 1, s: 2,
+      n: '통통 복어', hp: 105, r: 27, w: 78, sc: 320, air: 1, s: 2,
       up(e, dt) {
         e.y += 78 * dt;
         e.x += Math.sin(e.t * 1.4 + e.ph) * 30 * dt;
@@ -226,7 +226,7 @@
 
     /* ---------- 중간 보스 4종 ---------- */
     m_bus: {
-      n: '장갑 이층버스', hp: 2300, r: 52, w: 118, sc: 3000, mid: 1, s: 3,
+      n: '심통 난 이층버스', hp: 2300, r: 52, w: 118, sc: 3000, mid: 1, s: 3,
       up(e, dt) {
         midMove(e, dt, 190, 96);
         if (!e.on) return;
@@ -238,7 +238,7 @@
       }
     },
     m_rocket: {
-      n: '로켓 발사 크롤러', hp: 4200, r: 58, w: 142, sc: 3600, mid: 1, s: 3,
+      n: '우당탕 로켓', hp: 4200, r: 58, w: 120, sc: 3600, mid: 1, s: 3,
       up(e, dt) {
         midMove(e, dt, 195, 70);
         if (!e.on) return;
@@ -250,7 +250,7 @@
       }
     },
     m_twin: {
-      n: '쌍둥이 용광로 폭격기', hp: 4000, r: 62, w: 182, sc: 4200, mid: 1, air: 1, s: 3,
+      n: '쌍둥이 화덕', hp: 4000, r: 62, w: 182, sc: 4200, mid: 1, air: 1, s: 3,
       up(e, dt) {
         midMove(e, dt, 180, 84);
         if (!e.on) return;
@@ -264,13 +264,13 @@
       }
     },
     m_sub: {
-      n: '상어 잠수함', hp: 6400, r: 54, w: 108, sc: 5000, mid: 1, s: 3,
+      n: '꼬마 상어 잠수함', hp: 6400, r: 54, w: 150, sc: 5000, mid: 1, s: 3,
       up(e, dt) {
         midMove(e, dt, 205, 104);
         if (!e.on) return;
         if ((e.cd -= dt) < 0) {
           e.k = (e.k || 0) + 1;
-          if (e.k % 3 === 0) { e.cd = 2.3; laser({ of: e, oy: 74, ang: DOWN, w: 40, warn: 0.95, life: 0.9 }); }
+          if (e.k % 3 === 0) { e.cd = 2.3; laser({ of: e, oy: 10, ang: DOWN, w: 40, warn: 0.95, life: 0.9 }); }
           else { e.cd = 1.25; for (const s of [-1, 1]) for (let i = 0; i < 4; i++) shot(e.x + s * 26, e.y - 40 + i * 26, DOWN + s * (0.15 + i * 0.26), 175, 'pink', 7); aim(e.x, e.y + 70, 240, 1, 0, 'red', 8); }
         }
       }
@@ -349,7 +349,7 @@
     const cap = i => (o.cap && i === (n >> 1) ? { cap: 1 } : {});
     if (form === 'mid') {
       make(k, Object.assign({ x: W / 2, y: d.mid ? -120 : -60, ty: 165, vx: 80 }, cap(0)));
-      if (d.mid) { api.say(`⚠ ${d.n} 출현!`, 1.8); SGJ.snd.siren(); }
+      if (d.mid) { api.say(`⚠ ${d.n} 등장!`, 1.8); SGJ.snd.siren(); }
       return;
     }
     if (form === 'rush') {
@@ -423,7 +423,7 @@
       if (b.i % 2) aim(b.x, b.y + b.w * 0.3, 210, 3, 0.2, 'pink', 7);
       for (const s of [-1, 1]) { const [x, y] = at(b, s * 0.42, 0.1); for (let i = 0; i < 3; i++) shot(x, y, DOWN + R(-0.75, 0.75), R(130, 240), 'red', R(6, 10)); }
     })],
-    mouth: [3.2, (b, t, dt, first) => { if (first) { const [, y] = at(b, 0, 0.06); laser({ of: b, oy: y - b.y, ang: DOWN, w: 74, warn: 1.1, life: 1.5 }); b.slow = 1; } if (t > 1.1 && t < 2.6) every(b, 'q', 0.3, dt, () => { for (const s of [-1, 1]) aim(b.x + s * b.w * 0.36, b.y, 190, 1, 0, 'red', 7); }); if (t > 2.9) b.slow = 0; }],
+    mouth: [3.2, (b, t, dt, first) => { if (first) { const [, y] = at(b, 0, 0.11); laser({ of: b, oy: y - b.y, ang: DOWN, w: 74, warn: 1.1, life: 1.5 }); b.slow = 1; } if (t > 1.1 && t < 2.6) every(b, 'q', 0.3, dt, () => { for (const s of [-1, 1]) aim(b.x + s * b.w * 0.36, b.y, 190, 1, 0, 'red', 7); }); if (t > 2.9) b.slow = 0; }],
     /* 불볕 해님 */
     spiral: [3.8, (b, t, dt) => every(b, 'q', 0.095, dt, () => {
       b.sp = (b.sp || 0) + (b.ph > 1 ? 0.19 : 0.23);
@@ -452,30 +452,30 @@
       for (let x = 18; x < W; x += 34) if (Math.abs(x - gap) > 54) G.eb.push({ x, y: -12, vx: 0, vy: 185, r: 7, c: 'violet', needle: 1 });
     })],
     beak: [4, (b, t, dt, first) => {
-      if (first) { const s = G.p.x < b.x ? 1 : -1; laser({ of: b, oy: b.w * 0.42, ang: DOWN + s * -0.62, w: 56, warn: 1.15, life: 2.3, spin: s * 0.5 }); b.slow = 1; }
+      if (first) { const s = G.p.x < b.x ? 1 : -1; laser({ of: b, oy: b.w * -0.12, ang: DOWN + s * -0.62, w: 56, warn: 1.15, life: 2.3, spin: s * 0.5 }); b.slow = 1; }
       if (t > 3.7) b.slow = 0;
     }]
   };
 
   const BOSS = {
     pigeonB: {
-      n: '야근하는 대왕 비둘기', im: 'b_pigeon', hp: 13500, w: 322, air: 1,
-      hit: [[0, 0.02, 0.15], [0, 0.26, 0.1], [0, -0.22, 0.1], [-0.2, -0.02, 0.1], [0.2, -0.02, 0.1], [-0.35, -0.08, 0.09], [0.35, -0.08, 0.09]],
+      n: '야근하는 대왕 비둘기', im: 'b_pigeon', hp: 13500, w: 340, air: 1,
+      hit: [[0, 0.12, 0.2], [0, -0.17, 0.12], [-0.25, -0.05, 0.1], [0.25, -0.05, 0.1], [-0.37, -0.1, 0.09], [0.37, -0.1, 0.09]],
       pat: [[P.wingGuns, P.fan('pink', 5, 190), P.feather], [P.dive, P.feather, P.minion('pigeon', 5), P.wingGuns], [P.dive, P.feather, P.fan('pink', 7, 215), P.wingGuns]]
     },
     bread: {
       n: '줄 서다 화난 대왕 튀김빵', im: 'b_bread', hp: 18000, w: 300, air: 1,
-      hit: [[0, 0, 0.34], [-0.42, 0, 0.09], [0.42, 0, 0.09]],
+      hit: [[0, 0.05, 0.33], [-0.43, 0.01, 0.08], [0.43, 0.01, 0.08]],
       pat: [[P.octo, P.oil, P.minion('bun', 3)], [P.mouth, P.octo, P.oil], [P.mouth, P.octo, P.minion('bun', 4), P.oil]]
     },
     sun: {
-      n: '대프리카 불볕 해님', im: 'b_sun', hp: 23000, w: 306, air: 1, spin: 0.35,
+      n: '대프리카 불볕 해님', im: 'b_sun', hp: 23000, w: 306, air: 1, sway: 0.16,
       hit: [[0, 0, 0.3], [0, 0, 0.42]],
       pat: [[P.spiral, P.flare, P.minion('furnace', 4)], [P.rays, P.spiral, P.minion('apple', 4)], [P.rays, P.flare, P.spiral]]
     },
     gullB: {
       n: '과자 뺏는 대왕 갈매기', im: 'b_gull', hp: 28000, w: 330, air: 1,
-      hit: [[0, 0.05, 0.14], [0, 0.29, 0.09], [0, -0.2, 0.13], [-0.22, -0.02, 0.1], [0.22, -0.02, 0.1], [-0.37, -0.1, 0.09], [0.37, -0.1, 0.09]],
+      hit: [[0, 0.15, 0.22], [0, -0.2, 0.13], [-0.27, -0.1, 0.1], [0.27, -0.1, 0.1], [-0.39, -0.18, 0.09], [0.39, -0.18, 0.09]],
       pat: [[P.broadside, P.rockets, P.fan('red', 6, 205)], [P.beak, P.broadside, P.curtain, P.minion('gull', 6)], [P.dive, P.beak, P.curtain, P.rockets, P.broadside]]
     }
   };
@@ -504,7 +504,8 @@
   function bossUp(B, dt) {
     B.t += dt;
     B.fl -= dt;
-    if (B.d.spin) B.rot += B.d.spin * (1 + B.ph * 0.5) * dt;
+    // 해님은 얼굴이 뒤집히지 않게 좌우로 갸우뚱해요
+    if (B.d.sway) B.rot = Math.sin(B.t * (1.4 + B.ph * 0.6)) * B.d.sway;
     if (B.y < B.ty && !B.in) { B.y += 150 * dt; if (B.y >= B.ty) B.in = 1; return; }
     const ph = B.hp < B.max * 0.33 ? 2 : B.hp < B.max * 0.67 ? 1 : 0;
     if (ph !== B.ph) {
@@ -522,7 +523,7 @@
       const tx = W / 2 + Math.sin(B.bt * 0.72) * (W / 2 - B.w * 0.36);
       B.x += (tx - B.x) * Math.min(1, dt * 3);
       B.y += (B.ty + Math.sin(B.bt * 1.3) * 9 - B.y) * Math.min(1, dt * 3);
-      if (!B.d.spin) B.rot = Math.cos(B.bt * 0.72) * -0.045;
+      if (!B.d.sway) B.rot = Math.cos(B.bt * 0.72) * -0.045;
     }
     if (B.rest > 0) { B.rest -= dt; return; }
     const list = B.d.pat[B.ph];

@@ -4,7 +4,7 @@
   /* 새 적·보스 그림과 폭발, 빛 효과를 불러오고 그리는 곳이에요. */
   const SGJ = window.SGJ;
   const { ctx } = SGJ;
-  const VER = '2';
+  const VER = '5';
 
   const NAMES = [
     'pigeon', 'taxi', 'bin', 'crow',
