@@ -47,7 +47,8 @@
       miniBest: [null, null, null, null],
       miniBonus: [false, false, false, false], // 각 미니게임(0..3) 목표시간 이내 클리어 시 대응 본게임 에너지 +5
       miniScore: [0, 0, 0, 0], // 각 미니게임에서 지금까지 받은 최고 점수 (재도전 시 차액만 더해요)
-      mats: [0, 0, 0, 0]
+      mats: [0, 0, 0, 0],
+      noMini: false // '미니게임 없이 바로'로 시작하면 본게임 네 판만 이어져요
     }
   };
 
@@ -160,6 +161,7 @@
         if (Array.isArray(data.miniBonus) && data.miniBonus.length === 4) SGJ.progress.miniBonus = data.miniBonus;
         if (Array.isArray(data.mats) && data.mats.length === 4) SGJ.progress.mats = data.mats;
         if (Array.isArray(data.miniScore) && data.miniScore.length === 4) SGJ.progress.miniScore = data.miniScore;
+        if (typeof data.noMini === 'boolean') SGJ.progress.noMini = data.noMini;
         if (typeof data.muted === 'boolean') SGJ.muted = data.muted;
       } catch (e) {}
     },
@@ -173,6 +175,7 @@
           miniBonus: SGJ.progress.miniBonus,
           mats: SGJ.progress.mats,
           miniScore: SGJ.progress.miniScore,
+          noMini: SGJ.progress.noMini,
           muted: SGJ.muted
         }));
       } catch (e) {}
@@ -184,6 +187,7 @@
       SGJ.progress.miniBonus = [false, false, false, false];
       SGJ.progress.mats = [0, 0, 0, 0];
       SGJ.progress.miniScore = [0, 0, 0, 0];
+      SGJ.progress.noMini = false;
       this.save();
     }
   };

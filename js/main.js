@@ -43,6 +43,23 @@
       </div>`;
   }
 
+  // 지금까지 연 판 다음에 할 판: 미니게임 없이 시작했으면 미니게임을 건너뛰어요
+  function nextStop(i) {
+    return SGJ.progress.noMini && CHAPTERS[i] && CHAPTERS[i].type === 'puzzle' ? i + 1 : i;
+  }
+
+  function startGame() {
+    SGJ.progress.noMini = false;
+    SGJ.store.save();
+    startIntro();
+  }
+
+  function startNoMini() {
+    SGJ.progress.noMini = true;
+    SGJ.store.save();
+    startChapter(FIRST_MAIN);
+  }
+
   function showTitle() {
     mode = 'title';
     paused = false;
@@ -54,7 +71,8 @@
     const unlocked = SGJ.progress.unlocked;
     if (!unlocked) SGJ.intro.load(); // 처음 온 사람은 여는 영상을 미리 받아 둬요
     const canContinue = unlocked > 0 && unlocked < CHAPTERS.length;
-    const continueChapter = canContinue ? CHAPTERS[unlocked] : null;
+    const resume = nextStop(unlocked);
+    const continueChapter = canContinue ? CHAPTERS[resume] : null;
 
     const html = `
       <div class="title-hero-head">
@@ -65,7 +83,7 @@
         </h1>
       </div>
       <div class="title-bottom-panel">
-        ${unlocked > 0 ? titleRouteHTML(Math.min(unlocked, CHAPTERS.length)) : ''}
+        ${unlocked > 0 ? titleRouteHTML(Math.min(resume, CHAPTERS.length)) : ''}
         <div class="modal-actions-slot"></div>
       </div>
     `;
@@ -76,7 +94,7 @@
         label: '이어하기',
         sub: `${continueChapter.badge.replace('MINI', '미니').replace('MAIN', '본게임')} · ${continueChapter.short}`,
         variant: 'primary',
-        onClick: () => startChapter(unlocked)
+        onClick: () => startChapter(resume)
       });
       buttons.push({
         label: '처음부터',
@@ -84,17 +102,16 @@
         onClick: confirmRestart
       });
     } else {
-      // 슈팅부터 바로 즐기거나, 이야기와 미니게임부터 차근차근
+      // 이야기와 미니게임부터 차근차근, 또는 본게임만 바로
       buttons.push({
-        label: '본게임 바로 출발!',
-        sub: '슈팅',
+        label: '게임 시작!',
         variant: 'primary',
-        onClick: () => startChapter(FIRST_MAIN)
+        onClick: startGame
       });
       buttons.push({
-        label: '미니게임부터',
+        label: '미니게임 없이 바로',
         variant: 'secondary',
-        onClick: () => startIntro()
+        onClick: startNoMini
       });
     }
     buttons.push({
@@ -118,7 +135,15 @@
           variant: 'primary',
           onClick: () => {
             SGJ.store.resetRun();
-            startIntro();
+            startGame();
+          }
+        },
+        {
+          label: '미니게임 없이 처음부터',
+          variant: 'secondary',
+          onClick: () => {
+            SGJ.store.resetRun();
+            startNoMini();
           }
         },
         { label: '취소', variant: 'secondary', onClick: showTitle }
@@ -143,7 +168,7 @@
       `,
       ...CHAPTERS.map(ch => {
         const cleared = SGJ.ui.chapterDone(ch.id);
-        const locked = ch.id > unlocked && ch.id !== FIRST_MAIN;
+        const locked = ch.id > unlocked && ch.id !== FIRST_MAIN && ch.id !== nextStop(unlocked);
         const pick = unlocked === 0 && !locked;
         const tagCls = ch.type === 'puzzle' ? 'puzzle' : '';
         const pairIdx = ch.type === 'puzzle' ? ch.puzzleIdx : ch.shootIdx;
@@ -359,7 +384,7 @@
 
       SGJ.ui.showModal(
         `<h2 id="modalTitle">드디어 제주 도착!</h2>
-         <p>미니게임 4판과 본게임 4판을 모두 완주하고 셋이 함께 살 튼튼한 제주 집을 지었어요! (타임 보너스 ${bonusCnt}/4 달성)</p>
+         <p>${SGJ.progress.noMini ? '본게임 4판을' : '미니게임 4판과 본게임 4판을'} 모두 완주하고 셋이 함께 살 튼튼한 제주 집을 지었어요!${SGJ.progress.noMini && !bonusCnt ? '' : ` (타임 보너스 ${bonusCnt}/4 달성)`}</p>
          <div class="mat-summary">
            <span class="mat-pill">나뭇가지 ${mi[0] ?? 0}</span>
            <span class="mat-pill">조약돌 ${mi[1] ?? 0}</span>
@@ -392,17 +417,18 @@
       return;
     }
 
-    const nextChapter = (shootIdx + 1) * 2; // 다음 미니게임(2/3/4판)
-    const nextMini = CHAPTERS[nextChapter];
+    const nextChapter = nextStop((shootIdx + 1) * 2); // 다음 미니게임(2/3/4판), 미니게임 없이 하면 다음 본게임
+    const next = CHAPTERS[nextChapter];
+    const isMini = next.type === 'puzzle';
 
     SGJ.ui.showModal(
       `<h2 id="modalTitle">${s.name} 통과!</h2>
        ${SGJ.ui.routeHTML(nextChapter)}
-       <p>보스 「${SGJ.shooter.BOSS[s.boss].n}」 격파!<br>${g.firstClear ? `${s.mat} ${g.mats[shootIdx]}개를 챙겼어요.` : '이미 깬 판이라 점수와 재료 기록은 그대로예요.'}<br>다음 도시로 가기 전에 <b>${nextMini.name}</b> 미니게임에 도전해요!</p>
+       <p>보스 「${SGJ.shooter.BOSS[s.boss].n}」 격파!<br>${g.firstClear ? `${s.mat} ${g.mats[shootIdx]}개를 챙겼어요.` : '이미 깬 판이라 점수와 재료 기록은 그대로예요.'}<br>${isMini ? `다음 도시로 가기 전에 <b>${next.name}</b> 미니게임에 도전해요!` : `다음은 <b>${next.name}</b> 구간이에요!`}</p>
        <div class="modal-actions-slot"></div>`,
       [
         {
-          label: `${nextMini.badge} · ${nextMini.name} (미니게임)`,
+          label: isMini ? `${next.badge} · ${next.name} (미니게임)` : `${next.badge} · ${next.name} 출발!`,
           variant: 'primary',
           onClick: () => startChapter(nextChapter)
         }
