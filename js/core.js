@@ -86,12 +86,13 @@
       c: '#3b9fd6',
       paw: '#2f86bd',
       spd: 340,
-      atk: '조약돌',
+      atk: '조약돌 발칸',
+      short: '발칸',
       rate: 0.15,
       puzzleSkill: '강물을 헤엄쳐 건너요',
-      info: '조약돌을 빠르게 던져요. 셋 중에 제일 빨라요.',
+      info: '불붙은 조약돌을 부채꼴로 퍼부어요. 셋 중에 제일 빨라요.',
       sp: '물보라 소용돌이',
-      spInfo: '화면의 적을 한꺼번에 쓸어요'
+      spInfo: '총알을 삼키고 화면의 적을 한꺼번에 쓸어요'
     },
     {
       k: 'haedal',
@@ -103,12 +104,13 @@
       c: '#f08fb0',
       paw: '#d9789a',
       spd: 290,
-      atk: '물방울',
+      atk: '물줄기 레이저',
+      short: '레이저',
       rate: 0.24,
       puzzleSkill: '깊은 바다를 헤엄쳐요',
-      info: '물방울을 세 갈래로 쏴요. 적 총알을 지우고 바다에서 2배 강해요.',
+      info: '적을 꿰뚫는 물줄기를 쏴요. 적 총알을 지우고 바다에서 더 강해요.',
       sp: '거품 방패',
-      spInfo: '5초 동안 아무것도 안 아파요'
+      spInfo: '5초 동안 무적, 물줄기가 세 갈래로'
     },
     {
       k: 'beaver',
@@ -120,12 +122,13 @@
       c: '#d79a52',
       paw: '#a8692f',
       spd: 260,
-      atk: '통나무',
+      atk: '통나무 미사일',
+      short: '미사일',
       rate: 0.36,
       puzzleSkill: '나무를 갉아 길을 열어요',
-      info: '통나무가 적을 꿰뚫고 공사장 콘·사과도 부숴요.',
+      info: '통나무 미사일이 적을 쫓아가 주변까지 폭발해요.',
       sp: '댐 방벽',
-      spInfo: '앞에 댐을 쌓아 다 막아요'
+      spInfo: '댐으로 막고 통나무 미사일을 퍼부어요'
     }
   ];
 
@@ -198,6 +201,7 @@
     }
   }
   SGJ.unlockAudio = unlockAudio;
+  SGJ.getAC = () => AC;
 
   function tone(f, d, type = 'square', vol = 0.05, slide = 0) {
     if (SGJ.muted || !AC) return;

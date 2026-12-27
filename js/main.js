@@ -303,7 +303,7 @@
        ${SGJ.ui.routeHTML(currentChapter)}
        ${bonusBanner}
        <p>${s.intro}</p>
-       <p>${s.matO} 모으면 제주 집이 더 멋져져요. 귤을 먹으면 하트가 차요!</p>
+       <p>${s.matO} 모으면 제주 집이 더 멋져져요. 귤은 하트를 채우고, <b>빨간 P 캡슐</b>은 무기를 5단계까지 키워 줘요!</p>
        ${shootIdx === 0 ? heroCardsHTML('shoot') : ''}
        <div class="modal-actions-slot"></div>
        <div class="hint-foot">화면을 손가락으로 끌어 이동 · 공격은 자동 · 게이지 100%에서 필살기!</div>`,
