@@ -2,138 +2,17 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>수달 &amp; 해달의 붉은 폭풍(Red Storm)</title>
 <meta name="description" content="수달과 해달이 제주항, 곶자왈, 한라산을 차례로 되찾는 1인칭 3D 슈팅 게임">
 <meta property="og:title" content="수달 &amp; 해달의 붉은 폭풍(Red Storm)">
-<meta property="og:image" content="https://spaltino.github.io/seoul-to-jeju/storm/assets/key.jpg">
-<script>
-// 화면 크기 기준. 휴대폰을 세로로 들면 게임을 90도 눕혀 그려서 항상 가로로 보이게 한다 (아이폰은 웹에서 회전을 고정할 수 없음)
-const VIEW = { w: 0, h: 0, rot: false, at: e => VIEW.rot ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY] };
-// 실제로 보이는 세로 길이. 아이폰 사파리는 도구 막대가 접히면 위쪽 상태 표시줄까지 더한 길이를 알려 줄 때가 있어, 그대로 쓰면 끝이 잘린다
-VIEW.tall = () => {
-  const v = window.visualViewport, H = Math.round(Math.min(innerHeight, v ? v.height * v.scale : innerHeight)), full = screen.height;
-  const app = navigator.standalone || document.fullscreenElement || matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches;
-  return /iPhone/.test(navigator.userAgent) && !app && innerWidth < full && H > full - 20 ? full - (full >= 852 ? 59 : full >= 812 ? 50 : 20) : H;
-};
-VIEW.fit = () => {
-  const c = document.documentElement, W = innerWidth, coarse = matchMedia('(pointer:coarse)').matches, H = coarse && innerHeight > W ? VIEW.tall() : innerHeight; VIEW.seen = W + 'x' + H; VIEW.rot = coarse && H > W;
-  VIEW.w = VIEW.rot ? H : W; VIEW.h = VIEW.rot ? W : H;
-  for (const [k, v] of [['rot', VIEW.rot], ['wide', VIEW.w > 700], ['narrow', VIEW.w <= 700], ['short', VIEW.h <= 460], ['tall', VIEW.w <= 760 && VIEW.h > 460]]) c.classList.toggle(k, v);
-  c.style.setProperty('--vw', VIEW.w / 100 + 'px'); c.style.setProperty('--vh', VIEW.h / 100 + 'px'); c.style.setProperty('--vm', Math.min(VIEW.w, VIEW.h) / 100 + 'px');
-};
-VIEW.fit(); addEventListener('resize', VIEW.fit);
-// 도구 막대가 접히거나 펴질 때 알림이 오지 않는 경우가 있어 크기를 가끔 다시 확인한다
-VIEW.check = () => { if (matchMedia('(pointer:coarse)').matches && innerHeight > innerWidth && VIEW.seen !== innerWidth + 'x' + VIEW.tall()) dispatchEvent(new Event('resize')); };
-if (window.visualViewport) visualViewport.addEventListener('resize', VIEW.check); setInterval(VIEW.check, 1000);
-</script>
-<!-- 고쳐서 올릴 때마다 v 숫자를 올린다(game.js 맨 위 import 3개도). 안 올리면 예전 파일이 섞여 보인다 -->
-<link rel="stylesheet" href="style.css?v=40">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<meta property="og:description" content="수달과 해달이 제주항, 곶자왈, 한라산을 차례로 되찾는 1인칭 3D 슈팅 게임">
+<meta property="og:url" content="https://spaltino.github.io/red-storm/">
+<meta property="og:image" content="https://spaltino.github.io/red-storm/assets/key.jpg">
+<link rel="canonical" href="https://spaltino.github.io/red-storm/">
+<script>location.replace('https://spaltino.github.io/red-storm/' + location.search + location.hash)</script>
+<noscript><meta http-equiv="refresh" content="0;url=https://spaltino.github.io/red-storm/"></noscript>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;gap:12px;text-align:center;font:18px/1.6 system-ui,sans-serif;background:#14181f;color:#fff}a{color:#ffb45c;font-weight:700}</style>
 </head>
-<body>
-<canvas id="view"></canvas>
-
-<div id="hud" hidden>
-  <div id="scope"><i></i><i></i><span>열상 T</span></div>
-  <div id="cores" hidden><i></i><i></i></div><div id="corePtr" hidden></div>
-  <div id="finish" class="big" role="status" hidden><b id="finTitle"></b><p id="finText"></p><span id="finHint"></span></div>
-  <div id="rushBar" hidden><span id="rushText"></span><div><i id="rushFill"></i></div></div>
-  <div id="hurt"></div><div id="tox"></div>
-  <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
-  <div id="hit"></div>
-  <div id="threat"></div>
-
-  <div id="boss" hidden>
-    <div class="row"><b id="bossName">강철거신</b><span id="bossTip">가슴의 주황색 핵을 노리세요</span></div>
-    <div class="bar"><i id="bossLag"></i><i id="bossHp"></i></div>
-  </div>
-  <div id="goal" role="status" hidden><b></b><span></span></div>
-  <div id="radio"><img id="radioFace" alt=""><p><b id="radioName"></b><span id="radioText"></span></p></div>
-  <div id="notice"></div>
-
-  <div id="team">
-    <div class="hero" id="h0"><img src="../img/sudal.png" alt=""><div><b>수달<em></em></b><div class="bar"><i></i></div></div></div>
-    <div class="hero" id="h1"><img src="../img/haedal.png" alt=""><div><b>해달<em></em></b><div class="bar"><i></i></div></div></div>
-  </div>
-  <div id="gun"><p id="gunTip" class="touchOnly" hidden>눌러서 무기 바꾸기</p><div id="slots"></div><em id="gunName">돌격 소총</em><small id="gunType">속사형</small><span id="gunSwap" class="touchOnly"><span id="dots"></span>바꾸기</span><div class="bar" id="coolBar"><i id="cool"></i></div><div id="ult"><i></i><span>합동 포격</span></div></div>
-</div>
-
-<div id="touch" hidden>
-  <div id="stick"><i></i></div>
-  <button id="tFire">포격</button><button id="tJump">점프</button><button id="tSwap">교대</button><button id="tAim">저격</button><button id="tUlt">합동<br>포격</button><button id="tPause">멈춤</button>
-</div>
-
-<div id="cutin" hidden><img src="assets/cutin.jpg" alt=""><p>합동 포격</p></div>
-<div id="rush" hidden><img id="rushImg" alt=""><b>총공격!</b><p>“대장이 위험하다,<br>모두 총공격 개시!”</p></div>
-<div id="speed" hidden></div>
-<div id="slain" role="status" hidden><b>격파!</b><span id="slainName"></span></div>
-<div id="fade"></div>
-
-<div id="ver" aria-hidden="true"></div>
-<div id="toast" role="status" hidden></div>
-
-<main id="menu">
-  <div class="panel" id="title">
-    <p class="kicker">제주 신화 대모험 외전</p>
-    <h1 class="name"><small>수달 &amp; 해달의</small> <span>붉은 폭풍<em lang="en">(Red Storm)</em></span></h1>
-    <p class="lead">제주도가 로봇군단에게 점령당했습니다. 수달과 해달이 바다와 숲, 한라산을 되찾고 하늘요새까지 무너뜨려야 합니다.</p>
-    <div id="loading"><div class="bar"><i id="loadBar"></i></div><span id="loadText">불러오는 중</span></div>
-    <div id="start" hidden>
-      <div id="stages" role="group" aria-label="시작할 판"><button data-stage="port" aria-pressed="true"><b>1판</b>제주항</button><button data-stage="jungle" aria-pressed="false"><b>2판</b>곶자왈</button><button data-stage="halla" aria-pressed="false"><b>3판</b>한라산</button><button class="vip" data-vip="4"><b>4판</b>???<small>VIP 후원자 전용</small></button><button class="vip" data-vip="5"><b>5판</b>???<small>VIP 후원자 전용</small></button></div>
-      <div class="buttons" id="mainBtns"><button class="go" id="sortie">출격</button><button id="openArm">무기 정비하기</button><button id="resumeRun" hidden></button></div>
-      <div class="buttons" id="modeBtns" role="group" aria-label="난이도" hidden><button class="go" data-mode="easy">쉬움<small lang="en">Easy</small></button><button class="go" data-mode="normal">어려움<small lang="en">Hard</small></button><button id="modeBack">뒤로</button></div>
-      <p class="touchTip">왼쪽을 밀면 이동, 오른쪽을 밀면 조준해요. 적을 겨누면 자동으로 쏘고, [포격]을 누르고 있어도 계속 나가요. 무기는 오른쪽 아래 [바꾸기], 수달과 해달은 [교대]를 눌러요. 저격총은 [저격]으로 확대하고, 바닥의 독은 [점프]로 피해요. 설정은 [멈춤]에 있어요.</p>
-      <dl class="keys">
-        <div><dt>W A S D, 방향키</dt><dd>이동</dd></div><div><dt>마우스</dt><dd>조준과 발사</dd></div>
-        <div><dt>오른쪽 버튼</dt><dd>정밀 조준</dd></div><div><dt>T</dt><dd>열상</dd></div><div><dt id="gunKeys">1 2 3</dt><dd>무기 바꾸기</dd></div><div><dt>Q</dt><dd>수달·해달 교대</dd></div>
-        <div><dt>Space, Shift</dt><dd>점프, 달리기</dd></div>
-        <div><dt>F</dt><dd>합동 포격</dd></div><div><dt>Esc</dt><dd>멈춤</dd></div>
-      </dl>
-    </div>
-  </div>
-  <div class="panel" id="paused" hidden>
-    <h1>잠시 멈춤</h1>
-    <label>조준 감도 <input id="sens" type="range" min="0.3" max="2.5" step="0.1"><output id="sensV"></output></label>
-    <label class="touchOnly">자동 발사 <input id="autoFire" type="checkbox"></label>
-    <div class="touchOnly" id="qualityRow" role="group" aria-label="화질">화질 <span><button type="button" data-q="soft">부드럽게</button><button type="button" data-q="sharp">선명하게</button></span></div>
-    <label>소리 크기 <input id="vol" type="range" min="0" max="1" step="0.05"><output id="volV"></output></label>
-    <label>화면 흔들림 <input id="shakeAmt" type="range" min="0" max="1" step="0.1"><output id="shakeAmtV"></output></label>
-    <div class="buttons"><button class="go" id="resume">계속하기</button><button id="restart">판 처음부터 다시</button><button id="quit">첫 화면으로</button></div>
-  </div>
-  <div class="panel" id="over" hidden>
-    <h1 id="overTitle"></h1>
-    <p class="lead" id="overText"></p>
-    <dl class="keys" id="stats"></dl>
-    <div class="buttons"><button class="go" id="cont"></button><button id="again">다시 출격</button><button id="home">첫 화면으로</button></div>
-  </div>
-  <div class="panel" id="fork" hidden>
-    <h1>한라산을 되찾았어요!</h1>
-    <p class="lead">그런데 땅 밑에서 수상한 울림이 들려와요. 여기서 엔딩을 볼까요, 끝까지 따라가 볼까요? 4판은 나중에 시작 화면에서도 고를 수 있어요.</p>
-    <div class="buttons"><button id="forkEnd">엔딩 보기</button><button class="go" id="forkGo">스페셜 엔딩을 향해 계속하기</button></div>
-  </div>
-  <div id="armory" hidden>
-    <header><h2>무기 정비하기</h2><button id="armBack">첫 화면으로</button></header>
-    <div id="armList"></div>
-    <section id="armInfo"><h1 id="armName"></h1><p id="armDesc"></p><dl id="armStats"></dl><p id="armWhere">출격할 곳 <b id="armStage"></b></p><button id="armLock" type="button">열심히 준비 중이에요!</button><button id="armGo">출격</button><div id="armModes" role="group" aria-label="난이도" hidden><button data-mode="easy">쉬움<small lang="en">Easy</small></button><button data-mode="normal">어려움<small lang="en">Hard</small></button><button id="armModeBack">뒤로</button></div></section>
-    <section id="armMods" aria-label="개조"></section>
-  </div>
-  <div id="vipBox" role="dialog" aria-modal="true" aria-labelledby="vipTitle" hidden><form id="vipForm" autocomplete="off">
-    <h2 id="vipTitle">VIP 후원자 전용이에요!</h2>
-    <p>귤 한 박스를 응원하면 감사 코드를 드려요. 숨겨진 궁극의 무기 2개와 4·5판, 스페셜 엔딩이 열려요.<br>제주 신화 대모험(구 제주 대작전)에서 받은 코드도 그대로 쓸 수 있어요.</p>
-    <a id="vipGive" href="https://litt.ly/xiao_otters" target="_blank" rel="noopener">🍊 귤 한 박스 응원하기</a>
-    <small>후원은 꼭 어른과 함께해 주세요.</small>
-    <div><input id="vipCode" aria-label="감사 코드" placeholder="감사 코드" maxlength="40" autocapitalize="characters" spellcheck="false"><button id="vipGo" type="submit">잠금 풀기</button></div>
-    <p id="vipMsg" role="status"></p><button id="vipClose" type="button">닫기</button>
-  </form></div>
-</main>
-<div id="intro" hidden>
-  <video id="introV" muted playsinline preload="none"></video>
-  <p id="introT" aria-live="polite"></p>
-  <button id="introGo" hidden>눌러서 이야기 보기</button>
-  <button id="introSkip">건너뛰기</button>
-</div>
-<div id="wait" hidden><span id="waitText">다음 무대를 불러오는 중</span></div>
-<script type="module" src="game.js?v=40"></script>
-</body>
+<body><p>게임이 새 주소로 이사했어요.</p><a href="https://spaltino.github.io/red-storm/">바로 가기</a></body>
 </html>
