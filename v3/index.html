@@ -234,7 +234,7 @@ function aim(e,spd,n,spread,col){const a=Math.atan2(G.p.y-e.y,G.p.x-e.x);for(let
 function ring(e,n,spd,col,off=0){for(let i=0;i<n;i++){const k=off+i/n*Math.PI*2;G.eb.push({x:e.x,y:e.y,vx:Math.cos(k)*spd,vy:Math.sin(k)*spd,r:7,c:col})}}
 
 
-/* ---------- 그림 적 (제주 대작전 1편 그림) ---------- */
+/* ---------- 그림 적 (제주 신화 대모험 1편 그림) ---------- */
 const EI={};['crow','octo','puffer','boar','dok','cloud','hawk','panda','blackpig','kraken','dragon','kanga'].forEach(n=>EI[n]=img('img/en/'+n+'.png'));
 function spr(n,x,y,h,o={}){const im=EI[n];if(!im.complete||!im.naturalWidth)return;const w=h*im.naturalWidth/im.naturalHeight;
  E(x+8,y+h*.5,w*.34,h*.09,'rgba(0,0,0,.2)');ctx.save();ctx.translate(x,y);if(o.rot)ctx.rotate(o.rot);ctx.scale((o.flip?-1:1)*(o.sx||1),o.sy||1);ctx.drawImage(im,-w/2,-h/2,w,h);ctx.restore()}
@@ -487,8 +487,8 @@ function title(){
  mode='title';G=null;const sv=store.get('stage',0);
  const heroes='<div class="heroes">'+HERO.map(h=>`<div><img src="${h.im.src}" alt=""><b style="color:${h.c}">${h.n}</b>${h.atk} · ${h.sp}</div>`).join('')+'</div>';
  const b=[[sv>0&&sv<4?`${sv+1}판부터 이어하기`:'출발!',()=>intro(sv>0&&sv<4?sv:0)]];if(sv>0)b.push(['처음부터',()=>{store.set('stage',0);store.set('mats',[0,0,0,0]);store.set('score',0);intro(0)},1]);
- show(`<h1>서울 건너 제주</h1><div class="sub">제주 대작전 두 번째 이야기</div>
- <p>제주 대작전을 끝내고 서울 구경을 온 수달과 해달이 한강에서 집 잃은 비버를 만났어요. 셋이 함께 제주에 있는 집까지 가요!</p>${heroes}${routeHTML(sv<4?sv:0)}`,b);
+ show(`<h1>서울 건너 제주</h1><div class="sub">제주 신화 대모험 두 번째 이야기</div>
+ <p>제주 신화 대모험을 끝내고 서울 구경을 온 수달과 해달이 한강에서 집 잃은 비버를 만났어요. 셋이 함께 제주에 있는 집까지 가요!</p>${heroes}${routeHTML(sv<4?sv:0)}`,b);
  card.insertAdjacentHTML('beforeend','<div class="keys">휴대폰: 화면을 끌어서 이동 · 공격은 자동<br>PC: 방향키·WASD 이동 · Shift 앞장 바꾸기 · Space 필살기</div>');
 }
 function intro(st){

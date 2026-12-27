@@ -4,19 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="서울→제주 찍고!">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#0b2838">
-  <title>서울 대전 대구 부산 찍고 '제주!'</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%233b9fd6' stroke='%23221a14' stroke-width='4'/%3E%3Ccircle cx='22' cy='26' r='4' fill='%23221a14'/%3E%3Ccircle cx='42' cy='26' r='4' fill='%23221a14'/%3E%3Cellipse cx='32' cy='38' rx='14' ry='10' fill='%23fff5df'/%3E%3Cellipse cx='32' cy='34' rx='5' ry='3.5' fill='%23221a14'/%3E%3C/svg%3E">
-  <meta name="description" content="수달, 해달, 비버 세 친구가 서울 한강에서 만나 대전, 대구, 부산 앞바다를 건너 제주까지 가는 모바일 종스크롤 어드벤처 게임">
+  <title>서울→제주 찍고! 대전·대구·부산 거쳐 제주까지</title>
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.json">
+  <meta name="description" content="서울→제주 찍고! 대전·대구·부산 거쳐 제주까지. 수달, 해달, 비버 세 친구가 새 집을 찾아 떠나는 귀여운 종스크롤 슈팅과 퍼즐 게임">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
   <div id="app" class="app-shell">
-    <main id="stageFrame" class="stage-frame" aria-label="서울 대전 대구 부산 찍고 '제주!' 게임 화면">
+    <main id="stageFrame" class="stage-frame" aria-label="서울→제주 찍고! 게임 화면">
       <canvas id="gameCanvas" aria-label="게임 캔버스"></canvas>
 
       <!-- 상단 통합 모바일 HUD (퍼즐 & 종스크롤 공용) -->
@@ -135,14 +139,14 @@
     </main>
   </div>
 
-  <script src="js/core.js?v=6"></script>
-  <script src="js/intro.js?v=6"></script>
-  <script src="js/puzzle.js?v=6"></script>
-  <script src="js/art.js?v=6"></script>
-  <script src="js/sound.js?v=6"></script>
-  <script src="js/foes.js?v=6"></script>
-  <script src="js/shooter.js?v=6"></script>
-  <script src="js/title.js?v=6"></script>
-  <script src="js/main.js?v=6"></script>
+  <script src="js/core.js?v=7"></script>
+  <script src="js/intro.js?v=7"></script>
+  <script src="js/puzzle.js?v=7"></script>
+  <script src="js/art.js?v=7"></script>
+  <script src="js/sound.js?v=7"></script>
+  <script src="js/foes.js?v=7"></script>
+  <script src="js/shooter.js?v=7"></script>
+  <script src="js/title.js?v=7"></script>
+  <script src="js/main.js?v=7"></script>
 </body>
 </html>

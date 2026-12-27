@@ -108,7 +108,7 @@
       atk: '물줄기 레이저',
       short: '레이저',
       rate: 0.24,
-      puzzleSkill: '깊은 바다를 헤엄쳐요',
+      puzzleSkill: '깊은 물을 헤엄쳐요',
       info: '적을 꿰뚫는 물줄기를 쏴요. 적 총알을 지우고 바다에서 더 강해요.',
       sp: '거품 방패',
       spInfo: '5초 동안 무적, 물줄기가 세 갈래로'
@@ -139,9 +139,9 @@
     { id: 1, type: 'shoot', shootIdx: 0, badge: 'MAIN 1', name: '서울 → 대전', short: '서울', sub: '본게임 1 · 한강 다리를 건너 대전으로' },
     { id: 2, type: 'puzzle', puzzleIdx: 1, badge: 'MINI 2', name: '금강 숲길', short: '금강 퍼즐', targetSec: 45, sub: '미니게임 2 · 목표 45초 (성공 시 에너지 +5)' },
     { id: 3, type: 'shoot', shootIdx: 1, badge: 'MAIN 2', name: '대전 → 대구', short: '대전', sub: '본게임 2 · 과학 도시를 지나서' },
-    { id: 4, type: 'puzzle', puzzleIdx: 2, badge: 'MINI 3', name: '남해 바다', short: '남해 퍼즐', targetSec: 45, sub: '미니게임 3 · 목표 45초 (성공 시 에너지 +5)' },
+    { id: 4, type: 'puzzle', puzzleIdx: 2, badge: 'MINI 3', name: '낙동강 숲길', short: '낙동강 퍼즐', targetSec: 45, sub: '미니게임 3 · 목표 45초 (성공 시 에너지 +5)' },
     { id: 5, type: 'shoot', shootIdx: 2, badge: 'MAIN 3', name: '대구 → 부산', short: '대구', sub: '본게임 3 · 푹푹 찌는 사과 마을' },
-    { id: 6, type: 'puzzle', puzzleIdx: 3, badge: 'MINI 4', name: '제주 앞길', short: '제주 퍼즐', targetSec: 55, sub: '미니게임 4 · 목표 55초 (성공 시 에너지 +5)' },
+    { id: 6, type: 'puzzle', puzzleIdx: 3, badge: 'MINI 4', name: '광안리 부두', short: '부두 퍼즐', targetSec: 55, sub: '미니게임 4 · 목표 55초 (성공 시 에너지 +5)' },
     { id: 7, type: 'shoot', shootIdx: 3, badge: 'MAIN 4', name: '부산 앞바다 → 제주', short: '부산바다', sub: '본게임 4 · 바다를 건너 제주 집으로' }
   ];
 
@@ -501,13 +501,19 @@
   const modalCard = $('modalCard');
 
   // 8단계 진행 로드맵 (미니1-본1 / 미니2-본2 / 미니3-본3 / 미니4-본4)
+  // MAIN 1은 미니게임을 건너뛰고 시작할 수 있어서, 건너뛴 미니게임은 깬 것으로 치지 않아요
+  function chapterDone(i) {
+    if (i >= SGJ.progress.unlocked) return false;
+    return i % 2 === 1 || SGJ.progress.miniItems[i / 2] > 0;
+  }
+
   function routeHTML(curChapter) {
-    const labels = ['M1 한강', '1 서울', 'M2 금강', '2 대전', 'M3 남해', '3 대구', 'M4 제주길', '4 부산'];
+    const labels = ['M1 한강', '1 서울', 'M2 금강', '2 대전', 'M3 낙동강', '3 대구', 'M4 부두', '4 부산'];
     return (
       '<div class="route-bar">' +
       labels
         .map((n, i) => {
-          const cls = i < curChapter ? 'done' : i === curChapter ? 'on' : '';
+          const cls = i === curChapter ? 'on' : i < curChapter && chapterDone(i) ? 'done' : '';
           const miniCls = i % 2 === 0 ? ' mini-step' : '';
           return `<span class="route-step${miniCls} ${cls}">${n}</span>`;
         })
@@ -624,6 +630,7 @@
 
   SGJ.ui = {
     routeHTML,
+    chapterDone,
     setDock,
     showModal,
     hideModal,

@@ -9,6 +9,7 @@
   let paused = false;
   let currentChapter = 0; // 0..7
   let lastTs = 0;
+  const FIRST_MAIN = 1; // MAIN 1은 처음부터 열려 있어요
 
   SGJ.ui.syncSoundButton();
 
@@ -30,12 +31,12 @@
   // 서울에서 제주까지 여덟 판을 한 줄로 보여주는 여정 표시
   function titleRouteHTML(done) {
     const stops = CHAPTERS.map((c, i) => {
-      const cls = i < done ? 'done' : i === done ? 'on' : '';
+      const cls = i === done ? 'on' : SGJ.ui.chapterDone(i) ? 'done' : '';
       return `<i class="${c.type === 'puzzle' ? 'mini' : 'main'} ${cls}"></i>`;
     }).join('');
     const fill = (Math.min(done, CHAPTERS.length - 1) / (CHAPTERS.length - 1)) * 100;
     return `
-      <div class="title-route" role="img" aria-label="여덟 판 가운데 ${done}판 완료">
+      <div class="title-route" role="img" aria-label="여덟 판 가운데 ${CHAPTERS.filter((c, i) => SGJ.ui.chapterDone(i)).length}판 완료">
         <b>서울</b>
         <div class="route-line" style="--fill:${fill}%">${stops}</div>
         <b>제주</b>
@@ -56,11 +57,16 @@
 
     const html = `
       <div class="title-hero-head">
-        <div class="title-kicker"><span>제주 대작전 두 번째 이야기</span></div>
-        <h1 id="modalTitle" class="title-logo" aria-label="서울 대전 대구 부산 찍고 '제주!'">
-          <span class="logo-top" data-t="서울 대전 대구 부산 찍고">서울 대전 대구 부산 찍고</span>
-          <span class="logo-main" data-t="‘제주!’">‘제주!’</span>
+        <div class="title-kicker"><span>제주 신화 대모험 두 번째 이야기</span></div>
+        <h1 id="modalTitle" class="title-logo" aria-label="서울→제주 찍고! 대전·대구·부산 거쳐 제주까지">
+          <div class="logo-row">
+            <span class="logo-top" data-t="서울">서울</span>
+            <svg class="logo-arrow" viewBox="0 0 60 48" aria-hidden="true"><path d="M9 17h20V7l22 17-22 17V31H9z"/></svg>
+            <span class="logo-top" data-t="제주">제주</span>
+          </div>
+          <span class="logo-main" data-t="찍고!">찍고!</span>
         </h1>
+        <p class="title-sub">대전·대구·부산 거쳐 제주까지</p>
       </div>
       <div class="title-bottom-panel">
         ${unlocked > 0 ? titleRouteHTML(Math.min(unlocked, CHAPTERS.length)) : ''}
@@ -82,20 +88,24 @@
         onClick: confirmRestart
       });
     } else {
+      // 슈팅부터 바로 즐기거나, 이야기와 미니게임부터 차근차근
       buttons.push({
-        label: '모험 출발!',
+        label: '본게임 바로 출발!',
+        sub: '슈팅',
         variant: 'primary',
+        onClick: () => startChapter(FIRST_MAIN)
+      });
+      buttons.push({
+        label: '미니게임부터',
+        variant: 'secondary',
         onClick: () => startIntro()
       });
     }
-    // 처음 온 친구에게는 출발 단추 하나만 크게 보여줘요
-    if (unlocked > 0) {
-      buttons.push({
-        label: '스테이지 선택',
-        variant: 'secondary',
-        onClick: showStageSelect
-      });
-    }
+    buttons.push({
+      label: '스테이지 선택',
+      variant: 'secondary',
+      onClick: showStageSelect
+    });
 
     SGJ.ui.showModal(html, buttons, 'title-mode');
   }
@@ -136,14 +146,15 @@
         </button>
       `,
       ...CHAPTERS.map(ch => {
-        const cleared = ch.id < unlocked;
-        const locked = ch.id > unlocked;
+        const cleared = SGJ.ui.chapterDone(ch.id);
+        const locked = ch.id > unlocked && ch.id !== FIRST_MAIN;
+        const pick = unlocked === 0 && !locked;
         const tagCls = ch.type === 'puzzle' ? 'puzzle' : '';
         const pairIdx = ch.type === 'puzzle' ? ch.puzzleIdx : ch.shootIdx;
         const hasBonus = SGJ.progress.miniBonus[pairIdx];
         const bonusMark = hasBonus ? ' ⚡+5' : '';
         return `
-          <button class="chapter-item${cleared ? ' cleared' : ''}${locked ? ' locked' : ''}" data-jump="${ch.id}" type="button"${locked ? ' disabled aria-disabled="true"' : ''}>
+          <button class="chapter-item${cleared ? ' cleared' : ''}${locked ? ' locked' : ''}${pick ? ' pick' : ''}" data-jump="${ch.id}" type="button"${locked ? ' disabled aria-disabled="true"' : ''}>
             <div class="chapter-left">
               <span class="chapter-tag ${tagCls}">${ch.badge}</span>
               <div>
@@ -151,7 +162,7 @@
                 <span class="chapter-desc">${ch.sub}</span>
               </div>
             </div>
-            <span class="chapter-go">${locked ? '🔒' : '출발 ›'}</span>
+            <span class="chapter-go">${locked ? '🔒' : pick ? (ch.type === 'puzzle' ? '퍼즐 ›' : '슈팅 ›') : '출발 ›'}</span>
           </button>
         `;
       })
@@ -159,7 +170,7 @@
 
     SGJ.ui.showModal(
       `<h2 id="modalTitle">스테이지 선택</h2>
-       <p>깬 구간과 바로 다음 구간을 골라 플레이할 수 있어요. 🔒 구간은 앞 판을 깨면 열려요.</p>
+       <p>MINI는 퍼즐, MAIN은 슈팅이에요. MAIN 1은 바로 출발할 수 있고, 🔒 구간은 앞 판을 깨면 열려요.</p>
        <div class="chapter-list">${rows}</div>
        <div class="modal-actions-slot"></div>`,
       [{ label: '메인으로', variant: 'secondary', onClick: showTitle }]
@@ -222,7 +233,7 @@
          ⚡ <b>목표 시간 ${lv.targetSec}초</b> 이내 클리어 시<br>
          다음 <b>${nextMain.badge} (${nextMain.name})</b>에서 <b>에너지 +5</b>로 시작!
        </div>
-       <p>${lv.intro}${enemyName ? `<br>순찰하는 <b>${enemyName}</b>와 부딪치면 <b>+5초 벌칙</b>이 추가돼요.` : ''}</p>
+       <p>${lv.intro}${enemyName ? ` 순찰하는 <b>${enemyName}</b>와 부딪치면 <b>+5초 벌칙</b>이 추가돼요.` : ''}</p>
        ${best != null ? `<div class="time-pill">최고 기록: ${best.toFixed(1)}초</div>` : ''}
        ${puzzleIdx === 0 ? heroCardsHTML('puzzle') : ''}
        <div class="modal-actions-slot"></div>

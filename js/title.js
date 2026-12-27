@@ -6,7 +6,7 @@
   const { ctx, W, still } = SGJ;
 
   const key = new Image();
-  key.src = 'img/title.webp?v=4';
+  key.src = 'img/title.webp?v=7';
 
   // 그림 안에서 바다가 보이는 자리 (가로, 세로 비율)
   const SEA = [0.3, 0.96, 0.428, 0.462];
@@ -62,6 +62,31 @@
     ctx.fill();
   }
 
+  // 처음 보는 사람도 누가 누구인지 알 수 있게 머리 위에 다는 이름표 (가로, 세로 비율)
+  const TAGS = [
+    { n: '해달', x: 0.215, y: 0.492, c: '#d9789a' },
+    { n: '수달', x: 0.507, y: 0.452, c: '#2f86bd' },
+    { n: '비버', x: 0.8, y: 0.474, c: '#a8692f', sub: '새 친구' }
+  ];
+
+  function nameTag(tag, x, y) {
+    const { RR, txt } = SGJ.draw;
+    const w = tag.sub ? 100 : 54;
+    ctx.fillStyle = '#fff7e8';
+    ctx.beginPath();
+    ctx.moveTo(x - 7, y + 10);
+    ctx.lineTo(x + 7, y + 10);
+    ctx.lineTo(x, y + 19);
+    ctx.closePath();
+    ctx.fill();
+    RR(x - w / 2, y - 13, w, 26, 13, '#fff7e8');
+    if (tag.sub) {
+      RR(x - w / 2 + 4, y - 9, 50, 18, 9, '#f5811c');
+      txt(tag.sub, x - w / 2 + 29, y + 1, 12.5, '#fff', 'center', null);
+      txt(tag.n, x + w / 2 - 24, y + 1, 16, tag.c, 'center', null);
+    } else txt(tag.n, x, y + 1, 16, tag.c, 'center', null);
+  }
+
   function draw(t) {
     const H = SGJ.H;
     ctx.fillStyle = '#4fa8ea';
@@ -104,6 +129,8 @@
     // 제목과 단추가 또렷하도록 위아래만 살짝
     shade(0, H * 0.32, '18,92,170', [[0, 0.42], [1, 0]]);
     shade(H * 0.72, H, '52,40,30', [[0, 0], [1, 0.42]]);
+
+    for (const g of TAGS) nameTag(g, x + w * g.x, y + h * g.y);
 
     for (const e of PETALS) {
       const p = still ? e.o : (t * e.sp + e.o) % 1;

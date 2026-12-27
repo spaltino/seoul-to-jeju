@@ -21,11 +21,11 @@
       targetSec: 50,
       g1: '#94d16f',
       g2: '#86c562',
-      sky1: '#144461',
-      sky2: '#3b8ec4',
-      sky3: '#8bd0f0',
-      ground1: '#6bb85c',
-      ground2: '#3d7d47',
+      sky1: '#2f8bd3',
+      sky2: '#6fc0ee',
+      sky3: '#dcf4ff',
+      ground1: '#7fc968',
+      ground2: '#58a558',
       intro: '악어를 피해 나뭇가지 5개를 모아요! 왼쪽 끝 깊은 물길은 해달 지름길이에요.',
       done: '나뭇가지를 한 아름 모았어요! 이제 한강 다리를 건너 대전으로 달려가요!',
       enemy: { type: 'croc', path: [[2, 4], [3, 4], [4, 4], [5, 4], [6, 4], [7, 4], [8, 4]] },
@@ -49,11 +49,11 @@
       targetSec: 45,
       g1: '#8bc973',
       g2: '#7dbd65',
-      sky1: '#1c4d3e',
-      sky2: '#4e9c76',
-      sky3: '#a8deb8',
-      ground1: '#5fa85c',
-      ground2: '#306941',
+      sky1: '#3a93c9',
+      sky2: '#7cc6dd',
+      sky3: '#dcf5e4',
+      ground1: '#72b963',
+      ground2: '#4b9152',
       intro: '지네를 피해 조약돌 5개를 모아요! 오른쪽 끝 깊은 물길로 해달이 지름길을 뚫어요.',
       done: '튼튼한 조약돌을 챙겼어요! 이제 대전에서 대구로 모험을 이어가요!',
       enemy: { type: 'centipede', path: [[4, 6], [5, 6], [6, 6], [6, 5], [5, 5], [4, 5]] },
@@ -70,21 +70,21 @@
       ]
     },
     {
-      name: '남해 바다',
+      name: '낙동강 숲길',
       badge: 'MINI 3',
       item: '조개껍데기',
       obj: '조개껍데기를',
       targetSec: 45,
-      g1: '#f1d9a0',
-      g2: '#ead08f',
-      sky1: '#124a78',
-      sky2: '#3897d3',
-      sky3: '#9ee0fa',
-      ground1: '#d9be82',
-      ground2: '#226596',
-      intro: '상어를 피해 조개껍데기 5개를 모아요! 오른쪽 끝 바다 지름길로 나무 없이 건너가요.',
+      g1: '#a6d67c',
+      g2: '#99cb70',
+      sky1: '#2f86c4',
+      sky2: '#6bbbe6',
+      sky3: '#d6f2ee',
+      ground1: '#79bb62',
+      ground2: '#4f9455',
+      intro: '악어를 피해 강가의 조개껍데기 5개를 모아요! 해달이 앞장서면 오른쪽 끝 깊은 물길로 나무를 갉지 않고 건너가요.',
       done: '반짝이는 조개껍데기를 모았어요! 이제 뜨거운 대구를 지나 부산으로 가요!',
-      enemy: { type: 'shark', path: [[4, 5], [5, 5], [6, 5], [7, 5], [8, 5], [8, 6], [7, 6], [6, 6], [5, 6], [4, 6]] },
+      enemy: { type: 'croc', path: [[4, 5], [5, 5], [6, 5], [7, 5], [8, 5], [8, 6], [7, 6], [6, 6], [5, 6], [4, 6]] },
       map: [
         '#############',
         '#P..wwwww..i#',
@@ -98,19 +98,19 @@
       ]
     },
     {
-      name: '제주 앞길',
+      name: '광안리 부두',
       badge: 'MINI 4',
       item: '현무암',
       obj: '현무암을',
       targetSec: 55,
-      g1: '#7fc06a',
-      g2: '#73b45e',
-      sky1: '#1f4f6b',
-      sky2: '#569dc4',
-      sky3: '#cbeeff',
-      ground1: '#5aa65b',
-      ground2: '#2d5c4e',
-      intro: '지네를 피해 현무암 5개를 모아요! 오른쪽 끝 해안 물길로 해달이 집터까지 단숨에!',
+      g1: '#f3dfae',
+      g2: '#ecd49d',
+      sky1: '#2b83cf',
+      sky2: '#67b9ee',
+      sky3: '#dff4ff',
+      ground1: '#ecd39a',
+      ground2: '#d2ae72',
+      intro: '지네를 피해 제주에서 온 현무암 5개를 모아요! 해달이 앞장서면 오른쪽 끝 바닷길로 깃발까지 단숨에!',
       done: '현무암까지 준비 완료! 이제 마지막 부산 앞바다를 건너 제주 집으로 가요!',
       enemy: { type: 'centipede', path: [[5, 8], [6, 8], [7, 8], [8, 8], [9, 8], [10, 8]] },
       map: [
@@ -145,20 +145,46 @@
   let onClear = null;
   let visBody = [];
 
-  // 현재 맵에 맞춘 동적 타일 크기/위치 (세로 캔버스 높이가 늘어나면 그만큼 아래로 내려 중앙 유지)
+  // 맵과 화면에 맞춘 타일 크기와 위치. 바깥 담은 살짝만 보여 주고, 칸을 세로로 조금 길게 써서 보드를 크게 키워요
+  const EDGE = 0.34;
   let COLS = 11;
   let ROWS = 9;
-  let TS = 37;
-  let BX = 20;
-  let BY = 158;
+  let TS = 44; // 칸 너비
+  let TY = 54; // 칸 높이
+  let BX = 0; // (0,0) 칸의 왼쪽 위 (보이는 보드 밖일 수 있어요)
+  let BY = 0;
+  let VX = 10; // 보이는 보드
+  let VY = 180;
+  let VW = 430;
+  let VH = 420;
+  let hudBottom = 66;
+  let dockTop = H - 196;
 
   function computeLayout(lv) {
     COLS = lv.map[0].length;
     ROWS = lv.map.length;
-    TS = Math.min(41, Math.floor(416 / COLS), Math.floor(364 / ROWS));
-    BX = Math.floor((W - COLS * TS) / 2);
-    BY = Math.floor(156 + (366 - ROWS * TS) / 2 + (H - 800) / 2);
+    // 위쪽 상태 줄과 아래쪽 조작부 사이의 실제 빈자리를 재요 (숨겨져 있으면 지난 값을 써요)
+    const f = SGJ.frame.getBoundingClientRect();
+    const hud = $('topHud').getBoundingClientRect();
+    const dock = $('puzzleControls').getBoundingClientRect();
+    if (hud.height) hudBottom = (hud.bottom - f.top) / SGJ.scl;
+    if (dock.height) dockTop = (dock.top - f.top) / SGJ.scl;
+    const top = hudBottom + 56;
+    const bottom = dockTop - 18;
+    const cols = COLS - 2 + 2 * EDGE;
+    const rows = ROWS - 2 + 2 * EDGE;
+    TS = Math.floor(Math.min(430 / cols, (bottom - top) / rows));
+    TY = Math.floor(Math.min(TS * 1.36, (bottom - top) / rows));
+    VW = Math.round(cols * TS);
+    VH = Math.round(rows * TY);
+    VX = Math.round((W - VW) / 2);
+    VY = Math.round(bottom - VH - (bottom - top - VH) * 0.12);
+    BX = Math.round(VX - (1 - EDGE) * TS);
+    BY = Math.round(VY - (1 - EDGE) * TY);
   }
+  window.addEventListener('resize', () => {
+    if (S) computeLayout(LEVELS[levelIdx]);
+  });
 
   function setToast(text) {
     $('puzzleToast').textContent = text;
@@ -271,6 +297,7 @@
     SGJ.ui.hideModal();
     SGJ.ui.setDock('puzzle');
     syncHud();
+    computeLayout(LEVELS[levelIdx]);
   }
 
   function stop() {
@@ -298,7 +325,7 @@
 
   function spawnBurst(tx, ty, color, count = 10) {
     const cx = BX + tx * TS + TS / 2;
-    const cy = BY + ty * TS + TS / 2;
+    const cy = BY + ty * TY + TY / 2;
     for (let i = 0; i < count; i++) {
       const a = R(0, Math.PI * 2);
       const sp = R(45, 130);
@@ -325,7 +352,7 @@
     const [px, py] = S.body[0];
     floats.push({
       x: BX + px * TS + TS / 2,
-      y: BY + py * TS + TS * 0.15,
+      y: BY + py * TY + TY * 0.15,
       life: 1.15,
       txt: '+5초!'
     });
@@ -383,7 +410,7 @@
     }
 
     if (tl === 'w' && ld !== 1) {
-      setToast('깊은 바다예요! 해달이 앞장서야 헤엄칠 수 있어요.');
+      setToast('깊은 물이에요! 해달이 앞장서야 헤엄칠 수 있어요.');
       shake = 7;
       SGJ.sfx.bump();
       return;
@@ -415,7 +442,7 @@
       if (S.items.size > 0) {
         setToast(`${lv.item} 발견! (${got}/${S.total})`);
       } else {
-        setToast(`${lv.item} 다 모았어요! 반짝이는 ${levelIdx < 3 ? '깃발' : '집터'}로 가요!`);
+        setToast(`${lv.item} 다 모았어요! 반짝이는 깃발로 가요!`);
       }
     } else if (tl === 'G') {
       won = true;
@@ -539,156 +566,241 @@
   }
 
   /* ---------- 그리기 ---------- */
+  // 판마다 다른 먼 풍경: 도시, 숲, 강가 언덕, 다리
+  function drawFarView(hz) {
+    if (levelIdx === 0) {
+      const b = [[8, 50, 34], [48, 74, 30], [84, 58, 38], [128, 40, 32], [300, 52, 34], [340, 80, 32], [378, 62, 36], [418, 44, 30]];
+      b.forEach(([x, h, w], i) => RR(x, hz - h, w, h + 20, 7, i % 2 ? '#b9d6ea' : '#a7c9e2'));
+    } else if (levelIdx === 3) {
+      ctx.fillStyle = '#58b0df';
+      ctx.fillRect(0, hz - 26, W, 40);
+      ctx.strokeStyle = 'rgba(255,255,255,.9)';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-5, hz - 40);
+      ctx.lineTo(W + 5, hz - 40);
+      ctx.moveTo(130, hz - 14);
+      ctx.lineTo(130, hz - 96);
+      ctx.moveTo(320, hz - 14);
+      ctx.lineTo(320, hz - 96);
+      ctx.stroke();
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-5, hz - 46);
+      ctx.quadraticCurveTo(75, hz - 46, 130, hz - 94);
+      ctx.quadraticCurveTo(225, hz + 4, 320, hz - 94);
+      ctx.quadraticCurveTo(375, hz - 46, W + 5, hz - 46);
+      ctx.stroke();
+      return;
+    }
+    const far = levelIdx === 0 ? '#9fd69a' : '#8fcf9c';
+    E(70, hz + 26, 190, 62, far);
+    E(390, hz + 26, 190, 54, far);
+    E(230, hz + 30, 170, 46, '#83c779');
+    if (levelIdx > 0) {
+      for (let i = 0; i < 9; i++) {
+        const x = 14 + i * 53;
+        const r = 15 + (i % 3) * 4;
+        C(x, hz - 2 - (i % 2) * 5, r, i % 2 ? '#5fae66' : '#6dbb70');
+        C(x - r * 0.3, hz - 7 - (i % 2) * 5, r * 0.45, 'rgba(255,255,255,.18)');
+      }
+    }
+  }
+
   function drawBackdrop(t) {
     const lv = LEVELS[levelIdx];
-    const g = ctx.createLinearGradient(0, 0, 0, 200);
+    const hz = VY - 34;
+    const g = ctx.createLinearGradient(0, 0, 0, hz);
     g.addColorStop(0, lv.sky1);
     g.addColorStop(0.5, lv.sky2);
     g.addColorStop(1, lv.sky3);
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, 200);
+    ctx.fillRect(0, 0, W, hz + 40);
 
     for (let i = 0; i < 3; i++) {
-      const cx = ((i * 175 + (still ? 0 : t * 8)) % (W + 100)) - 50;
-      E(cx, 102 + (i % 2) * 14, 30, 12, 'rgba(255,255,255,0.62)');
+      const cx = ((i * 175 + (still ? 0 : t * 8)) % (W + 120)) - 60;
+      const cy = hudBottom + 26 + (i % 2) * 20;
+      E(cx, cy, 34, 12, 'rgba(255,255,255,0.8)');
+      E(cx - 10, cy - 8, 17, 12, 'rgba(255,255,255,0.8)');
+      E(cx + 13, cy - 5, 14, 9, 'rgba(255,255,255,0.8)');
     }
+    drawFarView(hz);
 
-    const bg2 = ctx.createLinearGradient(0, 145, 0, H);
+    const bg2 = ctx.createLinearGradient(0, hz, 0, H);
     bg2.addColorStop(0, lv.ground1);
-    bg2.addColorStop(0.58, lv.ground2);
-    bg2.addColorStop(1, '#103447');
+    bg2.addColorStop(1, lv.ground2);
     ctx.fillStyle = bg2;
-    ctx.fillRect(0, 145, W, H - 145);
+    ctx.fillRect(0, hz + 12, W, H - hz);
 
-    // 보드 프레임
-    const bw = COLS * TS;
-    const bh = ROWS * TS;
-    RR(BX - 9, BY - 9, bw + 18, bh + 18, 17, '#fff4dc');
-    ctx.beginPath();
-    ctx.roundRect(BX - 9, BY - 9, bw + 18, bh + 18, 17);
-    ol(3.5, '#221a14');
+    // 보드 테두리: 크림색 판에 부드러운 그림자
+    RR(VX - 8, VY - 4, VW + 16, VH + 16, 22, 'rgba(60,40,20,.22)');
+    RR(VX - 8, VY - 8, VW + 16, VH + 16, 22, '#fff7e4');
 
-    // 보드 상단 타임어택 목표 리본
+    // 목표 리본
     const under = elapsed + penalty <= lv.targetSec;
-    const ry = 106 + Math.floor((H - 800) / 2);
-    RR(52, ry, 346, 28, 14, under ? '#0e3449' : '#4a3d35');
+    const ry = VY - 47;
+    RR(56, ry, 338, 29, 15, under ? '#fff7e4' : '#efe3cc');
     ctx.beginPath();
-    ctx.roundRect(52, ry, 346, 28, 14);
-    ol(2, under ? '#ffd43b' : '#cfc2ae');
+    ctx.roundRect(56, ry, 338, 29, 15);
+    ol(2.5, under ? '#f5a12c' : '#cdb48a');
     const ribbonText = under
-      ? `⚡ ${lv.targetSec}초 이내 클리어 시 다음 판 에너지 +5!`
+      ? `⚡ ${lv.targetSec}초 안에 깨면 다음 판 에너지 +5!`
       : `${lv.name} · 깃발까지 완주해 보세요!`;
-    txt(ribbonText, 225, ry + 15, 13, under ? '#ffd43b' : '#fff4dc', 'center', null);
+    txt(ribbonText, 225, ry + 16, 14, under ? '#b2540a' : '#6b5236', 'center', null);
   }
 
-  function drawTile(c, x, y, t) {
+  const isWater = c => c === '~' || c === 'w';
+  const tileAt = (x, y) => (S.t[y] && S.t[y][x]) || '#';
+
+  // 바닥과 물
+  function drawGround(c, x, y, t) {
     const lv = LEVELS[levelIdx];
     const X = BX + x * TS;
-    const Y = BY + y * TS;
-    const s = TS;
+    const Y = BY + y * TY;
     const h = (x * 7 + y * 13) % 5;
 
-    ctx.fillStyle = (x + y) % 2 ? lv.g1 : lv.g2;
-    ctx.fillRect(X, Y, s, s);
-
-    if (c === '.' && h < 2) {
-      ctx.strokeStyle = 'rgba(0,0,0,0.12)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      const a = X + s * (0.25 + h * 0.35);
-      const b = Y + s * 0.72;
-      ctx.moveTo(a, b);
-      ctx.lineTo(a - 2.5, b - 4.5);
-      ctx.moveTo(a + 2.5, b);
-      ctx.lineTo(a + 2.5, b - 5.5);
-      ctx.moveTo(a + 5, b);
-      ctx.lineTo(a + 7.5, b - 4.5);
-      ctx.stroke();
+    if (!isWater(c)) {
+      ctx.fillStyle = (x + y) % 2 ? lv.g1 : lv.g2;
+      ctx.fillRect(X, Y, TS, TY);
+      if (c === '.' && h < 2) {
+        // 작은 들꽃이나 조약돌
+        const fx0 = X + TS * (0.28 + h * 0.42);
+        const fy0 = Y + TY * (0.72 - h * 0.4);
+        if (levelIdx === 3) {
+          E(fx0, fy0, 3.4, 2.3, 'rgba(150,110,60,.35)');
+        } else {
+          for (let k = 0; k < 4; k++) C(fx0 + Math.cos(k * 1.57) * 2.3, fy0 + Math.sin(k * 1.57) * 2.3, 1.9, 'rgba(255,255,255,.85)');
+          C(fx0, fy0, 1.6, '#ffd45e');
+        }
+      }
+      return;
     }
 
-    if (c === '#') {
-      if (levelIdx === 0) {
-        const col = ['#8f9ba6', '#7f8d99', '#9ea8b2'][h % 3];
-        RR(X + 2, Y + 2, s - 4, s - 4, 4, col);
-        ctx.fillStyle = '#d8ebf8';
-        for (let i = 0; i < 2; i++) {
-          for (let j = 0; j < 2; j++) {
-            ctx.fillRect(X + s * (0.2 + i * 0.36), Y + s * (0.2 + j * 0.36), s * 0.22, s * 0.22);
-          }
-        }
-      } else if (levelIdx === 1 || levelIdx === 2) {
-        E(X + s / 2, Y + s * 0.55, s * 0.46, s * 0.4, '#8d7f6e');
-        E(X + s * 0.42, Y + s * 0.42, s * 0.24, s * 0.16, '#a8998a');
-      } else {
-        E(X + s * 0.28, Y + s * 0.3, s * 0.27, s * 0.22, '#3d3b40');
-        E(X + s * 0.72, Y + s * 0.32, s * 0.26, s * 0.21, '#3d3b40');
-        E(X + s * 0.5, Y + s * 0.72, s * 0.42, s * 0.24, '#3d3b40');
-        C(X + s * 0.25, Y + s * 0.3, s * 0.04, '#26242a');
-        C(X + s * 0.7, Y + s * 0.26, s * 0.035, '#26242a');
-        C(X + s * 0.55, Y + s * 0.7, s * 0.045, '#26242a');
+    const deep = c === 'w';
+    ctx.fillStyle = deep ? '#2f86cf' : '#6cc6ef';
+    ctx.fillRect(X, Y, TS, TY);
+
+    // 천천히 흐르는 둥근 물빛
+    const o = still ? 0 : Math.sin(t * 1.3 + x * 0.9 + y * 1.7);
+    const a = deep ? 0.2 : 0.38;
+    const hx = X + TS * (h % 2 ? 0.62 : 0.4) + o * TS * 0.07;
+    RR(hx - TS * 0.2, Y + TY * 0.3, TS * 0.4, 4, 2, `rgba(255,255,255,${a + o * 0.06})`);
+    RR(hx - TS * 0.02 - o * TS * 0.1, Y + TY * 0.68, TS * 0.26, 3.4, 1.7, `rgba(255,255,255,${a - 0.08 - o * 0.05})`);
+
+    // 물가의 밝은 테두리
+    const foam = deep ? 'rgba(190,228,255,.55)' : 'rgba(255,255,255,.65)';
+    ctx.fillStyle = foam;
+    if (!isWater(tileAt(x, y - 1))) ctx.fillRect(X, Y, TS, 4);
+    if (!isWater(tileAt(x, y + 1))) ctx.fillRect(X, Y + TY - 3, TS, 3);
+    if (!isWater(tileAt(x - 1, y))) ctx.fillRect(X, Y, 3, TY);
+    if (!isWater(tileAt(x + 1, y))) ctx.fillRect(X + TS - 3, Y, 3, TY);
+  }
+
+  // 둥근 돌담 색: [돌 사이, 돌 1, 돌 2, 돌 3]
+  const STONES = [
+    ['#8d8375', '#c9bfae', '#b9ae9d', '#d6cdbd'],
+    ['#6f7d62', '#b3bd9f', '#a2ae8e', '#c2caaf'],
+    ['#7d7a68', '#c0bba3', '#b0ab93', '#cfcab4'],
+    ['#7f8a94', '#c3ced6', '#b1bec8', '#d3dce2']
+  ];
+
+  function drawWall(x, y) {
+    const X = BX + x * TS;
+    const Y = BY + y * TY;
+    const col = STONES[levelIdx];
+    const h = (x * 7 + y * 13) % 5;
+    const openBelow = tileAt(x, y + 1) !== '#';
+    if (openBelow) ctx.fillStyle = 'rgba(60,40,20,.2)', ctx.fillRect(X, Y + TY, TS, 5);
+    ctx.fillStyle = col[0];
+    ctx.fillRect(X, Y, TS, TY);
+    const rowH = TY / 2;
+    for (let r = 0; r < 2; r++) {
+      const cut = r === 0 ? 0.38 + (h % 3) * 0.1 : 0.62 - (h % 3) * 0.1;
+      const y0 = Y + r * rowH + 1.2;
+      for (let k = 0; k < 2; k++) {
+        const x0 = X + (k ? TS * cut : 0) + 1.2;
+        const w = TS * (k ? 1 - cut : cut) - 2.4;
+        const hh = rowH - 2.4;
+        RR(x0, y0, w, hh, Math.min(w, hh) * 0.42, col[1 + ((h + r * 2 + k) % 3)]);
+        E(x0 + w * 0.42, y0 + hh * 0.28, w * 0.24, hh * 0.11, 'rgba(255,255,255,.4)');
       }
     }
-
-    if (c === '~' || c === 'w') {
-      ctx.fillStyle = c === '~' ? '#5ab4e6' : '#1d6aa8';
-      ctx.fillRect(X, Y, s, s);
-      ctx.strokeStyle = c === '~' ? '#b4e4fa' : '#73bdf0';
-      ctx.lineWidth = 1.8;
-      const o = still ? 0 : Math.sin(t * 2.2 + x + y) * s * 0.08;
-      ctx.beginPath();
-      ctx.arc(X + s * 0.3 + o, Y + s * 0.4, s * 0.13, Math.PI * 1.1, Math.PI * 1.9);
-      ctx.arc(X + s * 0.7 - o, Y + s * 0.72, s * 0.13, Math.PI * 1.1, Math.PI * 1.9);
-      ctx.stroke();
+    // 가끔 돌담 위에 피어난 풀과 꽃
+    if (h === 3 && levelIdx < 3) {
+      E(X + TS * 0.4, Y + TY * 0.12, TS * 0.3, TY * 0.1, '#7cc364');
+      C(X + TS * 0.3, Y + TY * 0.09, 2.6, '#ffb7c9');
+      C(X + TS * 0.52, Y + TY * 0.13, 2.4, '#ffe066');
     }
+  }
+
+  // 나무와 깃발 (칸 바닥에 맞춰 세워요)
+  function drawProp(c, x, y, t) {
+    const X = BX + x * TS;
+    const foot = BY + y * TY + TY * 0.92;
+    const s = TS;
+    const mx = X + s / 2;
 
     if (c === 'T') {
-      ctx.fillStyle = '#7a4b26';
-      ctx.fillRect(X + s * 0.41, Y + s * 0.56, s * 0.18, s * 0.36);
-      C(X + s * 0.5, Y + s * 0.42, s * 0.34, levelIdx === 3 ? '#2f7a3a' : '#2f8f4e');
-      C(X + s * 0.42, Y + s * 0.33, s * 0.18, levelIdx === 3 ? '#3c9447' : '#4cb26b');
-      if (levelIdx === 3) {
-        C(X + s * 0.32, Y + s * 0.5, s * 0.07, '#ff9f1c');
-        C(X + s * 0.62, Y + s * 0.3, s * 0.07, '#ff9f1c');
-        C(X + s * 0.66, Y + s * 0.55, s * 0.07, '#ff9f1c');
-      }
+      E(mx, foot - 1, s * 0.34, s * 0.09, 'rgba(40,50,20,.22)');
+      RR(mx - s * 0.09, foot - s * 0.42, s * 0.18, s * 0.42, 4, '#96643a');
+      const pine = levelIdx > 1;
+      C(mx - s * 0.18, foot - s * 0.55, s * 0.25, pine ? '#3f9560' : '#48a75c');
+      C(mx + s * 0.18, foot - s * 0.55, s * 0.25, pine ? '#3f9560' : '#48a75c');
+      C(mx, foot - s * 0.76, s * 0.3, pine ? '#4ea771' : '#5dbb6c');
+      E(mx - s * 0.09, foot - s * 0.87, s * 0.12, s * 0.07, 'rgba(255,255,255,.32)', -0.4);
     }
 
     if (c === 'G') {
       const open = S.items.size === 0;
       const pulse = open && !still ? 1 + Math.sin(t * 6) * 0.09 : 1;
-      if (open) {
-        C(X + s / 2, Y + s / 2, s * 0.46 * pulse, 'rgba(255, 212, 59, 0.58)');
-      }
+      if (open) C(mx, foot - s * 0.4, s * 0.5 * pulse, 'rgba(255, 224, 102, 0.7)');
       ctx.save();
-      ctx.globalAlpha = open ? 1 : 0.45;
-      if (levelIdx < 3) {
-        ctx.fillStyle = '#5b4636';
-        ctx.fillRect(X + s * 0.3, Y + s * 0.14, s * 0.08, s * 0.74);
-        ctx.fillStyle = '#ff6b4a';
-        ctx.beginPath();
-        ctx.moveTo(X + s * 0.38, Y + s * 0.14);
-        ctx.lineTo(X + s * 0.84, Y + s * 0.29);
-        ctx.lineTo(X + s * 0.38, Y + s * 0.44);
-        ctx.closePath();
-        ctx.fill();
-      } else {
-        ctx.fillStyle = '#d8b26a';
-        ctx.beginPath();
-        ctx.moveTo(X + s * 0.12, Y + s * 0.5);
-        ctx.quadraticCurveTo(X + s * 0.5, Y + s * 0.05, X + s * 0.88, Y + s * 0.5);
-        ctx.fill();
-        ctx.fillStyle = '#4a474d';
-        ctx.fillRect(X + s * 0.2, Y + s * 0.5, s * 0.6, s * 0.36);
-        ctx.fillStyle = '#8b5a2b';
-        ctx.fillRect(X + s * 0.43, Y + s * 0.6, s * 0.16, s * 0.26);
-      }
+      ctx.globalAlpha = open ? 1 : 0.55;
+      E(mx - s * 0.12, foot - 2, s * 0.22, s * 0.07, 'rgba(60,40,20,.28)');
+      RR(mx - s * 0.17, foot - s * 0.98, s * 0.09, s * 0.98, 2, '#8a6240');
+      C(mx - s * 0.125, foot - s * 1.0, s * 0.075, '#ffd45e');
+      const wv = still ? 0 : Math.sin(t * 4) * s * 0.03;
+      ctx.fillStyle = '#ff7a4f';
+      ctx.beginPath();
+      ctx.moveTo(mx - s * 0.08, foot - s * 0.94);
+      ctx.quadraticCurveTo(mx + s * 0.16, foot - s * 1.0 + wv, mx + s * 0.4, foot - s * 0.76 + wv);
+      ctx.quadraticCurveTo(mx + s * 0.16, foot - s * 0.62 - wv, mx - s * 0.08, foot - s * 0.52);
+      ctx.closePath();
+      ctx.fill();
       ctx.restore();
     }
   }
 
+  // 지금 앞장: 머리 위 이름표와 통통 튀는 화살표
+  function drawLeadTag(i, x, headY, t) {
+    const h = SGJ.HERO[i];
+    const bob = still ? 0 : Math.sin(t * 5) * 2;
+    const w = 62;
+    const y = Math.max(VY - 2, headY - 17) + bob;
+    const bx = Math.max(VX + w / 2, Math.min(VX + VW - w / 2, x));
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.moveTo(x - 9, y + 9);
+    ctx.lineTo(x + 9, y + 9);
+    ctx.lineTo(x, y + 20);
+    ctx.closePath();
+    ctx.fill();
+    RR(bx - w / 2 - 2.5, y - 13.5, w + 5, 27, 13.5, '#fff');
+    RR(bx - w / 2, y - 11, w, 22, 11, h.paw);
+    ctx.fillStyle = h.paw;
+    ctx.beginPath();
+    ctx.moveTo(x - 6, y + 10);
+    ctx.lineTo(x + 6, y + 10);
+    ctx.lineTo(x, y + 16.5);
+    ctx.closePath();
+    ctx.fill();
+    txt(`앞장 ${h.n}`, bx, y + 1, 13, '#fff', 'center', null);
+  }
+
   function drawItem(x, y, t) {
     const cx = BX + x * TS + TS / 2;
-    const cy = BY + y * TS + TS / 2 + (still ? 0 : Math.sin(t * 4.5 + x) * 2);
+    const cy = BY + y * TY + TY / 2 + (still ? 0 : Math.sin(t * 4.5 + x) * 2);
     const s = TS;
     C(cx, cy, s * 0.31, 'rgba(255, 250, 210, 0.55)');
 
@@ -733,12 +845,12 @@
   function drawEnemy(e, t) {
     const s = TS;
     const cx = BX + e.px * s + s / 2;
-    const cy = BY + e.py * s + s / 2;
+    const cy = BY + e.py * TY + TY / 2;
     const bob = still ? 0 : Math.sin(t * 5.5) * s * 0.04;
 
     ctx.save();
     ctx.translate(cx, cy + bob);
-    if (e.dir < 0) ctx.scale(-1, 1);
+    ctx.scale(e.dir < 0 ? -1.15 : 1.15, 1.15);
 
     if (e.type === 'croc') {
       E(0, s * 0.22, s * 0.38, s * 0.12, 'rgba(255,255,255,.38)');
@@ -803,61 +915,63 @@
       ctx.translate(Math.sin(shake * 2.2) * 3.5, 0);
     }
 
-    const bw = COLS * TS;
-    const bh = ROWS * TS;
-
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(BX, BY, bw, bh, 10);
+    ctx.roundRect(VX, VY, VW, VH, 16);
     ctx.clip();
 
-    S.t.forEach((row, y) => row.forEach((c, x) => drawTile(c, x, y, t)));
+    const each = fn => S.t.forEach((row, y) => row.forEach((c, x) => fn(c, x, y)));
+    each((c, x, y) => c !== '#' && drawGround(c, x, y, t));
+    each((c, x, y) => c === '#' && drawWall(x, y));
+    each((c, x, y) => (c === 'T' || c === 'G') && drawProp(c, x, y, t));
     S.items.forEach(key => {
       const [ix, iy] = key.split(',').map(Number);
       drawItem(ix, iy, t);
     });
     if (S.enemy) drawEnemy(S.enemy, t);
 
+    let leadX = 0;
+    let leadHead = 0;
     for (let i = 2; i >= 0; i--) {
-      const gx = S.body[i][0];
-      const gy = S.body[i][1];
-      let overlap = 0;
-      for (let j = 0; j < i; j++) {
-        if (S.body[j][0] === gx && S.body[j][1] === gy) overlap++;
-      }
-      const tl = S.t[gy] && S.t[gy][gx];
-      const cx = BX + visBody[i].x * TS + TS / 2 - overlap * 5.5;
-      const cy = BY + visBody[i].y * TS + TS / 2 + overlap * 3.5;
-      // 폰에서도 잘 보이도록 앞장은 칸보다 살짝 크게, 뒤따르는 친구도 조금 키움
-      const size = i === 0 ? Math.round(TS * 1.12) : Math.round(TS * 0.78);
+      const [gx, gy] = S.body[i];
+      const lead = i === 0;
+      // 같은 칸에 겹치면 뒤따르는 친구들은 앞장의 양옆 뒤로 비켜서요
+      const overlap = !lead && S.body.some((b, j) => j < i && b[0] === gx && b[1] === gy);
+      const cx = BX + visBody[i].x * TS + TS / 2 + (overlap ? (i === 1 ? -0.36 : 0.36) * TS : 0);
+      const foot = BY + visBody[i].y * TY + TY * 0.93 - (overlap ? TY * 0.16 : 0);
+      const size = Math.round(lead ? TS * 1.6 : TS * 0.92);
+      const cy = foot - size / 2;
+      const inWater = isWater(tileAt(gx, gy));
+      const alpha = lead ? 1 : 0.9;
 
-      if (i === 0) {
+      ctx.save();
+      if (lead) {
+        leadX = cx;
+        leadHead = foot - size;
+        const pr = still ? 1 : 1 + Math.sin(t * 5) * 0.05;
+        E(cx, foot - 3, TS * 0.52 * pr, TS * 0.22 * pr, 'rgba(255,224,102,.75)');
         ctx.beginPath();
-        ctx.arc(cx, cy + 2, TS * 0.45, 0, Math.PI * 2);
-        ctx.strokeStyle = '#ff6b4a';
-        ctx.lineWidth = 2.6;
-        ctx.stroke();
+        ctx.ellipse(cx, foot - 3, TS * 0.52 * pr, TS * 0.22 * pr, 0, 0, Math.PI * 2);
+        ol(3, '#fff');
+        if (!inWater) {
+          ctx.shadowColor = '#fffbe0';
+          ctx.shadowBlur = 12;
+        }
       }
-      const inWater = tl === '~' || tl === 'w';
-      const facingUp = S.facing && S.facing[1] < 0;
-      const facingLeft = S.facing && S.facing[0] < 0;
-      if (facingUp) {
-        heroRun(S.order[i], cx, cy - 1, size, t, {
-          alpha: i === 0 ? 1 : 0.92,
-          swim: inWater,
-          running: false,
-          phaseOff: i
-        });
+      if (S.facing && S.facing[1] < 0) {
+        heroRun(S.order[i], cx, cy, size, t, { alpha, swim: inWater, running: false, phaseOff: i });
       } else {
-        hero(S.order[i], cx, cy - 1, size, t, i === 0 ? 1 : 0.92, inWater, facingLeft);
+        hero(S.order[i], cx, cy, size, t, alpha, inWater, Boolean(S.facing && S.facing[0] < 0));
       }
+      ctx.restore();
     }
 
     if (hitCd > 1.15) {
       ctx.fillStyle = 'rgba(255, 80, 60, 0.25)';
-      ctx.fillRect(BX, BY, bw, bh);
+      ctx.fillRect(VX, VY, VW, VH);
     }
     ctx.restore();
+    drawLeadTag(S.order[0], leadX, leadHead, t);
 
     for (const p of fx) {
       ctx.save();
