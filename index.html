@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -65,6 +65,19 @@
         </div>
         <div class="intro-bottom">
           <p id="introText" class="intro-text" aria-live="polite"></p>
+          <small class="tap-hint">화면을 누르면 다음 장면</small>
+        </div>
+      </div>
+
+      <!-- 닫는 이야기: 움직이는 그림 위의 자막 -->
+      <div id="endHud" class="intro-hud end-hud hidden">
+        <div id="endTap" class="intro-film"></div>
+        <div class="intro-top">
+          <div id="endDots" class="intro-dots" role="img" aria-label="이야기 진행"></div>
+          <button id="btnSkipEnding" class="intro-skip" type="button">건너뛰기</button>
+        </div>
+        <div class="intro-bottom">
+          <p id="endText" class="intro-text" aria-live="polite"></p>
           <small class="tap-hint">화면을 누르면 다음 장면</small>
         </div>
       </div>
@@ -140,14 +153,15 @@
     </main>
   </div>
 
-  <script src="js/core.js?v=11"></script>
-  <script src="js/intro.js?v=11"></script>
-  <script src="js/puzzle.js?v=11"></script>
-  <script src="js/art.js?v=11"></script>
-  <script src="js/sound.js?v=11"></script>
-  <script src="js/foes.js?v=11"></script>
-  <script src="js/shooter.js?v=11"></script>
-  <script src="js/title.js?v=11"></script>
-  <script src="js/main.js?v=11"></script>
+  <script src="js/core.js?v=12"></script>
+  <script src="js/intro.js?v=12"></script>
+  <script src="js/puzzle.js?v=12"></script>
+  <script src="js/art.js?v=12"></script>
+  <script src="js/sound.js?v=12"></script>
+  <script src="js/foes.js?v=12"></script>
+  <script src="js/shooter.js?v=12"></script>
+  <script src="js/title.js?v=12"></script>
+  <script src="js/ending.js?v=12"></script>
+  <script src="js/main.js?v=12"></script>
 </body>
 </html>

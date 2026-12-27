@@ -9,7 +9,7 @@
   let paused = false;
   let currentChapter = 0; // 0..7
   let lastTs = 0;
-  const VERSION = 'v.2.0'; // 타이틀 오른쪽 위에 보여요. 새 버전을 올릴 때 함께 고쳐요
+  const VERSION = 'v.2.1'; // 타이틀 오른쪽 위에 보여요. 새 버전을 올릴 때 함께 고쳐요
   const FIRST_MAIN = 1; // MAIN 1은 처음부터 열려 있어요
 
   SGJ.ui.syncSoundButton();
@@ -188,7 +188,21 @@
             <span class="chapter-go">${locked ? '🔒' : pick ? (ch.type === 'puzzle' ? '퍼즐 ›' : '슈팅 ›') : '출발 ›'}</span>
           </button>
         `;
-      })
+      }),
+      unlocked >= CHAPTERS.length
+        ? `
+        <button class="chapter-item" data-jump="ending" type="button">
+          <div class="chapter-left">
+            <span class="chapter-tag story">ENDING</span>
+            <div>
+              <span class="chapter-name">에필로그 애니메이션</span>
+              <span class="chapter-desc">제주에 지은 우리 집</span>
+            </div>
+          </div>
+          <span class="chapter-go">보기 ›</span>
+        </button>
+      `
+        : ''
     ].join('');
 
     SGJ.ui.showModal(
@@ -205,6 +219,7 @@
         SGJ.unlockAudio();
         const target = btn.dataset.jump;
         if (target === 'intro') startIntro();
+        else if (target === 'ending') playEnding();
         else startChapter(Number(target));
       });
     });
@@ -223,6 +238,7 @@
   function startChapter(chapterIdx) {
     currentChapter = chapterIdx;
     const ch = CHAPTERS[chapterIdx];
+    if (chapterIdx === CHAPTERS.length - 1) SGJ.ending.load(); // 마지막 판을 하는 동안 엔딩 그림을 받아 둬요
     if (!ch) {
       showTitle();
       return;
@@ -371,6 +387,54 @@
     );
   }
 
+  // 닫는 이야기를 보여 주고 결과로 이어 가요
+  function playEnding() {
+    mode = 'end';
+    paused = false;
+    SGJ.puzzle.stop();
+    SGJ.shooter.stop();
+    SGJ.ending.start(showResult);
+  }
+
+  function showResult() {
+    const m = SGJ.progress.mats;
+    const mi = SGJ.progress.miniItems;
+    const bonusCnt = SGJ.progress.miniBonus.filter(Boolean).length;
+
+    SGJ.ui.showModal(
+      `<h2 id="modalTitle">드디어 제주 도착!</h2>
+       <p>${SGJ.progress.noMini ? '본게임 4판을' : '미니게임 4판과 본게임 4판을'} 모두 완주하고 셋이 함께 살 튼튼한 제주 집을 지었어요!${SGJ.progress.noMini && !bonusCnt ? '' : ` (타임 보너스 ${bonusCnt}/4 달성)`}</p>
+       <div class="mat-summary">
+         <span class="mat-pill">나뭇가지 ${mi[0] ?? 0}</span>
+         <span class="mat-pill">조약돌 ${mi[1] ?? 0}</span>
+         <span class="mat-pill">조개껍데기 ${mi[2] ?? 0}</span>
+         <span class="mat-pill">현무암 ${mi[3] ?? 0}</span>
+         <span class="mat-pill">벽돌 ${m[0] ?? 0}</span>
+         <span class="mat-pill">나무판자 ${m[1] ?? 0}</span>
+         <span class="mat-pill">기와 ${m[2] ?? 0}</span>
+         <span class="mat-pill">조개 ${m[3] ?? 0}</span>
+       </div>
+       <p>최종 점수 <b>${SGJ.progress.score.toLocaleString()}점</b></p>
+       <div class="modal-actions-slot"></div>`,
+      [
+        {
+          label: '처음부터 다시',
+          variant: 'primary',
+          onClick: () => {
+            SGJ.store.resetRun();
+            showTitle();
+          }
+        },
+        {
+          label: '스테이지 선택',
+          variant: 'secondary',
+          onClick: showStageSelect
+        }
+      ],
+      'end-mode'
+    );
+  }
+
   function onShooterCleared(shootIdx, g) {
     const s = SGJ.shooter.ST[shootIdx];
     SGJ.ui.setDock('none');
@@ -379,43 +443,7 @@
       mode = 'end';
       SGJ.progress.unlocked = CHAPTERS.length;
       SGJ.store.save();
-
-      const m = SGJ.progress.mats;
-      const mi = SGJ.progress.miniItems;
-      const bonusCnt = SGJ.progress.miniBonus.filter(Boolean).length;
-
-      SGJ.ui.showModal(
-        `<h2 id="modalTitle">드디어 제주 도착!</h2>
-         <p>${SGJ.progress.noMini ? '본게임 4판을' : '미니게임 4판과 본게임 4판을'} 모두 완주하고 셋이 함께 살 튼튼한 제주 집을 지었어요!${SGJ.progress.noMini && !bonusCnt ? '' : ` (타임 보너스 ${bonusCnt}/4 달성)`}</p>
-         <div class="mat-summary">
-           <span class="mat-pill">나뭇가지 ${mi[0] ?? 0}</span>
-           <span class="mat-pill">조약돌 ${mi[1] ?? 0}</span>
-           <span class="mat-pill">조개껍데기 ${mi[2] ?? 0}</span>
-           <span class="mat-pill">현무암 ${mi[3] ?? 0}</span>
-           <span class="mat-pill">벽돌 ${m[0] ?? 0}</span>
-           <span class="mat-pill">나무판자 ${m[1] ?? 0}</span>
-           <span class="mat-pill">기와 ${m[2] ?? 0}</span>
-           <span class="mat-pill">조개 ${m[3] ?? 0}</span>
-         </div>
-         <p>최종 점수 <b>${SGJ.progress.score.toLocaleString()}점</b></p>
-         <div class="modal-actions-slot"></div>`,
-        [
-          {
-            label: '처음부터 다시',
-            variant: 'primary',
-            onClick: () => {
-              SGJ.store.resetRun();
-              showTitle();
-            }
-          },
-          {
-            label: '스테이지 선택',
-            variant: 'secondary',
-            onClick: showStageSelect
-          }
-        ],
-        'end-mode'
-      );
+      playEnding();
       return;
     }
 
@@ -554,6 +582,16 @@
     const modalOpen = !$('overlay').classList.contains('hidden');
     if (modalOpen) return;
 
+    if (mode === 'end') {
+      if (k === ' ' || k === 'enter') {
+        e.preventDefault();
+        SGJ.ending.advance();
+      } else if (k === 'escape') {
+        SGJ.ending.finish();
+      }
+      return;
+    }
+
     if (mode === 'puzzle') {
       if (mapped === 'ArrowUp' || k === 'w') SGJ.puzzle.move(0, -1);
       else if (mapped === 'ArrowDown' || k === 's') SGJ.puzzle.move(0, 1);
@@ -602,7 +640,8 @@
       if (!paused) SGJ.shooter.update(dt);
       SGJ.shooter.draw(t);
     } else if (mode === 'end') {
-      SGJ.shooter.drawEnding(t);
+      SGJ.ending.update(dt);
+      SGJ.ending.draw();
     }
 
     requestAnimationFrame(loop);

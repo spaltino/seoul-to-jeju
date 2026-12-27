@@ -287,6 +287,9 @@ button:active {
   animation: introIn 0.6s ease both;
 }
 
+/* 엔딩은 뒤의 캔버스에서 그림이 움직여요 */
+.end-hud { background: none; }
+
 @keyframes introIn {
   from { opacity: 0; }
 }

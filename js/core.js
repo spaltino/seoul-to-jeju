@@ -529,6 +529,7 @@
   function setDock(kind) {
     $('topHud').classList.toggle('hidden', kind !== 'puzzle' && kind !== 'shoot');
     $('introHud').classList.toggle('hidden', kind !== 'intro');
+    $('endHud').classList.toggle('hidden', kind !== 'ending');
     $('puzzleControls').classList.toggle('hidden', kind !== 'puzzle');
     $('shooterControls').classList.toggle('hidden', kind !== 'shoot');
   }
