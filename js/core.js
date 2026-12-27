@@ -63,6 +63,7 @@
     cv.width = Math.round(W * s * d);
     cv.height = Math.round(H * s * d);
     ctx.setTransform(s * d, 0, 0, s * d, 0, 0);
+    ctx.imageSmoothingQuality = 'high';
   }
   window.addEventListener('resize', fit);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
@@ -79,10 +80,10 @@
     {
       k: 'sudal',
       n: '수달',
-      src: 'img/sudal.png',
-      im: loadImg('img/sudal.png'),
-      backSrc: 'img/sudal_back.png',
-      backIm: loadImg('img/sudal_back.png'),
+      src: 'img/hero/sudal.webp?v=4',
+      im: loadImg('img/hero/sudal.webp?v=4'),
+      face: 'img/hero/sudal_face.webp?v=4',
+      backIm: loadImg('img/hero/sudal_back.webp?v=4'),
       c: '#3b9fd6',
       paw: '#2f86bd',
       spd: 340,
@@ -97,10 +98,10 @@
     {
       k: 'haedal',
       n: '해달',
-      src: 'img/haedal.png',
-      im: loadImg('img/haedal.png'),
-      backSrc: 'img/haedal_back.png',
-      backIm: loadImg('img/haedal_back.png'),
+      src: 'img/hero/haedal.webp?v=4',
+      im: loadImg('img/hero/haedal.webp?v=4'),
+      face: 'img/hero/haedal_face.webp?v=4',
+      backIm: loadImg('img/hero/haedal_back.webp?v=4'),
       c: '#f08fb0',
       paw: '#d9789a',
       spd: 290,
@@ -115,10 +116,10 @@
     {
       k: 'beaver',
       n: '비버',
-      src: 'img/beaver.svg',
-      im: loadImg('img/beaver.svg'),
-      backSrc: 'img/beaver_back.png',
-      backIm: loadImg('img/beaver_back.png'),
+      src: 'img/hero/beaver.webp?v=4',
+      im: loadImg('img/hero/beaver.webp?v=4'),
+      face: 'img/hero/beaver_face.webp?v=4',
+      backIm: loadImg('img/hero/beaver_back.webp?v=4'),
       c: '#d79a52',
       paw: '#a8692f',
       spd: 260,
@@ -337,6 +338,70 @@
     }
   }
 
+  /* 물에 잠긴 모습: 물결 → 물속에 비치는 몸 → 물 위의 몸 → 허리를 감는 거품과 물방울 */
+  function drawSwim(x, wl, w, h, t, off, body) {
+    const ph = still ? 0.6 : t;
+    // 뒤로 퍼지는 물결
+    for (const k of [0, 1, 2]) {
+      const r = still ? 0.25 + k * 0.3 : (t * 0.8 + k / 3 + off * 0.17) % 1;
+      ctx.beginPath();
+      ctx.ellipse(x, wl + h * (0.03 + r * 0.16), w * (0.42 + r * 0.5), h * (0.05 + r * 0.1), 0, 0.08 * Math.PI, 0.92 * Math.PI);
+      ctx.strokeStyle = `rgba(225,245,255,${(1 - r) * 0.6})`;
+      ctx.lineWidth = 2.6 - r * 1.4;
+      ctx.stroke();
+    }
+    // 물속에 비치는 몸
+    const base = ctx.globalAlpha;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x - w * 1.3, wl, w * 2.6, h * 0.24);
+    ctx.clip();
+    ctx.globalAlpha = base * 0.24;
+    body();
+    ctx.restore();
+    // 물 위의 몸: 허리선은 앞쪽으로 둥글게
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x - w * 1.3, wl - h * 1.6);
+    ctx.lineTo(x + w * 1.3, wl - h * 1.6);
+    ctx.lineTo(x + w * 1.3, wl);
+    ctx.lineTo(x + w * 0.46, wl);
+    ctx.quadraticCurveTo(x, wl + h * 0.09, x - w * 0.46, wl);
+    ctx.lineTo(x - w * 1.3, wl);
+    ctx.closePath();
+    ctx.clip();
+    body();
+    ctx.restore();
+    // 허리를 감는 거품: 옅은 물띠 위에 크고 작은 방울을 흩뜨려요
+    const curve = u => wl + h * 0.05 * Math.sin(u * Math.PI);
+    ctx.lineCap = 'round';
+    for (const [lw, a] of [[0.075, 0.2], [0.035, 0.42]]) {
+      ctx.beginPath();
+      ctx.moveTo(x - w * 0.47, wl);
+      ctx.quadraticCurveTo(x, wl + h * 0.1, x + w * 0.47, wl);
+      ctx.strokeStyle = `rgba(214,240,255,${a})`;
+      ctx.lineWidth = h * lw;
+      ctx.stroke();
+    }
+    for (let k = 0; k < 24; k++) {
+      const n1 = Math.abs(Math.sin(k * 12.9 + 1)), n2 = Math.sin(k * 7.3 + 2), n3 = Math.abs(Math.sin(k * 4.7 + 3));
+      const u = (k + n1 * 0.9) / 24.5;
+      const fx = x + (u - 0.5) * w * 1.02 + Math.sin(ph * 2.2 + k) * 0.8;
+      const fy = curve(u) + n2 * h * 0.022 + Math.sin(ph * 4 + k * 1.7 + off) * 0.8;
+      C(fx, fy, h * (0.006 + 0.017 * n3 * n3), `rgba(255,255,255,${0.5 + n1 * 0.4})`);
+    }
+    // 양옆으로 튀는 물방울
+    if (still) return;
+    for (const side of [-1, 1]) {
+      for (let k = 0; k < 3; k++) {
+        const r = (t * 1.7 + k / 3 + (side > 0 ? 0.5 : 0) + off * 0.21) % 1;
+        const dx = x + side * w * (0.44 + r * 0.26 + k * 0.03);
+        const dy = wl - Math.sin(r * Math.PI) * h * (0.13 + k * 0.03);
+        C(dx, dy, 2.3 * (1 - r * 0.6), `rgba(240,250,255,${0.95 * (1 - r)})`);
+      }
+    }
+  }
+
   function drawHero(i, x, y, h, t, alpha = 1, swim = false, flip = false) {
     const hero = SGJ.HERO[i];
     const im = hero.im;
@@ -358,54 +423,21 @@
       return;
     }
 
-    const bob = still ? 0 : Math.sin(t * 4 + i * 2) * 3;
-    const yy = y + bob;
-    const wl = yy + h * 0.2;
-    const a = t * 7 + i * 2;
-    const sx = x - w * 0.42;
-    const ss = Math.sin(a);
-    const cs = Math.cos(a);
-
+    const yy = y + (still ? 0 : Math.sin(t * 4 + i * 2) * 3);
     ctx.save();
     ctx.globalAlpha = alpha;
-    for (const k of [0, 1]) {
-      const r = still ? 0.4 + k * 0.3 : (t * 1.1 + k * 0.5 + i * 0.3) % 1;
-      ctx.beginPath();
-      ctx.ellipse(x, wl + r * h * 0.06, w * (0.38 + r * 0.45), h * (0.06 + r * 0.07), 0, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(255,255,255,${(1 - r) * 0.7})`;
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
-    }
-    const px = sx + cs * h * 0.16;
-    const py = wl - h * 0.06 + ss * h * 0.14;
-    if (ss > 0) E(px, py, h * 0.12, h * 0.08, hero.paw, a);
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x - w, yy - h * 1.2, w * 2, wl - (yy - h * 1.2));
-    ctx.clip();
-    ctx.translate(x, yy + h / 2);
-    if (flip) ctx.scale(-1, 1);
-    ctx.drawImage(im, -w / 2, -h, w, h);
-    ctx.restore();
-
-    E(x, wl, w * 0.36, h * 0.06, 'rgba(120,190,235,.9)');
-    ctx.beginPath();
-    ctx.ellipse(x, wl, w * 0.36, h * 0.06, 0, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255,255,255,.9)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    if (ss <= 0) E(px, py, h * 0.12, h * 0.08, hero.paw, a);
-    if (!still && cs > 0.7) {
-      for (let k = 0; k < 3; k++) {
-        C(px - 6 + k * 6, py - 6 - k * 3 - cs * 6, 2.5, 'rgba(255,255,255,.9)');
-      }
-    }
+    drawSwim(x, yy + h * 0.2, w * 0.82, h, t, i, () => {
+      ctx.save();
+      ctx.translate(x, yy + h / 2);
+      if (flip) ctx.scale(-1, 1);
+      ctx.drawImage(im, -w / 2, -h, w, h);
+      ctx.restore();
+    });
     ctx.restore();
   }
 
   // 종스크롤용 뒷모습 달리기 & 뒷모습 헤엄 렌더러
+  const BACK_K = 1.16;
   function drawHeroRun(i, x, y, h, t, opts = {}) {
     const hero = SGJ.HERO[i];
     const im = hero.backIm && hero.backIm.complete && hero.backIm.naturalWidth ? hero.backIm : hero.im;
@@ -419,6 +451,10 @@
     const lean = opts.lean || 0;
     const running = opts.running !== false;
     const phaseOff = opts.phaseOff ?? i * 1.15;
+    // 모자까지 들어 있어 몸이 작아 보이므로, 발 위치는 그대로 두고 키를 키워요
+    const h0 = h;
+    h *= BACK_K;
+    y -= (h - h0) * 0.46;
     const w = (h * im.naturalWidth) / im.naturalHeight;
 
     if (!swim) {
@@ -445,53 +481,16 @@
     }
 
     // 바다/강물 뒷모습 헤엄 애니메이션
-    const bob = still ? 0 : Math.sin(t * 4.2 + phaseOff) * 3;
-    const yy = y + bob;
-    const wl = yy + h * 0.16;
-    const strokeA = t * 6.5 + phaseOff;
-
+    const yy = y + (still ? 0 : Math.sin(t * 4.2 + phaseOff) * 3);
     ctx.save();
     ctx.globalAlpha = alpha;
-
-    // 물결 파동 링 + 뒤쪽 물보라 흔적
-    for (const k of [0, 1]) {
-      const r = still ? 0.4 + k * 0.3 : (t * 1.15 + k * 0.5 + i * 0.25) % 1;
-      ctx.beginPath();
-      ctx.ellipse(x, wl + r * h * 0.12, w * (0.4 + r * 0.48), h * (0.07 + r * 0.08), 0, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(255,255,255,${(1 - r) * 0.68})`;
-      ctx.lineWidth = 2.4;
-      ctx.stroke();
-    }
-
-    // 양팔 번갈아 젓기
-    for (const side of [-1, 1]) {
-      const a = strokeA + (side > 0 ? Math.PI : 0);
-      const px = x + side * (w * 0.42 + Math.cos(a) * h * 0.08);
-      const py = wl - h * 0.04 + Math.sin(a) * h * 0.12;
-      E(px, py, h * 0.11, h * 0.075, hero.paw, side * 0.5 + Math.sin(a) * 0.4);
-      if (!still && Math.sin(a) > 0.65) {
-        C(px + side * 4, py + 7, 2.4, 'rgba(255,255,255,.9)');
-      }
-    }
-
-    // 상반신만 물 위로 클립
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x - w * 1.2, yy - h * 1.2, w * 2.4, wl - (yy - h * 1.2));
-    ctx.clip();
-    ctx.translate(x, yy + h * 0.42);
-    ctx.rotate(lean * 0.8 + (still ? 0 : Math.sin(strokeA) * 0.05));
-    ctx.drawImage(im, -w / 2, -h * 0.96, w, h);
-    ctx.restore();
-
-    // 수면 거품선
-    E(x, wl, w * 0.4, h * 0.065, 'rgba(130,205,245,.88)');
-    ctx.beginPath();
-    ctx.ellipse(x, wl, w * 0.4, h * 0.065, 0, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255,255,255,.92)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
+    drawSwim(x, yy + h * 0.16, w, h, t, phaseOff, () => {
+      ctx.save();
+      ctx.translate(x, yy + h * 0.42);
+      ctx.rotate(lean * 0.8 + (still ? 0 : Math.sin(t * 6.5 + phaseOff) * 0.06));
+      ctx.drawImage(im, -w / 2, -h * 0.96, w, h);
+      ctx.restore();
+    });
     ctx.restore();
   }
 
@@ -535,6 +534,11 @@
         el.type = 'button';
         el.className = 'cta-btn' + (btn.variant ? ' ' + btn.variant : '');
         el.textContent = btn.label;
+        if (btn.sub) {
+          const sub = document.createElement('small');
+          sub.textContent = btn.sub;
+          el.appendChild(sub);
+        }
         el.addEventListener('click', () => {
           unlockAudio();
           btn.onClick();

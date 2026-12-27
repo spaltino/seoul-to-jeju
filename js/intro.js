@@ -28,6 +28,33 @@
     }
   ];
 
+  // 슬픈 장면에서만 쓰는 표정 그림 (셋의 몸 크기 비율은 그림 크기 그대로)
+  const SAD = SGJ.HERO.map(h => {
+    const im = new Image();
+    im.src = `img/hero/${h.k}_sad.webp?v=4`;
+    return im;
+  });
+  const SAD_K = 0.34;
+
+  // 발끝(가운데 x, 바닥 y)을 기준으로 그리고, 그린 자리를 돌려줘요
+  function sad(i, x, foot, t) {
+    const im = SAD[i];
+    if (!im.complete || !im.naturalWidth) {
+      hero(i, x, foot - 50, 100, t * 0.4);
+      return null;
+    }
+    const w = im.naturalWidth * SAD_K;
+    const h = im.naturalHeight * SAD_K;
+    const b = still ? 0 : Math.sin(t * (i === 2 ? 5 : 2.4) + i) * 0.012;
+    E(x, foot - 3, w * 0.4, 8, 'rgba(0,0,0,.22)');
+    ctx.save();
+    ctx.translate(x, foot);
+    ctx.scale(1 - b * 0.5, 1 + b);
+    ctx.drawImage(im, -w / 2, -h, w, h);
+    ctx.restore();
+    return { x: x - w / 2, y: foot - h, w, h };
+  }
+
   let active = false;
   let sceneIdx = 0;
   let sceneT = 0;
@@ -335,20 +362,29 @@
       txt('어젯밤 홍수…', 225, 148, 16, '#ffd43b', 'center', '#1b2b38', 4);
       ctx.restore();
 
-      // 강가에 주저앉아 우는 비버 & 다가오는 수달·해달
-      const bx = 328;
-      const by = 548;
-      hero(2, bx, by, 98, t * 0.4);
-      // 눈물 방울
-      for (const side of [-1, 1]) {
-        const drop = still ? 0 : (t * 45) % 28;
-        C(bx + side * 14, by - 12 + drop, 4, '#6ad0ff');
-      }
-
+      // 강가에 주저앉아 우는 비버 & 걱정하며 다가오는 수달·해달
       const approach = Math.min(1, sceneT / 0.9);
-      hero(0, 72 + approach * 45, 545, 102, t);
-      hero(1, 145 + approach * 58, 548, 100, t);
-      drawSpeechBubble(202, 466, '무슨 일이야?!');
+      const ease = 1 - Math.pow(1 - approach, 3);
+      sad(0, 48 + ease * 62, 598, t);
+      sad(1, 134 + ease * 66, 598, t);
+      const box = sad(2, 336, 602, t);
+      // 두 눈에서 또르르 흐르는 눈물
+      if (box && !still) {
+        for (const [ex, off] of [[0.235, 0], [0.515, 0.5]]) {
+          const r = (t * 0.55 + off) % 1;
+          const px = box.x + box.w * ex;
+          const py = box.y + box.h * (0.38 + r * r * 0.2);
+          ctx.globalAlpha = 1 - r * r;
+          ctx.beginPath();
+          ctx.moveTo(px, py - 5);
+          ctx.quadraticCurveTo(px + 3.6, py + 0.6, px, py + 3);
+          ctx.quadraticCurveTo(px - 3.6, py + 0.6, px, py - 5);
+          ctx.fillStyle = '#a9e2ff';
+          ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      }
+      drawSpeechBubble(158, 446, '무슨 일이야?!');
     } else if (sceneIdx === 2) {
       drawSkyAndHanRiver(t, 'warm');
 

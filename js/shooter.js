@@ -423,7 +423,7 @@
     const ld = lead();
     if (ld !== uiLead) {
       uiLead = ld;
-      $('swapLeadImg').src = HERO[ld].src;
+      $('swapLeadImg').src = HERO[ld].face;
       document.querySelectorAll('#shooterHeroPicker .mini-hero').forEach(btn => {
         btn.classList.toggle('active', Number(btn.dataset.hero) === ld);
       });
@@ -1378,7 +1378,7 @@
         phaseOff: 0
       });
     }
-    if (G.muz > 0 && lead() !== 1) A.glow(G.p.x, G.p.y - 40, 16 + G.lv * 3 + (still ? 0 : R(-3, 4)), 'orange');
+    if (G.muz > 0 && lead() !== 1) A.glow(G.p.x, G.p.y - 56, 16 + G.lv * 3 + (still ? 0 : R(-3, 4)), 'orange');
 
     if (G.shield > 0) {
       ctx.beginPath();
@@ -1579,15 +1579,6 @@
     txt('우리 집이다!', hx, 365, 38, '#ffd43b', 'center', '#222', 7);
   }
 
-  /* ---------- 타이틀 배경용 ---------- */
-  function drawTitleBg(t) {
-    drawBg('seoul', t * 65, t, 0);
-    for (let i = 0; i < 3; i++) {
-      const bounce = still ? 0 : Math.abs(Math.sin(t * 3.2 + i * 0.9)) * 8;
-      hero(i, W / 2 + (i - 1) * 118, 412 - bounce, i === 2 ? 96 : 108, t);
-    }
-  }
-
   /* ---------- 터치 & 버튼 입력 ---------- */
   const toG = e => {
     const r = SGJ.cv.getBoundingClientRect();
@@ -1654,7 +1645,6 @@
     update,
     draw,
     drawEnding,
-    drawTitleBg,
     getState: () => G
   };
 })();

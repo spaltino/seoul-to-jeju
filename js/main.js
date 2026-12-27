@@ -27,6 +27,21 @@
   }
 
   /* ==================== 메인 화면 ==================== */
+  // 서울에서 제주까지 여덟 판을 한 줄로 보여주는 여정 표시
+  function titleRouteHTML(done) {
+    const stops = CHAPTERS.map((c, i) => {
+      const cls = i < done ? 'done' : i === done ? 'on' : '';
+      return `<i class="${c.type === 'puzzle' ? 'mini' : 'main'} ${cls}"></i>`;
+    }).join('');
+    const fill = (Math.min(done, CHAPTERS.length - 1) / (CHAPTERS.length - 1)) * 100;
+    return `
+      <div class="title-route" role="img" aria-label="여덟 판 가운데 ${done}판 완료">
+        <b>서울</b>
+        <div class="route-line" style="--fill:${fill}%">${stops}</div>
+        <b>제주</b>
+      </div>`;
+  }
+
   function showTitle() {
     mode = 'title';
     paused = false;
@@ -41,26 +56,28 @@
 
     const html = `
       <div class="title-hero-head">
-        <div class="title-kicker">제주 대작전 두 번째 이야기</div>
-        <h1 id="modalTitle" class="title-logo">서울 건너 제주</h1>
-        <div class="title-tagline">미니게임 4판 + 종스크롤 본게임 4판</div>
+        <div class="title-kicker"><span>제주 대작전 두 번째 이야기</span></div>
+        <h1 id="modalTitle" class="title-logo" aria-label="서울 대전 대구 부산 찍고 '제주!'">
+          <span class="logo-top" data-t="서울 대전 대구 부산 찍고">서울 대전 대구 부산 찍고</span>
+          <span class="logo-main" data-t="‘제주!’">‘제주!’</span>
+        </h1>
       </div>
       <div class="title-bottom-panel">
-        ${SGJ.ui.routeHTML(Math.min(unlocked, CHAPTERS.length))}
+        ${unlocked > 0 ? titleRouteHTML(Math.min(unlocked, CHAPTERS.length)) : ''}
         <div class="modal-actions-slot"></div>
-        <div class="hint-foot">미니게임을 목표 시간 안에 깨면 다음 본게임에서 <b>에너지 +5</b> 보너스로 출발해요!</div>
       </div>
     `;
 
     const buttons = [];
     if (canContinue) {
       buttons.push({
-        label: `이어하기 (${continueChapter.badge} ${continueChapter.short})`,
+        label: '이어하기',
+        sub: `${continueChapter.badge.replace('MINI', '미니').replace('MAIN', '본게임')} · ${continueChapter.short}`,
         variant: 'primary',
         onClick: () => startChapter(unlocked)
       });
       buttons.push({
-        label: '처음부터 (인트로)',
+        label: '처음부터',
         variant: 'secondary',
         onClick: confirmRestart
       });
@@ -71,11 +88,14 @@
         onClick: () => startIntro()
       });
     }
-    buttons.push({
-      label: '스테이지 선택',
-      variant: 'secondary',
-      onClick: showStageSelect
-    });
+    // 처음 온 친구에게는 출발 단추 하나만 크게 보여줘요
+    if (unlocked > 0) {
+      buttons.push({
+        label: '스테이지 선택',
+        variant: 'secondary',
+        onClick: showStageSelect
+      });
+    }
 
     SGJ.ui.showModal(html, buttons, 'title-mode');
   }
@@ -536,7 +556,7 @@
     lastTs = t;
 
     if (mode === 'title') {
-      SGJ.shooter.drawTitleBg(t);
+      SGJ.title.draw(t);
     } else if (mode === 'intro') {
       SGJ.intro.update(dt);
       SGJ.intro.draw(t);

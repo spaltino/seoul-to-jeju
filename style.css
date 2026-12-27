@@ -504,7 +504,6 @@ button:active {
 .hero-chip img {
   width: clamp(28px, 7.6vw, 36px);
   height: clamp(28px, 7.6vw, 36px);
-  object-fit: contain;
 }
 
 .hero-chip span {
@@ -530,6 +529,14 @@ button:active {
   min-height: 36px;
   border-radius: 12px;
   font-size: clamp(11px, 3vw, 13px);
+}
+
+/* 얼굴만 오린 그림이라 동그랗게 채워 넣어요 */
+.hero-chip img,
+.mini-hero img,
+.swap-circle img {
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 /* ==================== 슈팅 모드 하단 컨트롤 (v2) ==================== */
@@ -567,10 +574,9 @@ button:active {
 }
 
 .swap-circle img {
-  width: 64%;
-  height: 64%;
-  object-fit: contain;
-  margin-top: -4px;
+  width: 84%;
+  height: 84%;
+  margin-top: -6px;
 }
 
 .circle-label {
@@ -610,7 +616,6 @@ button:active {
 .mini-hero img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
 }
 
 .mini-hero.active {
@@ -700,11 +705,11 @@ button:active {
 }
 
 .overlay.title-mode {
-  background: linear-gradient(180deg, rgba(8, 28, 40, 0.38) 0%, rgba(8, 28, 40, 0.12) 48%, rgba(8, 28, 40, 0.55) 100%);
+  background: none;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   align-items: stretch;
-  padding: 4.5% 4.5% 4.5%;
+  padding: 5% 6% 4.5%;
 }
 
 .modal-card {
@@ -732,56 +737,266 @@ button:active {
 
 .title-hero-head {
   text-align: center;
-  padding-top: 2%;
+  padding-top: 1.5%;
+  animation: titleDrop 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-.title-kicker {
+.title-kicker span {
   display: inline-block;
-  padding: 4px 13px;
+  padding: 4px 14px 5px;
   border-radius: 99px;
-  background: var(--coral);
-  color: #fff;
-  border: 2.5px solid var(--border-ink);
-  font-size: clamp(12px, 3.3vw, 14px);
-  box-shadow: 0 3px 0 var(--border-ink);
-  margin-bottom: 8px;
+  background: #fff7e8;
+  color: #c2560a;
+  font-family: var(--font-ui);
+  font-size: clamp(13px, 3.6vw, 16px);
+  line-height: 1.2;
+  box-shadow: 0 3px 0 rgba(12, 60, 110, 0.35);
 }
 
 .title-logo {
-  margin: 0;
+  margin: 9px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  isolation: isolate;
   font-family: var(--font-display);
-  font-size: clamp(38px, 11vw, 52px);
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  color: #fff6dc;
-  text-shadow:
-    0 3px 0 var(--border-ink),
-    3px 0 0 var(--border-ink),
-    -3px 0 0 var(--border-ink),
-    0 -3px 0 var(--border-ink),
-    2px 2px 0 var(--border-ink),
-    -2px 2px 0 var(--border-ink),
-    0 7px 0 rgba(8, 28, 40, 0.65);
+  font-weight: 400;
+  line-height: 1;
 }
 
-.title-tagline {
-  margin: 8px auto 0;
-  display: inline-block;
-  padding: 4px 12px;
-  border-radius: 10px;
-  background: rgba(8, 30, 43, 0.72);
-  color: var(--sand);
-  font-family: var(--font-body);
-  font-size: clamp(12px, 3.3vw, 14px);
-  font-weight: 700;
+/* 사탕 글자: 맨 뒤에 남색 두께, 그 위에 흰 테두리, 맨 앞에 색 */
+.title-logo span {
+  position: relative;
+  display: block;
+  white-space: nowrap;
+  color: transparent;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.title-logo span::before,
+.title-logo span::after {
+  content: attr(data-t);
+  position: absolute;
+  inset: 0;
+  padding: inherit;
+  will-change: transform;
+}
+
+.title-logo span::before {
+  z-index: -2;
+  color: #0f4478;
+  filter: drop-shadow(0 5px 0 #0a3157) drop-shadow(0 9px 9px rgba(8, 50, 96, 0.3));
+}
+
+.title-logo span::after {
+  z-index: -1;
+  color: #fff;
+}
+
+.title-logo .logo-top {
+  font-size: clamp(28px, 8.3vw, 37px);
+  letter-spacing: 0.02em;
+  padding: 2px 0;
+  background-image: linear-gradient(180deg, #ffffff 30%, #fff1c4 100%);
+}
+
+.title-logo .logo-top::before {
+  text-shadow: 0.1200em 0.0000em 0.007em #0f4478, 0.1170em 0.0267em 0.007em #0f4478, 0.1081em 0.0521em 0.007em #0f4478, 0.0938em 0.0748em 0.007em #0f4478, 0.0748em 0.0938em 0.007em #0f4478, 0.0521em 0.1081em 0.007em #0f4478, 0.0267em 0.1170em 0.007em #0f4478, 0.0000em 0.1200em 0.007em #0f4478, -0.0267em 0.1170em 0.007em #0f4478, -0.0521em 0.1081em 0.007em #0f4478, -0.0748em 0.0938em 0.007em #0f4478, -0.0938em 0.0748em 0.007em #0f4478, -0.1081em 0.0521em 0.007em #0f4478, -0.1170em 0.0267em 0.007em #0f4478, -0.1200em 0.0000em 0.007em #0f4478, -0.1170em -0.0267em 0.007em #0f4478, -0.1081em -0.0521em 0.007em #0f4478, -0.0938em -0.0748em 0.007em #0f4478, -0.0748em -0.0938em 0.007em #0f4478, -0.0521em -0.1081em 0.007em #0f4478, -0.0267em -0.1170em 0.007em #0f4478, -0.0000em -0.1200em 0.007em #0f4478, 0.0267em -0.1170em 0.007em #0f4478, 0.0521em -0.1081em 0.007em #0f4478, 0.0748em -0.0938em 0.007em #0f4478, 0.0938em -0.0748em 0.007em #0f4478, 0.1081em -0.0521em 0.007em #0f4478, 0.1170em -0.0267em 0.007em #0f4478;
+}
+
+.title-logo .logo-top::after {
+  display: none;
+}
+
+.title-logo .logo-main {
+  font-size: clamp(88px, 26.5vw, 120px);
+  letter-spacing: 0.03em;
+  margin-right: -0.03em;
+  margin-top: 8px;
+  padding: 2px 0;
+  background-image:
+    linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.9) 50%, transparent 58%),
+    linear-gradient(180deg, #ffe86b 8%, #ffc02e 40%, #ff8f1f 68%, #f4661a 96%);
+  background-size: 260% 100%, 100% 100%;
+  background-position: 130% 0, 0 0;
+  background-repeat: no-repeat;
+  animation: titleSheen 5.5s ease-in-out 1.2s infinite;
+}
+
+.title-logo .logo-main::before {
+  text-shadow: 0.1060em 0.0000em 0.007em #0f4478, 0.1049em 0.0151em 0.007em #0f4478, 0.1017em 0.0299em 0.007em #0f4478, 0.0964em 0.0440em 0.007em #0f4478, 0.0892em 0.0573em 0.007em #0f4478, 0.0801em 0.0694em 0.007em #0f4478, 0.0694em 0.0801em 0.007em #0f4478, 0.0573em 0.0892em 0.007em #0f4478, 0.0440em 0.0964em 0.007em #0f4478, 0.0299em 0.1017em 0.007em #0f4478, 0.0151em 0.1049em 0.007em #0f4478, 0.0000em 0.1060em 0.007em #0f4478, -0.0151em 0.1049em 0.007em #0f4478, -0.0299em 0.1017em 0.007em #0f4478, -0.0440em 0.0964em 0.007em #0f4478, -0.0573em 0.0892em 0.007em #0f4478, -0.0694em 0.0801em 0.007em #0f4478, -0.0801em 0.0694em 0.007em #0f4478, -0.0892em 0.0573em 0.007em #0f4478, -0.0964em 0.0440em 0.007em #0f4478, -0.1017em 0.0299em 0.007em #0f4478, -0.1049em 0.0151em 0.007em #0f4478, -0.1060em 0.0000em 0.007em #0f4478, -0.1049em -0.0151em 0.007em #0f4478, -0.1017em -0.0299em 0.007em #0f4478, -0.0964em -0.0440em 0.007em #0f4478, -0.0892em -0.0573em 0.007em #0f4478, -0.0801em -0.0694em 0.007em #0f4478, -0.0694em -0.0801em 0.007em #0f4478, -0.0573em -0.0892em 0.007em #0f4478, -0.0440em -0.0964em 0.007em #0f4478, -0.0299em -0.1017em 0.007em #0f4478, -0.0151em -0.1049em 0.007em #0f4478, -0.0000em -0.1060em 0.007em #0f4478, 0.0151em -0.1049em 0.007em #0f4478, 0.0299em -0.1017em 0.007em #0f4478, 0.0440em -0.0964em 0.007em #0f4478, 0.0573em -0.0892em 0.007em #0f4478, 0.0694em -0.0801em 0.007em #0f4478, 0.0801em -0.0694em 0.007em #0f4478, 0.0892em -0.0573em 0.007em #0f4478, 0.0964em -0.0440em 0.007em #0f4478, 0.1017em -0.0299em 0.007em #0f4478, 0.1049em -0.0151em 0.007em #0f4478, 0.0600em 0.0000em 0.007em #0f4478, 0.0520em 0.0300em 0.007em #0f4478, 0.0300em 0.0520em 0.007em #0f4478, 0.0000em 0.0600em 0.007em #0f4478, -0.0300em 0.0520em 0.007em #0f4478, -0.0520em 0.0300em 0.007em #0f4478, -0.0600em 0.0000em 0.007em #0f4478, -0.0520em -0.0300em 0.007em #0f4478, -0.0300em -0.0520em 0.007em #0f4478, -0.0000em -0.0600em 0.007em #0f4478, 0.0300em -0.0520em 0.007em #0f4478, 0.0520em -0.0300em 0.007em #0f4478;
+}
+
+.title-logo .logo-main::after {
+  text-shadow: 0.0500em 0.0000em 0.007em #fff, 0.0490em 0.0098em 0.007em #fff, 0.0462em 0.0191em 0.007em #fff, 0.0416em 0.0278em 0.007em #fff, 0.0354em 0.0354em 0.007em #fff, 0.0278em 0.0416em 0.007em #fff, 0.0191em 0.0462em 0.007em #fff, 0.0098em 0.0490em 0.007em #fff, 0.0000em 0.0500em 0.007em #fff, -0.0098em 0.0490em 0.007em #fff, -0.0191em 0.0462em 0.007em #fff, -0.0278em 0.0416em 0.007em #fff, -0.0354em 0.0354em 0.007em #fff, -0.0416em 0.0278em 0.007em #fff, -0.0462em 0.0191em 0.007em #fff, -0.0490em 0.0098em 0.007em #fff, -0.0500em 0.0000em 0.007em #fff, -0.0490em -0.0098em 0.007em #fff, -0.0462em -0.0191em 0.007em #fff, -0.0416em -0.0278em 0.007em #fff, -0.0354em -0.0354em 0.007em #fff, -0.0278em -0.0416em 0.007em #fff, -0.0191em -0.0462em 0.007em #fff, -0.0098em -0.0490em 0.007em #fff, -0.0000em -0.0500em 0.007em #fff, 0.0098em -0.0490em 0.007em #fff, 0.0191em -0.0462em 0.007em #fff, 0.0278em -0.0416em 0.007em #fff, 0.0354em -0.0354em 0.007em #fff, 0.0416em -0.0278em 0.007em #fff, 0.0462em -0.0191em 0.007em #fff, 0.0490em -0.0098em 0.007em #fff;
+}
+
+@keyframes titleSheen {
+  0%, 62% { background-position: 130% 0, 0 0; }
+  100% { background-position: -40% 0, 0 0; }
+}
+
+@keyframes titleDrop {
+  from { opacity: 0; transform: translateY(-14px); }
+}
+
+@keyframes titleRise {
+  from { opacity: 0; transform: translateY(16px); }
 }
 
 .title-bottom-panel {
-  background: rgba(255, 245, 223, 0.95);
-  border: 3.5px solid var(--border-ink);
-  border-radius: 22px;
-  padding: 14px 14px 13px;
-  box-shadow: 0 8px 0 rgba(8, 28, 40, 0.75);
+  animation: titleRise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.15s both;
+}
+
+.title-route {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0 0 11px;
+  padding: 7px 15px 8px;
+  border-radius: 99px;
+  background: rgba(255, 247, 232, 0.94);
+  color: #5a3a1c;
+  box-shadow: 0 3px 0 rgba(60, 40, 22, 0.35);
+}
+
+.title-route b {
+  font-family: var(--font-ui);
+  font-weight: 400;
+  font-size: clamp(14px, 3.8vw, 16px);
+}
+
+.route-line {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.route-line::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #ffb52e, #ee7d1b) 0 0 / var(--fill, 0%) 100% no-repeat, #e6d3ae;
+}
+
+.route-line i {
+  position: relative;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid #d9c194;
+}
+
+.route-line i.mini {
+  width: 9px;
+  height: 9px;
+  border-width: 2.5px;
+}
+
+.route-line i.done {
+  background: #ffd45e;
+  border-color: #ee8a1e;
+}
+
+/* 지금 가는 곳은 잎 달린 귤 */
+.route-line i.on {
+  width: 19px;
+  height: 18px;
+  border: none;
+  background: radial-gradient(circle at 35% 30%, #ffc46b, #f07f12 62%);
+  box-shadow: 0 0 0 3px rgba(240, 127, 18, 0.24);
+}
+
+.route-line i.on::after {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: -4px;
+  width: 9px;
+  height: 5px;
+  border-radius: 9px 0;
+  background: #3f8a2c;
+}
+
+.overlay.title-mode .btn-stack,
+.overlay.title-mode .btn-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px 10px;
+}
+
+.overlay.title-mode .cta-btn {
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 16px;
+  background: #fff7e8;
+  box-shadow: 0 4px 0 #cdb48a, 0 9px 16px rgba(40, 26, 12, 0.28);
+  color: #4b2d12;
+  font-family: var(--font-ui);
+  font-weight: 400;
+  font-size: clamp(16px, 4.5vw, 19px);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.overlay.title-mode .cta-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #cdb48a, 0 3px 8px rgba(40, 26, 12, 0.28);
+}
+
+.overlay.title-mode .cta-btn:only-child,
+.overlay.title-mode .cta-btn.primary,
+.overlay.title-mode .cta-btn.primary + .secondary:last-child {
+  grid-column: 1 / -1;
+}
+
+.overlay.title-mode .cta-btn.primary {
+  min-height: 64px;
+  border-radius: 20px;
+  border: 3px solid #fff;
+  background: linear-gradient(180deg, #ffa53d 0%, #f5811c 60%, #ee7315 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 6px 0 #b9570a, 0 13px 22px rgba(90, 40, 4, 0.34);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 6.9vw, 30px);
+  letter-spacing: 0.03em;
+  gap: 11px;
+  text-shadow: 0 2px 0 #b9570a;
+}
+
+.overlay.title-mode .cta-btn.primary:active {
+  transform: translateY(4px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 2px 0 #b9570a, 0 5px 10px rgba(90, 40, 4, 0.34);
+}
+
+.overlay.title-mode .cta-btn small {
+  padding: 4px 11px 5px;
+  border-radius: 99px;
+  background: #fff7e8;
+  color: #b04f08;
+  font-family: var(--font-ui);
+  font-weight: 400;
+  font-size: clamp(13px, 3.6vw, 15px);
+  letter-spacing: 0;
+  text-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-hero-head,
+  .title-bottom-panel,
+  .title-logo .logo-main {
+    animation: none;
+  }
 }
 
 .modal-card h2 {
@@ -864,7 +1079,7 @@ button:active {
 }
 
 .hero-card img {
-  height: clamp(46px, 12vw, 58px);
+  height: clamp(62px, 17vw, 80px);
   display: block;
   margin: 0 auto 3px;
   object-fit: contain;
