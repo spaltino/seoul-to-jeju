@@ -231,8 +231,8 @@
         midMove(e, dt, 190, 96);
         if (!e.on) return;
         if ((e.cd -= dt) < 0) {
-          e.k = (e.k || 0) + 1;
-          if (e.k % 3) { e.cd = 1.15; for (const y of [-52, 0, 48]) aim(e.x, e.y + y, 190 + y * 0.5, 3, 0.26, 'red', 6); }
+          e.atk = (e.atk || 0) + 1;
+          if (e.atk % 3) { e.cd = 1.15; for (const y of [-52, 0, 48]) aim(e.x, e.y + y, 190 + y * 0.5, 3, 0.26, 'red', 6); }
           else { e.cd = 1.7; for (let i = 0; i < 5; i++) later(i * 0.13, () => !e.dead && [-1, 1].forEach(s => shot(e.x + s * 34, e.y + 60, DOWN + s * (0.62 - i * 0.13), 235, 'violet', 6))); }
         }
       }
@@ -243,8 +243,8 @@
         midMove(e, dt, 195, 70);
         if (!e.on) return;
         if ((e.cd -= dt) < 0) {
-          e.k = (e.k || 0) + 1;
-          if (e.k % 2) { e.cd = 1.9; for (let i = 0; i < 6; i++) later(i * 0.12, () => !e.dead && shot(e.x + (i % 2 ? 44 : -44), e.y - 30, DOWN + (i % 2 ? -1 : 1) * (0.5 + i * 0.12), 150, 'red', 8, { home: 1.25, life: 3.2, rocket: 1 })); }
+          e.atk = (e.atk || 0) + 1;
+          if (e.atk % 2) { e.cd = 1.9; for (let i = 0; i < 6; i++) later(i * 0.12, () => !e.dead && shot(e.x + (i % 2 ? 44 : -44), e.y - 30, DOWN + (i % 2 ? -1 : 1) * (0.5 + i * 0.12), 150, 'red', 8, { home: 1.25, life: 3.2, rocket: 1 })); }
           else { e.cd = 1.5; ring(e.x, e.y + 20, 16, 160, e.t, 'cyan', 6); later(0.3, () => !e.dead && ring(e.x, e.y + 20, 16, 160, e.t + 0.2, 'cyan', 6)); }
         }
       }
@@ -255,9 +255,9 @@
         midMove(e, dt, 180, 84);
         if (!e.on) return;
         if ((e.cd -= dt) < 0) {
-          e.k = (e.k || 0) + 1;
-          const q = e.k % 24;
-          if (q < 15) { e.cd = 0.13; for (const s of [-1, 1]) shot(e.x + s * 52, e.y, DOWN + s * Math.sin(e.k * 0.42) * 1.1, 185, 'red', 6); }
+          e.atk = (e.atk || 0) + 1;
+          const q = e.atk % 24;
+          if (q < 15) { e.cd = 0.13; for (const s of [-1, 1]) shot(e.x + s * 52, e.y, DOWN + s * Math.sin(e.atk * 0.42) * 1.1, 185, 'red', 6); }
           else if (q === 15) { e.cd = 1; aim(e.x, e.y + 60, 230, 7, 0.17, 'pink', 6); }
           else { e.cd = 0.1; }
         }
@@ -269,8 +269,8 @@
         midMove(e, dt, 205, 104);
         if (!e.on) return;
         if ((e.cd -= dt) < 0) {
-          e.k = (e.k || 0) + 1;
-          if (e.k % 3 === 0) { e.cd = 2.3; laser({ of: e, oy: 10, ang: DOWN, w: 40, warn: 0.95, life: 0.9 }); }
+          e.atk = (e.atk || 0) + 1;
+          if (e.atk % 3 === 0) { e.cd = 2.3; laser({ of: e, oy: 10, ang: DOWN, w: 40, warn: 0.95, life: 0.9 }); }
           else { e.cd = 1.25; for (const s of [-1, 1]) for (let i = 0; i < 4; i++) shot(e.x + s * 26, e.y - 40 + i * 26, DOWN + s * (0.15 + i * 0.26), 175, 'pink', 7); aim(e.x, e.y + 70, 240, 1, 0, 'red', 8); }
         }
       }
