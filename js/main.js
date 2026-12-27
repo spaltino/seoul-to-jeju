@@ -59,15 +59,10 @@
     const html = `
       <div class="title-hero-head">
         <div class="title-kicker"><span>제주 신화 대모험 두 번째 이야기</span></div>
-        <h1 id="modalTitle" class="title-logo" aria-label="서울→제주 찍고! 대전·대구·부산 거쳐 제주까지">
-          <div class="logo-row">
-            <span class="logo-top" data-t="서울">서울</span>
-            <svg class="logo-arrow" viewBox="0 0 60 48" aria-hidden="true"><path d="M9 17h20V7l22 17-22 17V31H9z"/></svg>
-            <span class="logo-top" data-t="제주">제주</span>
-          </div>
-          <span class="logo-main" data-t="찍고!">찍고!</span>
+        <h1 id="modalTitle" class="title-logo" aria-label="서울 대전 대구 부산 찍고! '제주!'">
+          <div class="logo-row"><span class="logo-top" data-t="서울" style="--i:0">서울</span><span class="logo-top" data-t="대전" style="--i:1">대전</span><span class="logo-top" data-t="대구" style="--i:2">대구</span><span class="logo-top" data-t="부산" style="--i:3">부산</span><span class="logo-top hit" data-t="찍고!" style="--i:4">찍고!</span></div>
+          <span class="logo-main" data-t="‘제주!’">‘제주!’</span>
         </h1>
-        <p class="title-sub">대전·대구·부산 거쳐 제주까지</p>
       </div>
       <div class="title-bottom-panel">
         ${unlocked > 0 ? titleRouteHTML(Math.min(unlocked, CHAPTERS.length)) : ''}

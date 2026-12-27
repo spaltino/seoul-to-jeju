@@ -1,7 +1,7 @@
 {
-  "name": "서울→제주 찍고!",
-  "short_name": "서울→제주 찍고!",
-  "description": "대전·대구·부산 거쳐 제주까지",
+  "name": "서울 대전 대구 부산 찍고! '제주!'",
+  "short_name": "찍고! 제주!",
+  "description": "수달, 해달, 비버 세 친구의 귀여운 종스크롤 슈팅과 퍼즐 게임",
   "lang": "ko",
   "start_url": "./",
   "display": "standalone",

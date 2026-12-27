@@ -813,7 +813,7 @@ button:active {
 }
 
 .title-logo {
-  margin: 9px 0 0;
+  margin: 18px 0 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -854,7 +854,7 @@ button:active {
 }
 
 .title-logo .logo-top {
-  font-size: clamp(44px, min(16.6vw, 8vh), 74px);
+  font-size: clamp(23px, min(7.3vw, 4.1vh), 33px);
   letter-spacing: 0.02em;
   padding: 2px 0;
   background-image: linear-gradient(180deg, #ffffff 30%, #fff1c4 100%);
@@ -864,37 +864,45 @@ button:active {
   text-shadow: 0.1200em 0.0000em 0.007em #0f4478, 0.1170em 0.0267em 0.007em #0f4478, 0.1081em 0.0521em 0.007em #0f4478, 0.0938em 0.0748em 0.007em #0f4478, 0.0748em 0.0938em 0.007em #0f4478, 0.0521em 0.1081em 0.007em #0f4478, 0.0267em 0.1170em 0.007em #0f4478, 0.0000em 0.1200em 0.007em #0f4478, -0.0267em 0.1170em 0.007em #0f4478, -0.0521em 0.1081em 0.007em #0f4478, -0.0748em 0.0938em 0.007em #0f4478, -0.0938em 0.0748em 0.007em #0f4478, -0.1081em 0.0521em 0.007em #0f4478, -0.1170em 0.0267em 0.007em #0f4478, -0.1200em 0.0000em 0.007em #0f4478, -0.1170em -0.0267em 0.007em #0f4478, -0.1081em -0.0521em 0.007em #0f4478, -0.0938em -0.0748em 0.007em #0f4478, -0.0748em -0.0938em 0.007em #0f4478, -0.0521em -0.1081em 0.007em #0f4478, -0.0267em -0.1170em 0.007em #0f4478, -0.0000em -0.1200em 0.007em #0f4478, 0.0267em -0.1170em 0.007em #0f4478, 0.0521em -0.1081em 0.007em #0f4478, 0.0748em -0.0938em 0.007em #0f4478, 0.0938em -0.0748em 0.007em #0f4478, 0.1081em -0.0521em 0.007em #0f4478, 0.1170em -0.0267em 0.007em #0f4478;
 }
 
+/* 노래처럼 한 마디씩 오르내리는 첫째 줄 */
 .logo-row {
   display: flex;
-  align-items: center;
-  gap: 0.1em;
-  font-size: clamp(44px, min(16.6vw, 8vh), 74px);
+  gap: 0.42em;
+  font-size: clamp(23px, min(7.3vw, 4.1vh), 33px);
 }
 
-.logo-arrow {
-  width: 0.86em;
-  height: 0.7em;
-  overflow: visible;
-  filter: drop-shadow(0 4px 0 #0a3157);
+.logo-row .logo-top {
+  --r: -5deg;
+  --y: -2px;
+  transform: translateY(var(--y)) rotate(var(--r));
+  animation: titleBeat 3.2s ease-in-out calc(0.6s + var(--i) * 0.26s) infinite;
 }
 
-.logo-arrow path {
-  fill: #ffc02e;
-  stroke: #0f4478;
-  stroke-width: 13;
-  stroke-linejoin: round;
-  paint-order: stroke;
+.logo-row .logo-top:nth-child(even) {
+  --r: 4deg;
+  --y: 4px;
 }
 
+@keyframes titleBeat {
+  0%, 16%, 100% { transform: translateY(var(--y)) rotate(var(--r)); }
+  7% { transform: translateY(calc(var(--y) - 0.28em)) rotate(calc(var(--r) * -1)) scale(1.1); }
+}
+
+/* 움직이는 글자는 테두리가 글자색을 덮으므로 맨 위에 한 번 더 그려요 */
 .title-logo .logo-top::after {
-  display: none;
+  z-index: 1;
+  color: #fffdf2;
+}
+
+.title-logo .logo-top.hit::after {
+  color: #ffd84d;
 }
 
 .title-logo .logo-main {
-  font-size: clamp(54px, min(21.5vw, 10vh), 96px);
+  font-size: clamp(76px, min(29vw, 14.5vh), 130px);
   letter-spacing: 0.03em;
   margin-right: -0.03em;
-  margin-top: 6px;
+  margin-top: 0.17em;
   padding: 2px 0;
   background-image:
     linear-gradient(105deg, transparent 42%, rgba(255, 255, 255, 0.9) 50%, transparent 58%),
@@ -911,19 +919,6 @@ button:active {
 
 .title-logo .logo-main::after {
   text-shadow: 0.0500em 0.0000em 0.007em #fff, 0.0490em 0.0098em 0.007em #fff, 0.0462em 0.0191em 0.007em #fff, 0.0416em 0.0278em 0.007em #fff, 0.0354em 0.0354em 0.007em #fff, 0.0278em 0.0416em 0.007em #fff, 0.0191em 0.0462em 0.007em #fff, 0.0098em 0.0490em 0.007em #fff, 0.0000em 0.0500em 0.007em #fff, -0.0098em 0.0490em 0.007em #fff, -0.0191em 0.0462em 0.007em #fff, -0.0278em 0.0416em 0.007em #fff, -0.0354em 0.0354em 0.007em #fff, -0.0416em 0.0278em 0.007em #fff, -0.0462em 0.0191em 0.007em #fff, -0.0490em 0.0098em 0.007em #fff, -0.0500em 0.0000em 0.007em #fff, -0.0490em -0.0098em 0.007em #fff, -0.0462em -0.0191em 0.007em #fff, -0.0416em -0.0278em 0.007em #fff, -0.0354em -0.0354em 0.007em #fff, -0.0278em -0.0416em 0.007em #fff, -0.0191em -0.0462em 0.007em #fff, -0.0098em -0.0490em 0.007em #fff, -0.0000em -0.0500em 0.007em #fff, 0.0098em -0.0490em 0.007em #fff, 0.0191em -0.0462em 0.007em #fff, 0.0278em -0.0416em 0.007em #fff, 0.0354em -0.0354em 0.007em #fff, 0.0416em -0.0278em 0.007em #fff, 0.0462em -0.0191em 0.007em #fff, 0.0490em -0.0098em 0.007em #fff;
-}
-
-.title-hero-head .title-sub {
-  display: inline-block;
-  margin: 7px 0 0;
-  padding: 4px 15px 6px;
-  border-radius: 99px;
-  background: rgba(15, 68, 120, 0.88);
-  color: #fff;
-  font-family: var(--font-ui);
-  font-weight: 400;
-  font-size: clamp(15px, 4.3vw, 19px);
-  line-height: 1.25;
 }
 
 @keyframes titleSheen {
@@ -1088,7 +1083,8 @@ button:active {
 @media (prefers-reduced-motion: reduce) {
   .title-hero-head,
   .title-bottom-panel,
-  .title-logo .logo-main {
+  .title-logo .logo-main,
+  .logo-row .logo-top {
     animation: none;
   }
 }
